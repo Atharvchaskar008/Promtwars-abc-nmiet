@@ -3,6 +3,7 @@ import { summarizeArgs } from '../access/audit.js';
 import { listableTools } from '../access/scopes.js';
 import { APP } from '../config.js';
 import { runTool } from '../engine/envelope.js';
+import { serverInstructions } from './instructions.js';
 
 /**
  * Runs one tool call and records it in the server's audit log.
@@ -29,17 +30,20 @@ export function callAndAudit({ server, tool, args, scope, actor, now, today, onE
 }
 
 /**
- * A fresh MCP server for one request, listing only the tools `scope` allows.
- * Tool descriptions come from the designer's templates, never from uploaded text.
- * @param {{ server: object, scope: string, actor: object, clock: { now(): number }, instructions?: string, onError?: Function }} options
+ * A fresh MCP server for one request, listing only the tools `scope` allows, with usage
+ * instructions and MCP annotations (read-only or non-destructive write, closed world).
+ * Tool definitions are built once per manifest by the designer; only this thin wrapper is
+ * per request. Descriptions come from templates, never from uploaded text.
+ * @param {{ server: object, scope: string, actor: object, clock: { now(): number, today(): string }, onError?: Function }} options
  * @returns {McpServer}
  */
-export function buildMcpServer({ server, scope, actor, clock, instructions, onError }) {
+export function buildMcpServer({ server, scope, actor, clock, onError }) {
+  const tools = listableTools(server, scope);
   const mcp = new McpServer(
     { name: 'agentcraft', version: APP.version, title: server.name },
-    { instructions, capabilities: { tools: {} } },
+    { instructions: serverInstructions(server, { scope, tools }), capabilities: { tools: {} } },
   );
-  for (const tool of listableTools(server, scope)) {
+  for (const tool of tools) {
     mcp.registerTool(
       tool.name,
       {

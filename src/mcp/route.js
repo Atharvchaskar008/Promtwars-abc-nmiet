@@ -1,14 +1,16 @@
 import { Router } from 'express';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
-import { createLimiter, keyByCredential } from '../access/ratelimit.js';
+import { createLimiter, keyByCredential, keyByIp } from '../access/ratelimit.js';
 import { resolveCredential } from '../access/resolve.js';
+import { publicEndpointScope } from '../access/scopes.js';
 import { APP } from '../config.js';
 import { SERVER_ID } from '../store/memory-store.js';
 import { todayIn } from '../time.js';
 import { buildMcpServer } from './build-server.js';
 
 const rpcError = (code, message) => ({ jsonrpc: '2.0', error: { code, message }, id: null });
+const PUBLIC_ACTOR = Object.freeze({ kind: 'public', label: 'anonymous' });
 
 /**
  * `WWW-Authenticate` challenge pointing AI apps at the server's protected resource metadata.
@@ -27,9 +29,12 @@ export function bearerChallenge(baseUrl, serverId, invalid) {
 }
 
 /**
- * The authenticated MCP endpoint `POST /mcp/:serverId` (Streamable HTTP, stateless).
- * Every request is authenticated, rate limited per credential and served by a fresh MCP
- * server holding only the tools the caller's scope allows. GET and DELETE answer 405.
+ * MCP over Streamable HTTP (stateless):
+ * - `POST /mcp/:serverId`: authenticated; rate limited per credential; a fresh MCP server per
+ *   request holding only the tools the caller's scope allows.
+ * - `POST /mcp/:serverId/public`: anonymous and read-only, public mode only; public tools;
+ *   rate limited per address.
+ * GET and DELETE answer 405.
  * @param {{ store: object, config: object, clock: { now(): number }, logger: object }} deps
  * @returns {import('express').Router}
  */
@@ -45,10 +50,11 @@ export function mcpRouter({ store, config, clock, logger }) {
     onerror: (error) => logger.error('mcp adapter failed', { message: error.message }),
   });
   const limit = createLimiter(config.rateLimits.mcp, { key: keyByCredential, format: 'mcp' });
+  const publicLimit = createLimiter(config.rateLimits.mcp, { key: keyByIp, format: 'mcp' });
+  const lookup = (serverId) => (SERVER_ID.test(serverId) ? store.get(serverId) : null);
 
   const authenticate = (req, res, next) => {
-    const { serverId } = req.params;
-    const server = SERVER_ID.test(serverId) ? store.get(serverId) : null;
+    const server = lookup(req.params.serverId);
     if (!server) return res.status(404).json(rpcError(-32001, 'Unknown MCP server'));
     const resolved = resolveCredential(server, req.get('authorization'), {
       pepper: config.keyPepper,
@@ -80,9 +86,27 @@ export function mcpRouter({ store, config, clock, logger }) {
     return next();
   };
 
-  router.post('/mcp/:serverId', authenticate, limit, (req, res) => serve(req, res, req.body));
-  router.all('/mcp/:serverId', (_req, res) => {
+  const anonymous = (req, res, next) => {
+    const server = lookup(req.params.serverId);
+    const scope = server ? publicEndpointScope(server) : null;
+    if (!scope) return res.status(404).json(rpcError(-32001, 'This server has no public endpoint'));
+    req.auth = {
+      token: 'public',
+      clientId: 'public',
+      scopes: [scope],
+      extra: { server, scope, actor: PUBLIC_ACTOR },
+    };
+    return next();
+  };
+
+  const notAllowed = (_req, res) => {
     res.set('Allow', 'POST').status(405).json(rpcError(-32000, 'Method not allowed. Use POST.'));
-  });
+  };
+  router.post('/mcp/:serverId', authenticate, limit, (req, res) => serve(req, res, req.body));
+  router.post('/mcp/:serverId/public', anonymous, publicLimit, (req, res) =>
+    serve(req, res, req.body),
+  );
+  router.all('/mcp/:serverId', notAllowed);
+  router.all('/mcp/:serverId/public', notAllowed);
   return router;
 }

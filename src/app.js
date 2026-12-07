@@ -11,6 +11,7 @@ import { mcpRouter } from './mcp/route.js';
 import { securityHeaders } from './security.js';
 import { auditRouter } from './routes/audit.js';
 import { configRouter } from './routes/config.js';
+import { demosRouter } from './routes/demos.js';
 import { healthRouter } from './routes/health.js';
 import { keysRouter } from './routes/keys.js';
 import { meRouter } from './routes/me.js';
@@ -76,6 +77,7 @@ export function createApp(deps = {}) {
   app.use(membersRouter({ store, clock, auth, limits: config.limits }));
   app.use(keysRouter({ store, clock, auth, config }));
   app.use(auditRouter({ store, auth }));
+  app.use(demosRouter({ store, config, clock }));
   app.use(mcpRouter({ store, config, clock, logger }));
 
   app.use(

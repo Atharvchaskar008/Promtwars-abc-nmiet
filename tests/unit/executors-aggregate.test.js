@@ -114,7 +114,7 @@ test('builds aggregate tools only where there is something to aggregate', () => 
   const tools = aggregateTools(presetServer('glow'));
   assert.deepEqual(
     tools.map((t) => t.name),
-    ['aggregate_customers', 'aggregate_orders', 'aggregate_products', 'aggregate_leads'],
+    ['aggregate_orders', 'aggregate_products'],
   );
   const tool = tools.find((t) => t.name === 'aggregate_orders');
   assert.ok(tool.inputSchema.safeParse({ metric: 'sum', field: 'amount_inr' }).success);

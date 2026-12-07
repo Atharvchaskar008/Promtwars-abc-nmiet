@@ -15,6 +15,7 @@ import { ToolError } from '../tool-error.js';
 import { NUMERIC_TYPES, TEMPORAL_TYPES } from '../types.js';
 
 const DAY = 86_400_000;
+const TRACKING_GOALS = new Set(['support', 'operations', 'sales']);
 const LINKABLE = new Set(['category', 'boolean', ...NUMERIC_TYPES, ...TEMPORAL_TYPES]);
 
 const dayOf = (value) => (value ? String(value).slice(0, 10) : null);
@@ -218,8 +219,9 @@ function linkedSchema(fields) {
 }
 
 /**
- * Builds status tools for every dataset with a status column: a breakdown always, and an
- * overdue list when open and closed states are known and there is a due or opened date.
+ * Builds status tools for datasets whose status has known open and closed states: a breakdown,
+ * and an overdue list when there is a due or opened date. Other status columns are covered by
+ * search and aggregate tools. Goal-matched for support, operations and sales.
  * @param {{ datasets: Map<string, object>, relations: object[], goals: string[] }} server
  * @returns {object[]}
  */
@@ -230,7 +232,8 @@ export function statusTools(server) {
     const scope = scopeForAudience(dataset.audience);
     const view = datasetView(dataset, scope);
     const fields = visibleStatus(shape, view);
-    if (!fields) continue;
+    if (!fields?.trackable) continue;
+    const goalMatch = server.goals.some((g) => TRACKING_GOALS.has(g));
     const groupable = view.open
       .filter((c) => c.type === 'category' && c.name !== fields.status)
       .map((c) => c.name);
@@ -245,11 +248,12 @@ export function statusTools(server) {
       : '';
     tools.push(
       defineTool({
-        name: `status_breakdown_${dataset.name}`,
+        name: `status_breakdown_${dataset.name}`.slice(0, 48),
         title: `Status of ${dataset.name}`,
         description: `Exact count of ${dataset.name} per ${fields.status} (${(view.byName.get(fields.status)?.values ?? []).join(', ')}), optionally grouped by a field${fields.due ? `, with how many open items are past ${fields.due}` : ''}.${linkNote}`,
         scope,
         family: 'insight',
+        goalMatch,
         datasets: [dataset.name],
         inputSchema: z.object({
           ...(groupable.length ? { group_by: fieldEnum(groupable).optional() } : {}),
@@ -261,7 +265,7 @@ export function statusTools(server) {
       }),
     );
     const opened = fields.opened;
-    if (!fields.trackable || !(fields.due || opened)) continue;
+    if (!fields.due && !opened) continue;
     tools.push(
       defineTool({
         name: `overdue_${dataset.name}`,
@@ -269,6 +273,7 @@ export function statusTools(server) {
         description: `Open ${dataset.name} (${fields.openValues.join(', ')})${fields.due ? ` past their ${fields.due}` : ''}${opened ? `, or open for at least older_than_days since ${opened}` : ''}, most overdue first. as_of defaults to today.${linkNote}`,
         scope,
         family: 'insight',
+        goalMatch,
         datasets: [dataset.name, ...new Set([...links.values()].map((l) => l.target.name))],
         inputSchema: z.object({
           as_of: isoDate.optional(),

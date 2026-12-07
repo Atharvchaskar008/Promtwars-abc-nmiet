@@ -162,7 +162,7 @@ export function searchTools(server) {
           title: `Get one ${noun}`,
           description: `Look up one ${noun} by ${key}, including linked records from related datasets you can access.`,
           scope,
-          family: 'search',
+          family: 'lookup',
           datasets: [dataset.name],
           inputSchema: z.object({ id: z.string().trim().min(1).max(100) }),
           reason: `${entity.reason}, so one record can be fetched with its linked data.`,

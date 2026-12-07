@@ -2,14 +2,19 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { SCOPES } from './scope.js';
 
-/** Tool families, in the order they are kept when the tool cap applies. */
+/**
+ * Tool families, in the order they are kept when the tool cap applies. Write tools exist only
+ * because the owner made a dataset editable, so they rank right after about_server; record
+ * lookups (get_*) go last because search can also find one record.
+ */
 export const FAMILY_PRIORITY = Object.freeze({
   about: 0,
-  insight: 1,
-  search: 2,
-  aggregate: 3,
-  knowledge: 4,
-  write: 5,
+  write: 1,
+  insight: 2,
+  knowledge: 3,
+  search: 4,
+  aggregate: 5,
+  lookup: 6,
 });
 
 const NAME = /^[a-z][a-z0-9_]{1,47}$/;

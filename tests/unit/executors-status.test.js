@@ -109,31 +109,32 @@ test('linked fields exclude masked and key columns, and follow the caller scope'
   assert.deepEqual([...linkedFields(sky(), 'complaints', 'public').keys()], []);
 });
 
-test('tools: breakdown per status dataset, overdue only where trackable', () => {
-  const names = statusTools(sky()).map((t) => t.name);
-  assert.deepEqual(names, [
-    'status_breakdown_flights',
-    'status_breakdown_bookings',
-    'status_breakdown_complaints',
-    'overdue_complaints',
-  ]);
-  const overdue = statusTools(sky()).at(-1);
+test('tools only where open and closed states are known', () => {
+  const tools = statusTools(sky());
+  assert.deepEqual(
+    tools.map((t) => t.name),
+    ['status_breakdown_complaints', 'overdue_complaints'],
+  );
+  assert.ok(
+    tools.every((t) => t.goalMatch),
+    'support and operations goals match',
+  );
+  const overdue = tools.at(-1);
   assert.equal(overdue.scope, 'staff');
   assert.ok(
     overdue.inputSchema.safeParse({ linked: { 'customers.loyalty_tier': 'Gold' } }).success,
   );
   assert.ok(!overdue.inputSchema.safeParse({ linked: { 'customers.email': 'a' } }).success);
-  const flights = statusTools(sky())[0];
-  assert.equal(flights.scope, 'public');
+  const flights = statusBreakdown(sky(), sky().datasets.get('flights'), {}, ctxFor('public'));
+  assert.equal(flights.rowsMatched, sky().datasets.get('flights').rows.length);
+  assert.ok(flights.data.some((d) => d.status === 'Cancelled' && d.state === 'closed'));
+  assert.equal(presetServer('glow').goals.includes('sales'), true);
+  assert.ok(statusTools(presetServer('glow')).every((t) => t.goalMatch));
   const hidden = freshPresetServer('skyroute', {
     fieldAccess: { complaints: { status: 'hidden' }, flights: { status: 'internal' } },
   });
   const hiddenNames = statusTools(hidden).map((t) => t.name);
-  assert.ok(!hiddenNames.includes('status_breakdown_complaints'), 'hidden status is never used');
-  assert.ok(
-    !hiddenNames.includes('status_breakdown_flights'),
-    'an internal status is not offered on a public dataset',
-  );
+  assert.deepEqual(hiddenNames, [], 'a hidden status is never used');
   assert.throws(
     () => statusBreakdown(hidden, hidden.datasets.get('complaints'), {}, staff),
     /does not track a status you can see/,

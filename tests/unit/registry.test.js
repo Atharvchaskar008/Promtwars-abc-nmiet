@@ -72,7 +72,7 @@ test('manifest hash is stable and changes when the tools change', () => {
   assert.match(a, /^[0-9a-f]{64}$/);
 });
 
-test('capTools keeps higher-priority families and goal-matched tools', () => {
+test('capTools keeps about, owner-enabled writes and goal-matched tools first', () => {
   const tools = [
     tool('w_one', { family: 'write' }),
     tool('s_one'),
@@ -83,17 +83,22 @@ test('capTools keeps higher-priority families and goal-matched tools', () => {
   const { kept, dropped } = capTools(tools, 3);
   assert.deepEqual(
     kept.map((t) => t.name),
-    ['i_plain', 'i_goal', 'about_server'],
+    ['w_one', 'i_goal', 'about_server'],
   );
   assert.deepEqual(
     dropped.map((t) => t.name),
-    ['w_one', 's_one'],
+    ['s_one', 'i_plain'],
   );
-  assert.equal(
-    capTools(tools, 2)
-      .kept.map((t) => t.name)
-      .includes('i_goal'),
-    true,
+  assert.deepEqual(
+    capTools(tools, 2).kept.map((t) => t.name),
+    ['w_one', 'about_server'],
+  );
+  assert.deepEqual(
+    capTools(
+      [tool('l_one', { family: 'lookup' }), tool('a_one', { family: 'aggregate' })],
+      1,
+    ).kept.map((t) => t.name),
+    ['a_one'],
   );
 });
 

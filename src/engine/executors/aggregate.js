@@ -144,11 +144,12 @@ export function aggregateTools(server) {
     const open = view.open;
     const numeric = open.filter((c) => NUMERIC_TYPES.has(c.type)).map((c) => c.name);
     const dates = open.filter((c) => TEMPORAL_TYPES.has(c.type)).map((c) => c.name);
-    if (numeric.length === 0 && dates.length === 0) continue;
+    // Without numbers only counts are possible, and search already returns exact match counts.
+    if (numeric.length === 0) continue;
     const groupable = open.filter((c) => GROUPABLE.has(c.type)).map((c) => c.name);
     const shape = {
       metric: z.enum(METRICS).default('count'),
-      ...(numeric.length ? { field: fieldEnum(numeric).optional() } : {}),
+      field: fieldEnum(numeric).optional(),
       ...(groupable.length ? { group_by: fieldEnum(groupable).optional() } : {}),
       ...(dates.length
         ? {
@@ -162,20 +163,17 @@ export function aggregateTools(server) {
       order: z.enum(['asc', 'desc']).default('desc'),
       limit: limitSchema(LIMITS.maxToolRows, 20),
     };
-    const parts = [
-      numeric.length ? `numeric fields (${numeric.join(', ')})` : null,
-      dates.length ? `dates (${dates.join(', ')})` : null,
-    ].filter(Boolean);
+    const dateNote = dates.length ? ` and dates (${dates.join(', ')})` : '';
     tools.push(
       defineTool({
         name: `aggregate_${dataset.name}`,
         title: `Totals and trends for ${dataset.name}`,
-        description: `Exact count, sum, average, minimum or maximum over ${dataset.name}, optionally grouped by a field${dates.length ? ' and/or by day, week or month, within a date range' : ''}. Use this instead of estimating numbers.${numeric.length ? ` Numeric fields: ${numeric.join(', ')}.` : ''}${groupable.length ? ` Group by: ${groupable.join(', ')}.` : ''}`,
+        description: `Exact count, sum, average, minimum or maximum over ${dataset.name}, optionally grouped by a field${dates.length ? ' and/or by day, week or month, within a date range' : ''}. Use this instead of estimating numbers. Numeric fields: ${numeric.join(', ')}.${groupable.length ? ` Group by: ${groupable.join(', ')}.` : ''}`,
         scope,
         family: 'aggregate',
         datasets: [dataset.name],
         inputSchema: z.object(shape),
-        reason: `"${dataset.name}" has ${parts.join(' and ')}, so metrics are computed exactly by code rather than estimated by the AI.`,
+        reason: `"${dataset.name}" has numeric fields (${numeric.join(', ')})${dateNote}, so metrics are computed exactly by code rather than estimated by the AI.`,
         run: (srv, args, ctx) => aggregateRecords(srv.datasets.get(dataset.name), args, ctx),
       }),
     );

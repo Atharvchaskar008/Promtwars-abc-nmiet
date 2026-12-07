@@ -1,6 +1,8 @@
 import { NUMERIC_TYPES, TEMPORAL_TYPES, coerceValue, inferType } from './types.js';
 
 const ID_NAME = /^(id|.+_id|.+_no|.+_code)$/;
+/** Category columns with at most this many values expose them (used for enum parameters). */
+export const MAX_ENUM_VALUES = 50;
 
 /**
  * Profiles one column: type, null share, distinct count, range and a few sample values.
@@ -22,6 +24,7 @@ export function profileColumn(name, rawValues, context) {
       if (max === null || value > max) max = value;
     }
   }
+  const enumerable = (type === 'category' || type === 'boolean') && distinct <= MAX_ENUM_VALUES;
   return {
     name,
     type,
@@ -30,6 +33,7 @@ export function profileColumn(name, rawValues, context) {
     unique: distinct === values.length && values.length === context.rowCount && values.length > 0,
     min,
     max,
+    values: enumerable ? [...new Set(values)].sort() : null,
     sampleValues: [...new Set(values)].slice(0, 3),
   };
 }

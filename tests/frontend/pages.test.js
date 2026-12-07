@@ -42,7 +42,11 @@ function tags(html) {
 }
 
 test('there are pages to check', () => {
-  assert.deepEqual(pages.map((p) => p.name).sort(), ['index.html', 'oauth/consent.html']);
+  assert.deepEqual(pages.map((p) => p.name).sort(), [
+    'app.html',
+    'index.html',
+    'oauth/consent.html',
+  ]);
 });
 
 test('every page has a language, a skip link, one main and one h1', () => {

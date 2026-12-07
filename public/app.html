@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AgentCraft Workspace — Build &amp; Configure Your Connector</title>
+    <meta
+      name="description"
+      content="Describe your business, attach spreadsheets or notes, and configure a secure MCP connector with plain language."
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/app.css" />
+    <script type="module" src="/js/app.js"></script>
+  </head>
+  <body class="app-body">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="app-header">
+      <div class="app-header-left">
+        <button
+          type="button"
+          id="nav-toggle"
+          class="nav-toggle"
+          aria-expanded="false"
+          aria-controls="sidebar"
+        >
+          Connectors
+        </button>
+        <a class="brand" href="/">AgentCraft</a>
+        <span class="badge" id="active-server-badge" hidden>New connector</span>
+      </div>
+
+      <div class="app-header-right">
+        <span id="account-who" class="hint">Checking sign-in…</span>
+        <button type="button" id="btn-google" class="primary" hidden>Sign in with Google</button>
+        <button type="button" id="btn-guest" hidden>Continue as guest</button>
+        <button type="button" id="btn-manage" hidden>Manage</button>
+        <button type="button" id="btn-signout" hidden>Sign out</button>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <aside id="sidebar" class="sidebar" aria-label="My connectors">
+        <div class="sidebar-head">
+          <p class="sidebar-title">My connectors</p>
+          <button type="button" id="btn-new-connector">New</button>
+        </div>
+        <p id="sidebar-hint" class="hint">Sign in to see or create connectors.</p>
+        <ul id="connector-list" class="connector-list"></ul>
+      </aside>
+
+      <main id="main" class="workspace-main" tabindex="-1">
+        <div id="thread" class="thread" role="log" aria-live="polite" aria-label="Workspace thread">
+          <section id="empty-state" class="empty-state" aria-labelledby="workspace-title">
+            <h1 id="workspace-title">Build a connector from your business data.</h1>
+            <p class="lead">
+              Describe what your team needs AI to help with and attach CSV, JSON, Markdown or text
+              files. AgentCraft keeps personal details hidden and explains every tool it creates.
+            </p>
+            <figure class="media empty-media" data-slot="empty-composer">
+              <div class="media-frame">
+                <p class="hint">
+                  Drag and drop spreadsheets or notes below, or click a sample scenario to try it in
+                  seconds.
+                </p>
+              </div>
+            </figure>
+            <ul class="starter-grid" aria-label="Starter business examples">
+              <li>
+                <button
+                  type="button"
+                  class="starter-btn"
+                  data-starter="We run two bakeries. Let staff check daily orders and stock levels, and let marketing review repeat buyers without seeing phone numbers."
+                >
+                  Bakery orders &amp; stock (mask phones)
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  class="starter-btn"
+                  data-starter="We are a small retail store. Let sales check customer leads and propose lead status updates after confirmation."
+                >
+                  Retail CRM &amp; approved lead updates
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  class="starter-btn"
+                  data-starter="Let customers ask our travel support policy and flight timings publicly, while staff inspect open complaints."
+                >
+                  Public FAQ + private staff support
+                </button>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="composer-wrap">
+          <form id="composer-form" class="composer" novalidate>
+            <ul id="attachment-list" class="chip-row" aria-label="Attached files" hidden></ul>
+            <label for="composer-input" class="sr-only">
+              Describe your business or ask to change connector settings
+            </label>
+            <textarea
+              id="composer-input"
+              rows="2"
+              maxlength="500"
+              aria-describedby="composer-hint composer-error"
+              placeholder="Describe your business and attach CSV, JSON, MD or TXT files (or paste CSV rows directly)…"
+            ></textarea>
+            <div class="composer-controls">
+              <div class="composer-left">
+                <label for="attach-input" class="attach-btn">Attach files</label>
+                <input
+                  id="attach-input"
+                  type="file"
+                  class="sr-only"
+                  multiple
+                  accept=".csv,.json,.md,.txt"
+                />
+                <span id="composer-hint" class="hint">
+                  CSV/JSON (&le; 5 &times; 2 MB) · MD/TXT (&le; 10 &times; 200 KB)
+                </span>
+              </div>
+              <div class="composer-right">
+                <button type="submit" id="composer-send" class="primary">Send</button>
+              </div>
+            </div>
+          </form>
+          <div class="composer-foot">
+            <p id="composer-status" class="hint" role="status" aria-live="polite"></p>
+            <p id="composer-error" class="problem" role="alert" hidden></p>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+    <aside
+      id="manage-drawer"
+      class="manage-drawer"
+      aria-labelledby="drawer-title"
+      aria-modal="true"
+      hidden
+    >
+      <div class="drawer-head">
+        <h2 id="drawer-title">Manage connector</h2>
+        <button type="button" id="btn-close-drawer">Close</button>
+      </div>
+      <div id="drawer-body">
+        <p class="hint">Select or create a connector to manage keys, members and audit logs.</p>
+      </div>
+    </aside>
+  </body>
+</html>

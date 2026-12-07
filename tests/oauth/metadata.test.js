@@ -54,7 +54,7 @@ test('authorization server metadata is identical at all four discovery paths', a
   assert.deepEqual(meta.code_challenge_methods_supported, ['S256']);
   assert.deepEqual(meta.token_endpoint_auth_methods_supported, ['none']);
   assert.equal(meta.authorization_response_iss_parameter_supported, true);
-  assert.equal(meta.client_id_metadata_document_supported, undefined);
+  assert.equal(meta.client_id_metadata_document_supported, true);
 });
 
 test('discovery answers preflight; unknown servers are 404; Host is never trusted', async () => {

@@ -5,6 +5,7 @@ import { requireUser } from '../auth/require-user.js';
 import { roleFor } from '../auth/roles.js';
 import { errors } from '../errors.js';
 import { SERVER_ID } from '../store/memory-store.js';
+import { isMetadataDocumentUrl, resolveMetadataClient } from './cimd.js';
 import { oauthUrls } from './metadata.js';
 import { redirectMatches } from './redirect-uri.js';
 import { oauthScopeString, requestedScope } from './scope.js';
@@ -165,10 +166,10 @@ export function noAccessMessage(server, user) {
  *   Firebase token is sent, what the person's role would grant).
  * - `POST /oauth/:id/requests/:reqId/decision` approves (signed in, with a role) or denies.
  * No CORS here: only AgentCraft's own pages call these.
- * @param {{ store: object, config: object, clock: { now(): number }, verifyIdToken: Function | null }} deps
+ * @param {{ store: object, config: object, clock: { now(): number }, verifyIdToken: Function | null, fetchImpl?: Function, resolveDns?: Function }} deps
  * @returns {import('express').Router}
  */
-export function authorizeRouter({ store, config, clock, verifyIdToken }) {
+export function authorizeRouter({ store, config, clock, verifyIdToken, fetchImpl, resolveDns }) {
   const router = Router();
   const baseUrl = config.publicBaseUrl;
   const { limits } = config;
@@ -177,8 +178,24 @@ export function authorizeRouter({ store, config, clock, verifyIdToken }) {
   const signedIn = requireUser(verifyIdToken);
   const lookup = (id) => (SERVER_ID.test(id) ? store.get(id) : null);
 
-  router.get('/oauth/:id/authorize', browserLimit, (req, res) => {
+  router.get('/oauth/:id/authorize', browserLimit, async (req, res) => {
     const server = lookup(req.params.id);
+    const clientId = req.query.client_id;
+    if (server && isMetadataDocumentUrl(clientId)) {
+      const resolved = await resolveMetadataClient(server, clientId, {
+        now: clock.now(),
+        limits,
+        fetchImpl,
+        resolveDns,
+      });
+      if (!resolved.ok) {
+        return res
+          .status(400)
+          .set('Cache-Control', 'no-store')
+          .type('html')
+          .send(errorPage('Unknown app', resolved.reason));
+      }
+    }
     const result = server
       ? validateAuthorizeRequest(server, req.query, { baseUrl })
       : {

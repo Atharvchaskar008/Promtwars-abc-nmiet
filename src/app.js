@@ -38,6 +38,8 @@ export const systemClock = Object.freeze({ now: () => Date.now() });
  * @param {{ now(): number }} [deps.clock]
  * @param {object} [deps.store] server store (an empty in-memory store by default)
  * @param {((idToken: string) => Promise<object>) | null} [deps.verifyIdToken] Firebase verifier
+ * @param {Function} [deps.fetchImpl] fetcher for client metadata documents (default: guarded HTTPS)
+ * @param {Function} [deps.resolveDns] DNS resolver for the SSRF guard (default: system)
  * @returns {import('express').Express}
  */
 export function createApp(deps = {}) {
@@ -83,9 +85,18 @@ export function createApp(deps = {}) {
   app.use(keysRouter({ store, clock, auth, config }));
   app.use(auditRouter({ store, auth }));
   app.use(demosRouter({ store, config, clock }));
-  app.use(metadataRouter({ store, config }));
+  app.use(metadataRouter({ store, config, features: { clientMetadataDocuments: true } }));
   app.use(registerRouter({ store, config, clock }));
-  app.use(authorizeRouter({ store, config, clock, verifyIdToken }));
+  app.use(
+    authorizeRouter({
+      store,
+      config,
+      clock,
+      verifyIdToken,
+      fetchImpl: deps.fetchImpl,
+      resolveDns: deps.resolveDns,
+    }),
+  );
   app.use(tokenRouter({ store, config, clock }));
   app.use(revokeRouter({ store, config, clock }));
   app.use(mcpRouter({ store, config, clock, logger }));

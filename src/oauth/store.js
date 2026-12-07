@@ -25,10 +25,10 @@ const hasActiveGrant = (state, clientId) =>
  * no active grant is dropped first, so unused registrations can't lock others out.
  * @param {{ oauth: ReturnType<typeof createOAuthState> }} server
  * @param {{ client_name: string, redirect_uris: string[], grant_types: string[], response_types: string[] }} metadata
- * @param {{ now: number, limits: { maxOAuthClientsPerServer: number } }} options
+ * @param {{ now: number, limits: { maxOAuthClientsPerServer: number }, clientId?: string }} options
  * @returns {object | null} the client, or null when every slot holds an active grant
  */
-export function addClient(server, metadata, { now, limits }) {
+export function addClient(server, metadata, { now, limits, clientId = randomUUID() }) {
   const { clients } = server.oauth;
   if (clients.size >= limits.maxOAuthClientsPerServer) {
     const unused = [...clients.values()].find((c) => !hasActiveGrant(server.oauth, c.client_id));
@@ -36,7 +36,7 @@ export function addClient(server, metadata, { now, limits }) {
     clients.delete(unused.client_id);
   }
   const client = {
-    client_id: randomUUID(),
+    client_id: clientId,
     client_id_issued_at: Math.floor(now / 1000),
     ...metadata,
     token_endpoint_auth_method: 'none',

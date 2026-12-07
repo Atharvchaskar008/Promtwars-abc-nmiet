@@ -5,6 +5,7 @@ import { errorHandler, notFoundHandler } from './errors.js';
 import { createLogger, requestLogger } from './logger.js';
 import { securityHeaders } from './security.js';
 import { healthRouter } from './routes/health.js';
+import { createMemoryStore } from './store/memory-store.js';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -18,19 +19,21 @@ export const systemClock = Object.freeze({ now: () => Date.now() });
  * @param {object} [deps.config] result of loadConfig()
  * @param {object} [deps.logger] structured logger
  * @param {{ now(): number }} [deps.clock]
- * @param {object} [deps.store] server store
+ * @param {object} [deps.store] server store (an empty in-memory store by default)
  * @returns {import('express').Express}
  */
 export function createApp(deps = {}) {
   const config = deps.config ?? loadConfig();
   const logger = deps.logger ?? createLogger();
   const clock = deps.clock ?? systemClock;
+  const store = deps.store ?? createMemoryStore({ clock });
   const startedAt = clock.now();
 
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.locals.config = config;
+  app.locals.store = store;
 
   app.use(securityHeaders(config));
   app.use(requestLogger(logger));
@@ -48,7 +51,7 @@ export function createApp(deps = {}) {
   );
   app.use(express.json({ limit: bodyLimits.default }));
 
-  app.use(healthRouter({ store: deps.store, startedAt, clock }));
+  app.use(healthRouter({ store, startedAt, clock }));
 
   app.use(
     express.static(PUBLIC_DIR, {

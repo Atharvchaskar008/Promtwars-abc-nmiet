@@ -1,12 +1,10 @@
-import { LIMITS } from '../../src/config.js';
-import { analyzeInput } from '../../src/engine/analyze.js';
-import { datasetName } from '../../src/ingest/names.js';
-import { loadPreset } from '../../src/presets/index.js';
+import { SYSTEM_OWNER, redesign, serverFromPreset } from '../../src/store/server-model.js';
+import { FIXED_NOW } from './setup.js';
 
 const cache = new Map();
 
 /**
- * Builds the server data model for a preset (datasets with audiences, relations, documents).
+ * A built preset server (datasets with audiences, relations, documents and a tool design).
  * Cached per preset: tests must not mutate the returned object; use `freshPresetServer` instead.
  * @param {string} id preset id
  * @returns {object}
@@ -17,39 +15,16 @@ export function presetServer(id) {
 }
 
 /**
- * Same as presetServer but always builds a new, mutable copy.
+ * Same as presetServer but always builds a new, mutable copy, optionally with field levels.
  * @param {string} id
  * @param {{ fieldAccess?: Record<string, Record<string, string>> }} [options]
  */
 export function freshPresetServer(id, { fieldAccess = {} } = {}) {
-  const preset = loadPreset(id);
-  const analysis = analyzeInput(preset, { limits: LIMITS, today: '2026-12-07' });
-  const datasets = new Map(
-    analysis.datasets.map((d) => [
-      d.name,
-      {
-        ...d,
-        audience: preset.tables.find((t) => t.name === d.name).audience,
-        editable: preset.editable.includes(d.name),
-        version: 1,
-        fieldAccess: fieldAccess[d.name] ?? {},
-      },
-    ]),
-  );
-  const documents = analysis.documents.map((doc) => ({
-    ...doc,
-    audience: preset.documents.find((d) => datasetName(d.title) === doc.id).audience,
-  }));
-  return {
-    id: `test-${id}`,
-    name: preset.name,
-    purpose: preset.purpose,
-    goals: preset.goals,
-    mode: preset.mode,
-    datasets,
-    relations: analysis.relations,
-    documents,
-  };
+  const server = serverFromPreset(id, { id: `test-${id}`, owner: SYSTEM_OWNER, now: FIXED_NOW });
+  for (const [name, access] of Object.entries(fieldAccess)) {
+    server.datasets.get(name).fieldAccess = access;
+  }
+  return redesign(server);
 }
 
 /** Context for a caller with the given scope. */

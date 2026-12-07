@@ -185,6 +185,7 @@ test('about_server shows only what the caller may read', () => {
   assert.ok(customers.fields.includes('email (masked)'));
   assert.ok(staff.tools.length > pub.tools.length);
   const bare = freshPresetServer('exchange');
+  bare.design = null;
   assert.deepEqual(aboutServer(bare, ctxFor('public')).data[0].tools, []);
 });
 

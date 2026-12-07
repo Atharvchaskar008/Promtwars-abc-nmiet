@@ -41,6 +41,10 @@ export const LIMITS = Object.freeze({
   accessTokenTtlMs: HOUR,
   refreshTokenTtlMs: 30 * 24 * HOUR,
   geminiTimeoutMs: 8_000,
+  /** Gemini calls the anonymous configurator may make per minute, across all visitors. */
+  planGeminiPerMinute: 20,
+  /** Enrichment results kept (one per server, manifest and access level). */
+  enrichCacheSize: 200,
 });
 
 /** Request body size limits per route group. */
@@ -57,6 +61,7 @@ export const RATE_LIMITS = Object.freeze({
   api: { windowMs: MINUTE, limit: 60 },
   mcp: { windowMs: MINUTE, limit: 120 },
   demo: { windowMs: MINUTE, limit: 30 },
+  plan: { windowMs: MINUTE, limit: 10 },
   oauthRegister: { windowMs: HOUR, limit: 20 },
   oauthAuthorize: { windowMs: 10 * MINUTE, limit: 60 },
   oauthToken: { windowMs: MINUTE, limit: 60 },
@@ -76,7 +81,7 @@ const EnvSchema = z.object({
   ),
   KEY_PEPPER: optionalText.pipe(z.string().min(32).optional()),
   GEMINI_API_KEY: optionalText,
-  GEMINI_MODEL: optionalText.transform((value) => value ?? 'gemini-flash-latest'),
+  GEMINI_MODEL: optionalText.transform((value) => value ?? 'gemini-2.5-flash-lite'),
   FIREBASE_PROJECT_ID: optionalText,
   FIREBASE_API_KEY: optionalText,
   FIREBASE_AUTH_DOMAIN: optionalText,

@@ -25,7 +25,7 @@ export const TEST_ENV = Object.freeze({
   PORT: '8080',
   PUBLIC_BASE_URL: 'http://localhost:8080',
   KEY_PEPPER: 'test-pepper-0123456789-abcdefghijklmnopqrstuvwxyz',
-  GEMINI_MODEL: 'gemini-flash-latest',
+  GEMINI_MODEL: 'gemini-2.5-flash-lite',
   FIREBASE_PROJECT_ID: 'agentcraft-test',
   FIREBASE_API_KEY: 'test-browser-key',
   FIREBASE_AUTH_DOMAIN: 'agentcraft-test.firebaseapp.com',

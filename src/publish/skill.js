@@ -217,7 +217,7 @@ function frontmatter(server, datasets, scope) {
   ];
 }
 
-function overview(server, { scope, url, datasets, documents }) {
+function overview(server, { scope, url, datasets, documents, enrichment }) {
   const asOf = datasets
     .map((d) => d.profile.asOf)
     .filter(Boolean)
@@ -229,6 +229,7 @@ function overview(server, { scope, url, datasets, documents }) {
     '## Overview',
     '',
     prose(server.purpose, 160) || `Business data of ${prose(server.name, 60)}.`,
+    ...(enrichment?.summary ? ['', prose(enrichment.summary, 400)] : []),
     '',
     `- **Connect at:** ${url}`,
     `- **Access in this guide:** ${ACCESS[scope]}`,
@@ -236,7 +237,7 @@ function overview(server, { scope, url, datasets, documents }) {
   ];
 }
 
-function glossary(datasets, tools) {
+function glossary(datasets, tools, enrichment) {
   const lines = ['## Glossary', ''];
   for (const d of datasets) {
     const pk = d.profile.primaryKey ? `, identified by \`${d.profile.primaryKey}\`` : '';
@@ -253,7 +254,23 @@ function glossary(datasets, tools) {
       '- **proposal**: a change the AI app prepares. Nothing changes until a person says yes and the app calls `confirm_change`.',
     );
   }
+  const known = new Set(
+    [...datasets.map((d) => singular(d.name)), 'masked', 'as of', 'proposal'].map((t) =>
+      t.toLowerCase(),
+    ),
+  );
+  for (const { term, meaning } of enrichment?.glossary ?? []) {
+    if (known.has(term.toLowerCase())) continue;
+    known.add(term.toLowerCase());
+    lines.push(`- **${prose(term, 40)}**: ${prose(meaning, 200)}`);
+  }
   return lines;
+}
+
+function suggestedQuestions(enrichment) {
+  const questions = enrichment?.suggestedQuestions ?? [];
+  if (!questions.length) return [];
+  return ['## Suggested questions', '', ...questions.map((q) => `- ${prose(q, 160)}`)];
 }
 
 function dataMap(server, { scope, datasets, documents }) {
@@ -317,7 +334,7 @@ const matches = (tool, ref) => {
   return tool.name === ref || (ref.endsWith('_') && tool.name.startsWith(ref));
 };
 
-function playbooks(server, tools) {
+function playbooks(server, tools, enrichment) {
   const toolFor = (ref) => tools.find((t) => matches(t, ref))?.name;
   const goals = server.goals.length ? server.goals : Object.keys(PLAYBOOKS);
   const lines = ['## Playbooks', ''];
@@ -330,6 +347,14 @@ function playbooks(server, tools) {
       `### For your ${TEAMS[goal]}`,
       '',
       ...steps.map(([name, text], i) => `${i + 1}. ${text}: \`${name}\``),
+      '',
+    );
+  }
+  for (const playbook of enrichment?.playbooks ?? []) {
+    lines.push(
+      `### ${prose(playbook.title, 60)}`,
+      '',
+      ...playbook.steps.map((text, i) => `${i + 1}. ${prose(text, 160)}`),
       '',
     );
   }
@@ -358,25 +383,27 @@ function rules(tools) {
 
 /**
  * Builds `SKILL.md` for one access level: what an AI app may read and call there, with
- * example questions, team playbooks and rules. Owner-written text is escaped; data values are
- * quoted only when short and plain; masked fields are named but never sampled; hidden fields
- * and anything above `scope` are left out.
+ * example questions, team playbooks and rules. Owner-written and model-written text is
+ * escaped; data values are quoted only when short and plain; masked fields are named but never
+ * sampled; hidden fields and anything above `scope` are left out.
  * @param {object} server
- * @param {{ scope: 'public' | 'staff' | 'editor', baseUrl: string }} options
+ * @param {{ scope: 'public' | 'staff' | 'editor', baseUrl: string, enrichment?: { summary: string, glossary: { term: string, meaning: string }[], suggestedQuestions: string[], playbooks: { title: string, steps: string[] }[] } | null }} options
+ *   `enrichment` (ai/enrich.js) adds a summary, glossary entries, suggested questions and playbooks
  * @returns {string} Markdown with YAML frontmatter
  */
-export function skillMarkdown(server, { scope, baseUrl }) {
+export function skillMarkdown(server, { scope, baseUrl, enrichment = null }) {
   const { datasets, documents } = readableItems(server, scope);
   const tools = listableTools(server, scope);
   const urls = mcpUrls(server, baseUrl);
   const url = scope === 'public' && urls.publicUrl ? urls.publicUrl : urls.url;
   const sections = [
     frontmatter(server, datasets, scope),
-    overview(server, { scope, url, datasets, documents }),
-    glossary(datasets, tools),
+    overview(server, { scope, url, datasets, documents, enrichment }),
+    glossary(datasets, tools, enrichment),
     dataMap(server, { scope, datasets, documents }),
+    suggestedQuestions(enrichment),
     toolGuide(server, tools, scope),
-    playbooks(server, tools),
+    playbooks(server, tools, enrichment),
     rules(tools),
   ].filter((lines) => lines.length);
   return `${sections.map((lines) => lines.join('\n').trimEnd()).join('\n\n')}\n`;

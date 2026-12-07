@@ -1,20 +1,11 @@
 import { mcpUrls } from '../store/blueprint.js';
-import { plainText } from '../text.js';
+import { clipText } from '../text.js';
 import { skillName } from './skill.js';
 
 /** The MCP registry's server.json schema this file follows. */
 export const SERVER_SCHEMA =
   'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json';
 const MAX_TEXT = 100;
-
-/** Plain text cut at a word boundary, with an ellipsis when shortened. */
-function clip(value, max) {
-  const text = plainText(value, 1_000);
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max - 1);
-  const space = cut.lastIndexOf(' ');
-  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
-}
 
 /**
  * Registry namespace from the host serving AgentCraft, in reverse-DNS order
@@ -39,8 +30,8 @@ export function registryServerJson(server, { baseUrl }) {
   return {
     $schema: SERVER_SCHEMA,
     name: `${registryNamespace(baseUrl)}/${skillName(server.name)}`,
-    title: clip(server.name, MAX_TEXT),
-    description: clip(server.purpose || `Public, read-only data from ${server.name}`, MAX_TEXT),
+    title: clipText(server.name, MAX_TEXT),
+    description: clipText(server.purpose || `Public, read-only data from ${server.name}`, MAX_TEXT),
     version: `1.0.${server.version}`,
     remotes: [{ type: 'streamable-http', url: publicUrl }],
   };

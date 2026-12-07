@@ -1,6 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createLimiter, keyByUser } from './access/ratelimit.js';
+import { createEnricher } from './ai/enrich.js';
+import { createGemini } from './ai/gemini.js';
+import { createPlanner } from './ai/plan.js';
 import { createFirebaseVerifier } from './auth/firebase.js';
 import { requireUser } from './auth/require-user.js';
 import { loadConfig } from './config.js';
@@ -22,6 +25,7 @@ import { demosRouter } from './routes/demos.js';
 import { healthRouter } from './routes/health.js';
 import { keysRouter } from './routes/keys.js';
 import { meRouter } from './routes/me.js';
+import { planRouter } from './routes/plan.js';
 import { membersRouter } from './routes/members.js';
 import { publishRouter } from './routes/publish.js';
 import { serversRouter } from './routes/servers.js';
@@ -45,6 +49,9 @@ export const systemClock = Object.freeze({ now: () => Date.now() });
  * @param {((idToken: string) => Promise<object>) | null} [deps.verifyIdToken] Firebase verifier
  * @param {Function} [deps.fetchImpl] fetcher for client metadata documents (default: guarded HTTPS)
  * @param {Function} [deps.resolveDns] DNS resolver for the SSRF guard (default: system)
+ * @param {object | null} [deps.gemini] Gemini JSON client (default: from config; null without a key)
+ * @param {Function} [deps.enrich] SKILL.md enrichment (default: Gemini with template fallback)
+ * @param {Function} [deps.plan] natural-language configurator (default: Gemini with template fallback)
  * @returns {import('express').Express}
  */
 export function createApp(deps = {}) {
@@ -54,6 +61,9 @@ export function createApp(deps = {}) {
   const store = deps.store ?? createMemoryStore({ clock });
   const verifyIdToken =
     deps.verifyIdToken === undefined ? createFirebaseVerifier(config) : deps.verifyIdToken;
+  const gemini = deps.gemini === undefined ? createGemini(config.gemini) : deps.gemini;
+  const enrich = deps.enrich ?? createEnricher({ gemini, logger });
+  const plan = deps.plan ?? createPlanner({ gemini, clock, logger });
   const { rateLimits } = config;
   // Signed-in routes: verify the Firebase token, then limit per person.
   const auth = [requireUser(verifyIdToken), createLimiter(rateLimits.api, { key: keyByUser })];
@@ -91,7 +101,8 @@ export function createApp(deps = {}) {
   app.use(settingsRouter({ store, clock, auth, config }));
   app.use(testToolsRouter({ store, config, clock, auth }));
   app.use(changesRouter({ store, clock, auth }));
-  app.use(publishRouter({ store, config, auth }));
+  app.use(publishRouter({ store, config, auth, enrich }));
+  app.use(planRouter({ config, plan }));
   app.use(connectionsRouter({ store, clock, auth }));
   app.use(auditRouter({ store, auth }));
   app.use(demosRouter({ store, config, clock }));

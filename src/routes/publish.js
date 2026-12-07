@@ -28,20 +28,22 @@ function requestedScope(req) {
  * - `GET /api/servers/:id/skill[?as=scope]`: `SKILL.md` for an AI app at that access level.
  * - `GET /api/servers/:id/connect`: step-by-step connection cards per AI app.
  * - `GET /api/servers/:id/server.json`: MCP registry entry (public mode only).
- * @param {{ store: object, config: object, auth: import('express').RequestHandler[] }} deps
+ * @param {{ store: object, config: object, auth: import('express').RequestHandler[], enrich: (server: object, scope: string) => Promise<object> }} deps
  * @returns {import('express').Router}
  */
-export function publishRouter({ store, config, auth }) {
+export function publishRouter({ store, config, auth, enrich }) {
   const router = Router();
   const member = [auth, loadServer(store)];
 
-  router.get('/api/servers/:id/skill', ...member, (req, res) => {
+  router.get('/api/servers/:id/skill', ...member, async (req, res) => {
     const scope = requestedScope(req);
+    const enrichment = await enrich(req.server, scope);
     res.set('Cache-Control', 'no-store').json({
       fileName: 'SKILL.md',
       scope,
       manifestHash: req.server.design.manifestHash,
-      markdown: skillMarkdown(req.server, { scope, baseUrl: config.publicBaseUrl }),
+      source: enrichment.source,
+      markdown: skillMarkdown(req.server, { scope, baseUrl: config.publicBaseUrl, enrichment }),
     });
   });
 

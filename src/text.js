@@ -12,3 +12,17 @@ export function plainText(value, max = 200) {
     .trim()
     .slice(0, max);
 }
+
+/**
+ * Plain text (see plainText) cut at a word boundary, with an ellipsis when shortened.
+ * @param {unknown} value
+ * @param {number} max
+ * @returns {string}
+ */
+export function clipText(value, max) {
+  const text = plainText(value, 4 * max);
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}

@@ -128,6 +128,7 @@ export function buildServer(input, { id, owner, now, limits = LIMITS, system = f
     members: new Map(),
     keys: new Map(),
     oauth: createOAuthState(),
+    internalTokens: new Map(),
     audit: createAuditLog({ serverId: id, createdAt: now, size: limits.auditRingSize }),
     settings: { disabledTools: [], domainRules: [] },
     design: null,

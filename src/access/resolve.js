@@ -1,4 +1,5 @@
 import { verifyAccessToken } from '../oauth/grants.js';
+import { verifyInternalToken } from './internal-token.js';
 import { verifyKey } from './keys.js';
 
 const BEARER = /^Bearer\s+(\S{1,4096})$/i;
@@ -6,7 +7,8 @@ const BEARER = /^Bearer\s+(\S{1,4096})$/i;
 /**
  * Resolves the credential on an authenticated MCP request.
  * `Bearer ack_…` is a personal access key, `Bearer aat_…` an OAuth access token issued by
- * this server's own issuer; anything else is rejected.
+ * this server's own issuer, `Bearer ait_…` AgentCraft's own 60-second connection-test token;
+ * anything else is rejected.
  * The result's scope is already min(credential scope, the holder's current role).
  * @param {object} server
  * @param {string | undefined} header the Authorization header
@@ -42,6 +44,19 @@ export function resolveCredential(server, header, { pepper, now }) {
         kind: 'oauth',
         scope,
         actor: { kind: 'oauth', label: `${grant.user.email ?? 'owner'} · ${grant.clientName}` },
+      },
+    };
+  }
+  if (token.startsWith('ait_')) {
+    const internal = verifyInternalToken(server, token, { pepper, now });
+    if (!internal) return { ok: false, error: 'invalid_token' };
+    return {
+      ok: true,
+      credential: {
+        id: `internal:${internal.label}`,
+        kind: 'internal',
+        scope: internal.scope,
+        actor: { kind: 'internal', label: internal.label },
       },
     };
   }

@@ -1,6 +1,6 @@
 import { mcpUrls } from '../store/blueprint.js';
 import { clipText } from '../text.js';
-import { skillName } from './skill.js';
+import { serverSlug } from './names.js';
 
 /** The MCP registry's server.json schema this file follows. */
 export const SERVER_SCHEMA =
@@ -29,7 +29,7 @@ export function registryServerJson(server, { baseUrl }) {
   if (!publicUrl) return null;
   return {
     $schema: SERVER_SCHEMA,
-    name: `${registryNamespace(baseUrl)}/${skillName(server.name)}`,
+    name: `${registryNamespace(baseUrl)}/${serverSlug(server.name)}`,
     title: clipText(server.name, MAX_TEXT),
     description: clipText(server.purpose || `Public, read-only data from ${server.name}`, MAX_TEXT),
     version: `1.0.${server.version}`,

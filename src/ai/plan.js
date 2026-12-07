@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LIMITS } from '../config.js';
 import { looksLikeInjection } from '../engine/injection.js';
-import { TEAMS } from '../publish/skill.js';
+import { TEAMS } from '../publish/names.js';
 import { GOALS } from '../store/server-model.js';
 import { clipText, plainText } from '../text.js';
 import { cleanText, redactContacts } from './sanitize.js';

@@ -8,7 +8,7 @@ const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const PHONE = /\+?\d[\d\s().-]{7,}\d/g;
 
 /**
- * Model output made safe to show and to put in SKILL.md: links and markup removed, one plain
+ * Model output made safe to show: links and markup removed, one plain
  * line, cut at `max`. Instruction-like text is dropped entirely (empty string).
  * @param {unknown} value
  * @param {number} max

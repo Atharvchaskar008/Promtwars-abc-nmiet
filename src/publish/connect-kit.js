@@ -1,6 +1,6 @@
 import { scopeForRole } from '../auth/roles.js';
 import { mcpUrls } from '../store/blueprint.js';
-import { skillName } from './skill.js';
+import { serverSlug } from './names.js';
 
 /** Stands in for a person's own access key in every snippet; real keys never appear. */
 export const KEY_PLACEHOLDER = '<YOUR_ACCESS_KEY>';
@@ -230,7 +230,7 @@ function inspector({ url }) {
  */
 export function connectKit(server, { baseUrl, role }) {
   const { url, publicUrl } = mcpUrls(server, baseUrl);
-  const context = { url, name: server.name, slug: skillName(server.name) };
+  const context = { url, name: server.name, slug: serverSlug(server.name) };
   return {
     server: { id: server.id, name: server.name, mode: server.mode },
     access: ACCESS[scopeForRole(role)],

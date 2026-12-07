@@ -43,8 +43,6 @@ export const LIMITS = Object.freeze({
   geminiTimeoutMs: 8_000,
   /** Gemini calls the anonymous configurator may make per minute, across all visitors. */
   planGeminiPerMinute: 20,
-  /** Enrichment results kept (one per server, manifest and access level). */
-  enrichCacheSize: 200,
 });
 
 /** Request body size limits per route group. */

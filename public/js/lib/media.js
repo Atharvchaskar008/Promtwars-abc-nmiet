@@ -112,8 +112,9 @@ export function mediaElements(media) {
 }
 
 /**
- * Fills every `[data-slot]` figure under `root` that has media in the manifest. A figure's
- * `.media-frame` keeps its text fallback when the slot is empty.
+ * Fills every `[data-slot]` figure under `root` that has media in the manifest. When the slot
+ * is empty, a figure's `.media-frame` keeps its fallback, and a `data-optional` figure (one with
+ * no fallback) is hidden.
  * @param {ParentNode} root
  * @param {unknown} manifest
  */
@@ -122,5 +123,6 @@ export function attachMedia(root, manifest) {
     const media = mediaSlot(manifest, figure.dataset.slot);
     const frame = figure.querySelector('.media-frame');
     if (media && frame) frame.replaceChildren(...mediaElements(media));
+    else if ('optional' in figure.dataset) figure.hidden = true;
   }
 }

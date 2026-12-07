@@ -1,6 +1,27 @@
 {
   "media": {
-    "hero-glow": {
+    "why-owner": {
+      "video": "",
+      "poster": "https://res.cloudinary.com/dk4f82kbl/image/upload/c_crop,x_36,y_36,w_792,h_964/f_auto,q_auto/v1796675254/first_of_promt_xgq6cb.webp",
+      "captions": "",
+      "alt": "Drawing of a smiling bakery owner in an apron typing on a laptop at his shop counter, with bread and cookie jars on the shelves behind him.",
+      "transcript": ""
+    },
+    "teams-work": {
+      "video": "",
+      "poster": "https://res.cloudinary.com/dk4f82kbl/image/upload/c_crop,x_42,y_249,w_780,h_751/f_auto,q_auto/v1796675281/fourth_of_promt_n8ynyd.webp",
+      "captions": "",
+      "alt": "Drawing of two people at a small skincare brand packing orders: one checks a tablet, the other puts bottles into boxes.",
+      "transcript": ""
+    },
+    "closing-art": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "empty-composer": {
       "video": "",
       "poster": "",
       "captions": "",
@@ -9,23 +30,23 @@
     },
     "impact-airways": {
       "video": "",
-      "poster": "",
+      "poster": "https://res.cloudinary.com/dk4f82kbl/image/upload/c_crop,x_0,y_280,w_864,h_540/f_auto,q_auto/v1796675276/third_of_promt_a9qb8f.webp",
       "captions": "",
-      "alt": "",
+      "alt": "Drawing of an airline help-desk agent with a headset helping a traveller with a backpack at an airport counter.",
       "transcript": ""
     },
     "impact-d2c": {
       "video": "",
-      "poster": "",
+      "poster": "https://res.cloudinary.com/dk4f82kbl/image/upload/c_crop,x_42,y_249,w_780,h_488/f_auto,q_auto/v1796675281/fourth_of_promt_n8ynyd.webp",
       "captions": "",
-      "alt": "",
+      "alt": "Drawing of two people at a small skincare brand packing orders: one checks a tablet, the other puts bottles into boxes.",
       "transcript": ""
     },
     "impact-exchange": {
       "video": "",
-      "poster": "",
+      "poster": "https://res.cloudinary.com/dk4f82kbl/image/upload/c_crop,x_39,y_380,w_788,h_492/f_auto,q_auto/v1796675287/fifth_of_promt_looubn.webp",
       "captions": "",
-      "alt": "",
+      "alt": "Drawing of an analyst at a desk studying a rising line chart on a monitor, with a glass of tea beside the keyboard.",
       "transcript": ""
     },
     "connect-chatgpt": {
@@ -64,13 +85,6 @@
       "transcript": ""
     },
     "connect-mcp-inspector": {
-      "video": "",
-      "poster": "",
-      "captions": "",
-      "alt": "",
-      "transcript": ""
-    },
-    "empty-composer": {
       "video": "",
       "poster": "",
       "captions": "",

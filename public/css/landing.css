@@ -5,6 +5,24 @@ figure {
   margin: 0;
 }
 
+/* Drawings from the media manifest. The frame keeps its shape while the image loads, and a
+   figure with no image is hidden by attachMedia. */
+.photo .media-frame {
+  position: relative;
+  overflow: hidden;
+  background: #f2f3f0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .nav-links {
   display: flex;
   gap: 0 1.5rem;
@@ -54,7 +72,6 @@ figure {
   border-top: 1px solid var(--line);
 }
 
-.strip + .section,
 .stats + .section,
 .night {
   border-top: 0;
@@ -65,54 +82,292 @@ figure {
   margin-bottom: clamp(2rem, 5vw, 3.5rem);
 }
 
-/* ---- Hero with the pixel field ---- */
+/* ---- Header: dark while it sits over the hero, light everywhere else ---- */
 
-.hero {
+.site-header {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.site-header.on-dark {
+  background: var(--night);
+  border-bottom-color: var(--night-line);
+}
+
+.on-dark .brand {
+  color: var(--night-ink);
+}
+
+.on-dark .brand::before {
+  background:
+    linear-gradient(var(--night-accent) 0 0) 0 0 / 45% 45% no-repeat,
+    linear-gradient(var(--night-accent) 0 0) 100% 100% / 45% 45% no-repeat,
+    linear-gradient(var(--night-ink) 0 0) 100% 0 / 45% 45% no-repeat;
+}
+
+.on-dark .nav-links a {
+  color: var(--night-muted);
+}
+
+.on-dark .nav-links a:hover {
+  color: var(--night-ink);
+}
+
+.on-dark :focus-visible {
+  outline-color: var(--night-accent);
+}
+
+.on-dark .button.primary,
+.hero-stage .button.primary {
+  color: var(--ink);
+  background: var(--night-ink);
+  border-color: var(--night-ink);
+}
+
+.on-dark .button.primary:hover,
+.hero-stage .button.primary:hover {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ---- Hero: the hook on a still pixel field, then the problem side by side ---- */
+
+.hero-stage {
   position: relative;
   overflow: hidden;
-  padding: 7.5rem var(--gutter) clamp(3rem, 7vw, 5.5rem);
+  padding: clamp(5rem, 11vw, 8.5rem) var(--gutter) clamp(10rem, 16vw, 12.5rem);
+  text-align: center;
 }
 
 .field {
   position: absolute;
-  inset: 0 0 auto;
+  inset: 0;
   width: 100%;
-  height: 7rem;
-  color: var(--accent);
+  height: 100%;
+  color: var(--night-accent);
+  opacity: 0.55;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
-  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  animation: field-in 1.4s var(--ease) both;
+  -webkit-mask-image: radial-gradient(ellipse 52% 56% at 50% 40%, transparent 52%, #000 100%);
+  mask-image: radial-gradient(ellipse 52% 56% at 50% 40%, transparent 52%, #000 100%);
 }
 
-@media (min-width: 60rem) {
-  .hero {
-    padding-top: clamp(4rem, 9vw, 7rem);
-  }
-
-  .hero .field {
-    inset: 0 0 0 auto;
-    width: 64%;
-    height: 100%;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 30%);
-    mask-image: linear-gradient(to right, transparent, #000 30%);
+@keyframes field-in {
+  from {
+    opacity: 0;
   }
 }
 
-.hero-grid {
+@media (max-width: 40rem) {
+  .field {
+    opacity: 0.35;
+  }
+}
+
+.hero-copy {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero h1 {
+  max-width: 13ch;
+  margin: 0 auto 1.5rem;
+  font-size: clamp(2.75rem, 7.6vw, 6rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+.hero h1 .hl {
+  color: var(--night-accent);
+}
+
+.hero .lead {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.hero .actions {
+  justify-content: center;
+  margin-top: 2.25rem;
+}
+
+.button.ghost {
+  color: var(--night-ink);
+  background: transparent;
+  border-color: var(--night-line);
+}
+
+.button.ghost:hover {
+  border-color: var(--night-ink);
+}
+
+.works {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem 1.75rem;
+  margin-top: 3rem;
+  color: var(--night-muted);
+}
+
+.works p {
+  margin: 0;
+  color: var(--night-ink);
+}
+
+.works ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compare-wrap {
+  position: relative;
+  margin-top: clamp(-8.5rem, -12vw, -7rem);
+  padding: 0 var(--gutter);
+}
+
+.compare {
+  max-width: 64rem;
+  margin: 0 auto;
+  overflow: hidden;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 40px 80px -44px rgb(10 10 10 / 0.5);
+}
+
+.compare-head {
+  padding: 1.4rem 1.5rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.compare-head .mono {
+  margin: 0 0 0.35rem;
+  color: var(--accent);
+}
+
+.compare-head h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+  letter-spacing: -0.03em;
+}
+
+.compare-cols {
+  display: grid;
+}
+
+.compare-col {
+  padding: 1.5rem;
+}
+
+.compare-col + .compare-col {
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 48rem) {
+  .compare-cols {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .compare-col + .compare-col {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}
+
+.compare-col.is-new {
+  background: linear-gradient(to bottom, var(--accent-soft), var(--surface) 70%);
+}
+
+.compare-col h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.1rem;
+  font-size: 1.1rem;
+}
+
+.tag {
+  padding: 0.15rem 0.4rem;
+  color: var(--muted);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+}
+
+.is-new .tag {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.marks {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.marks li {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+.marks li::before {
+  content: '';
+  position: absolute;
+  top: 0.42em;
+  left: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.marks.no li {
+  color: var(--muted);
+}
+
+.marks.no li::before {
+  border: 1px solid var(--danger);
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.6px),
+    var(--danger) calc(50% - 0.6px) calc(50% + 0.6px),
+    transparent calc(50% + 0.6px)
+  );
+}
+
+.marks.yes li::before {
+  background: var(--accent);
+}
+
+.hero + .section {
+  border-top: 0;
+}
+
+/* ---- Closing: who it is for, with the shop line drawing ---- */
+
+.closing-grid {
   display: grid;
   gap: 3rem;
   align-items: center;
 }
 
 @media (min-width: 60rem) {
-  .hero-grid {
+  .closing-grid {
     grid-template-columns: 1.05fr 0.95fr;
   }
-}
-
-.hero h1 {
-  max-width: 12ch;
 }
 
 .trust {
@@ -147,36 +402,6 @@ figure {
 .hero-art img {
   width: 100%;
   border-radius: var(--radius);
-}
-
-/* ---- Works-with strip ---- */
-
-.strip {
-  padding: 1rem var(--gutter);
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.strip-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 2.5rem;
-}
-
-.strip-row p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.strip-row ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 /* ---- What is MCP: three nodes with a live console ---- */
@@ -374,7 +599,39 @@ figure {
   color: var(--muted);
 }
 
-/* ---- Why: three options, the last one picked ---- */
+/* ---- Why: the owner beside three options, the last one picked ---- */
+
+.why-grid {
+  display: grid;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+}
+
+.why-grid .media-frame {
+  aspect-ratio: 1;
+}
+
+.why-grid img {
+  object-position: 50% 40%;
+}
+
+@media (min-width: 60rem) {
+  .why-grid {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+
+  .why-grid .photo {
+    order: -1;
+  }
+
+  .why-grid .media-frame {
+    aspect-ratio: 792 / 964;
+  }
+
+  .why-grid:has(> .photo[hidden]) {
+    grid-template-columns: 1fr;
+  }
+}
 
 .options,
 .roadmap,
@@ -387,20 +644,23 @@ figure {
 
 .options {
   display: grid;
-  gap: 1rem;
-}
-
-@media (min-width: 48rem) {
-  .options {
-    grid-template-columns: repeat(3, 1fr);
-  }
+  gap: 0.75rem;
 }
 
 .option {
-  padding: 1.5rem;
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 0.35rem 1.25rem;
+  align-items: start;
+  padding: 1.25rem 1.5rem;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
+}
+
+.option > :not(svg) {
+  grid-column: 2;
+  margin: 0;
 }
 
 .option.night {
@@ -409,9 +669,9 @@ figure {
 }
 
 .option-icon {
+  grid-row: span 2;
   width: 2.5rem;
   height: 2.5rem;
-  margin-bottom: 2rem;
 }
 
 /* ---- Roadmap: five steps on one line on wide screens ---- */
@@ -509,7 +769,7 @@ figure {
   font-size: 0.9rem;
 }
 
-/* ---- Teams ---- */
+/* ---- Teams: the questions beside the packing drawing ---- */
 
 .team-grid {
   display: grid;
@@ -526,9 +786,32 @@ figure {
   }
 }
 
+.teams-body {
+  display: grid;
+  gap: 1rem;
+}
+
+.teams-body .media-frame {
+  aspect-ratio: 780 / 751;
+}
+
 @media (min-width: 60rem) {
-  .team-grid {
-    grid-template-columns: repeat(3, 1fr);
+  .teams-body {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  }
+
+  .teams-body:has(> .photo[hidden]) {
+    grid-template-columns: 1fr;
+  }
+
+  .teams-body .media-frame {
+    height: 100%;
+    min-height: 20rem;
+    aspect-ratio: auto;
+  }
+
+  .teams-body img {
+    object-position: 50% 25%;
   }
 }
 
@@ -653,9 +936,9 @@ figure {
   gap: 1rem;
 }
 
-@media (min-width: 60rem) {
+@media (min-width: 48rem) {
   .demo-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
   }
 }
 
@@ -663,6 +946,26 @@ figure {
   display: flex;
   flex-direction: column;
   margin: 0;
+  overflow: hidden;
+}
+
+.demo-grid .media {
+  margin: -1.25rem -1.5rem 1.25rem;
+}
+
+.demo-grid .media-frame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #f2f3f0;
+  border-bottom: 1px solid var(--line);
+}
+
+.demo-grid .media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .facts-line {
@@ -695,43 +998,6 @@ figure {
 
 .answer-box {
   margin-top: 0.75rem;
-}
-
-/* ---- Closing band with the pixel field ---- */
-
-.cta {
-  position: relative;
-  overflow: hidden;
-  padding: clamp(5rem, 12vw, 8.5rem) var(--gutter);
-  text-align: center;
-}
-
-.cta .field {
-  inset: 0;
-  height: 100%;
-  color: var(--night-accent);
-  opacity: 0.6;
-  -webkit-mask-image: radial-gradient(ellipse 48% 60% at 50% 50%, transparent 55%, #000 100%);
-  mask-image: radial-gradient(ellipse 48% 60% at 50% 50%, transparent 55%, #000 100%);
-}
-
-.cta-inner {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.cta .button.primary {
-  color: var(--ink);
-  background: var(--night-ink);
-  border-color: var(--night-ink);
-}
-
-.cta .button.primary:hover {
-  color: var(--accent-ink);
-  background: var(--accent);
-  border-color: var(--accent);
 }
 
 /* ---- FAQ accordion ---- */

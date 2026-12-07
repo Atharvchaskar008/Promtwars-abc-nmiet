@@ -59,7 +59,7 @@
     </svg>
 
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
+    <header class="site-header on-dark">
       <div class="bar">
         <a class="brand" href="/">AgentCraft</a>
         <nav aria-label="Main">
@@ -77,81 +77,60 @@
 
     <main id="main" tabindex="-1">
       <section class="hero" aria-labelledby="hero-title">
-        <canvas id="hero-field" class="field" aria-hidden="true"></canvas>
-        <div class="wrap hero-grid">
-          <div class="hero-copy reveal">
-            <p class="eyebrow">MCP servers for small businesses</p>
-            <h1 id="hero-title">Your business data, answered by AI. Safely.</h1>
+        <div class="hero-stage night">
+          <canvas id="hero-field" class="field" aria-hidden="true"></canvas>
+          <div class="wrap hero-copy">
+            <p class="eyebrow">MCP servers for small businesses · No code</p>
+            <h1 id="hero-title">Give your team answers, <span class="hl">not files.</span></h1>
             <p class="lead">
-              AgentCraft turns the spreadsheets and documents you already keep into a secure MCP
-              server. Your team asks ChatGPT, Gemini or their AI app, and the answer comes from your
-              own data. No code, no developer.
+              Today, using AI on business data means uploading whole spreadsheets, customers’ phone
+              numbers included, into every AI app. AgentCraft turns your files into one secure MCP
+              server, so your team gets exact answers and sees only what it should.
             </p>
             <div class="actions">
               <a class="button primary" href="/app.html">Create my MCP server</a>
-              <a class="button" href="#what">See a live answer</a>
+              <a class="button ghost" href="#what">See a live answer</a>
             </div>
-            <ul class="trust mono">
-              <li>No code</li>
-              <li>Personal details hidden</li>
-              <li>Every answer logged</li>
-            </ul>
+            <div class="works">
+              <p class="mono">Works with</p>
+              <ul class="mono">
+                <li>ChatGPT</li>
+                <li>Gemini CLI</li>
+                <li>VS Code</li>
+                <li>Desktop AI apps</li>
+                <li>Any MCP client</li>
+              </ul>
+            </div>
           </div>
-          <figure class="hero-art media reveal" data-slot="hero-glow">
-            <div class="media-frame">
-              <svg class="art" viewBox="0 0 560 440" role="img" aria-labelledby="hero-art-title">
-                <title id="hero-art-title">
-                  A shopkeeper behind the counter asks an AI assistant on a laptop about the shop’s
-                  stock.
-                </title>
-                <rect x="210" y="18" width="140" height="30" rx="4" />
-                <rect class="ln-f" x="224" y="28" width="10" height="10" />
-                <path class="ln-a" d="M244 33h92" />
-                <path d="M40 120L70 62h420l30 58z" />
-                <path
-                  class="ln-f"
-                  d="M122 62h53l-15 58h-60zM228 62h52v58h-60zM333 62h52l15 58h-60zM438 62h52l30 58h-60z"
-                />
-                <path
-                  d="M40 120q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0"
-                />
-                <path d="M62 140v260M498 140v260M84 186h392M84 246h392" />
-                <path
-                  d="M96 186v-26h20v26M124 186v-34h24v34M156 186v-18h30v18M372 186v-30h22v30M402 186v-20h26v20M436 186v-34h18v34M96 246v-22h28v22M132 246v-30h18v30M362 246v-18h24v18M394 246v-28h20v28M422 246v-22h32v22"
-                />
-                <rect class="ln-f" x="128" y="160" width="16" height="6" />
-                <rect class="ln-f" x="400" y="228" width="12" height="6" />
-                <path class="ln-w" d="M138 300c0-30 19-48 44-48s44 18 44 48z" />
-                <circle class="ln-w" cx="182" cy="224" r="21" />
-                <path d="M161 220c4-16 18-22 32-16 6 3 9 9 10 16" />
-                <path class="ln-a" d="M176 234q6 5 12 0" />
-                <path d="M214 280c14 8 34 13 60 14" />
-                <rect class="ln-w" x="282" y="210" width="156" height="86" rx="6" />
-                <rect x="296" y="222" width="86" height="16" rx="4" />
-                <rect class="ln-f" x="334" y="246" width="92" height="16" rx="4" />
-                <rect x="296" y="270" width="62" height="14" rx="4" />
-                <path d="M30 300h500M44 300v100M516 300v100M44 330h472M268 300l10-6h164l10 6" />
-                <path class="ln-a ln-d" d="M426 210c18-40 40-60 74-70" />
-                <rect class="ln-f" x="500" y="132" width="8" height="8" />
-                <rect class="ln-f" x="516" y="118" width="6" height="6" />
-                <rect class="ln-f" x="530" y="134" width="4" height="4" />
-                <path d="M16 400h528" />
-              </svg>
-            </div>
-          </figure>
         </div>
-      </section>
 
-      <section class="strip" aria-label="Works with">
-        <div class="wrap strip-row">
-          <p class="mono">Works with</p>
-          <ul class="mono">
-            <li>ChatGPT</li>
-            <li>Gemini CLI</li>
-            <li>VS Code</li>
-            <li>Desktop AI apps</li>
-            <li>Any MCP client</li>
-          </ul>
+        <div class="compare-wrap reveal">
+          <div class="compare">
+            <div class="compare-head">
+              <p class="mono">The problem we solve</p>
+              <h2>Stop pasting spreadsheets into AI apps.</h2>
+            </div>
+            <div class="compare-cols">
+              <div class="compare-col">
+                <h3><span class="tag mono">Today</span> Upload the file</h3>
+                <ul class="marks no">
+                  <li>The whole spreadsheet goes to each AI vendor</li>
+                  <li>Customers’ phone numbers go with it</li>
+                  <li>Every person gets a different total</li>
+                  <li>Once it is shared, you can’t take it back</li>
+                </ul>
+              </div>
+              <div class="compare-col is-new">
+                <h3><span class="tag mono">AgentCraft</span> Share one secure link</h3>
+                <ul class="marks yes">
+                  <li>AI apps read only the rows that answer the question</li>
+                  <li>Phone numbers arrive masked, like <code>98•••••210</code></li>
+                  <li>Exact totals, the same for everyone, with source and date</li>
+                  <li>Remove anyone’s access in one click</li>
+                </ul>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -222,41 +201,46 @@
       </section>
 
       <section id="why" class="section" aria-labelledby="why-title">
-        <div class="wrap">
-          <div class="section-head reveal">
-            <p class="eyebrow">Why AgentCraft</p>
-            <h2 id="why-title">AI on company data is either unsafe or out of reach.</h2>
-            <p class="lead">
-              A developer can build an MCP server in an afternoon. A bakery, a clinic or a
-              twelve-person distributor can’t.
-            </p>
+        <div class="wrap why-grid">
+          <div>
+            <div class="section-head reveal">
+              <p class="eyebrow">Why AgentCraft</p>
+              <h2 id="why-title">AI on company data is either unsafe or out of reach.</h2>
+              <p class="lead">
+                A developer can build an MCP server in an afternoon. A bakery, a clinic or a
+                twelve-person distributor can’t.
+              </p>
+            </div>
+            <ul class="options">
+              <li class="option reveal">
+                <svg class="art option-icon" aria-hidden="true"><use href="#i-file" /></svg>
+                <h3>Upload files into each AI app</h3>
+                <p class="hint">
+                  The whole file leaves your hands, everyone gets different numbers, and it goes out
+                  of date.
+                </p>
+              </li>
+              <li class="option reveal">
+                <svg class="art option-icon" aria-hidden="true"><use href="#i-code" /></svg>
+                <h3>Hire someone to build one</h3>
+                <p class="hint">
+                  Sign-in, roles, hosting, hidden personal details and an audit trail. Most small
+                  businesses have no engineer for this.
+                </p>
+              </li>
+              <li class="option night reveal">
+                <svg class="art option-icon" aria-hidden="true"><use href="#i-lock" /></svg>
+                <h3>Or describe it to AgentCraft</h3>
+                <p class="hint">
+                  Your files become one hosted MCP server with all of that built in. Your team keeps
+                  the AI app it already uses.
+                </p>
+              </li>
+            </ul>
           </div>
-          <ul class="options">
-            <li class="option reveal">
-              <svg class="art option-icon" aria-hidden="true"><use href="#i-file" /></svg>
-              <h3>Upload files into each AI app</h3>
-              <p class="hint">
-                The whole file leaves your hands, everyone gets different numbers, and it goes out
-                of date.
-              </p>
-            </li>
-            <li class="option reveal">
-              <svg class="art option-icon" aria-hidden="true"><use href="#i-code" /></svg>
-              <h3>Hire someone to build one</h3>
-              <p class="hint">
-                Sign-in, roles, hosting, hidden personal details and an audit trail. Most small
-                businesses have no engineer for this.
-              </p>
-            </li>
-            <li class="option night reveal">
-              <svg class="art option-icon" aria-hidden="true"><use href="#i-lock" /></svg>
-              <h3>Or describe it to AgentCraft</h3>
-              <p class="hint">
-                Your files become one hosted MCP server with all of that built in. Your team keeps
-                the AI app it already uses.
-              </p>
-            </li>
-          </ul>
+          <figure class="photo reveal" data-slot="why-owner" data-optional>
+            <div class="media-frame"></div>
+          </figure>
         </div>
       </section>
 
@@ -328,32 +312,37 @@
             <p class="eyebrow">For every team</p>
             <h2 id="teams-title">One MCP server, the questions each team asks.</h2>
           </div>
-          <ul class="team-grid">
-            <li class="team reveal">
-              <p class="mono">Sales</p>
-              <q>Which follow-ups are overdue this week?</q>
-            </li>
-            <li class="team reveal">
-              <p class="mono">Marketing</p>
-              <q>Which customers haven’t ordered in 60 days?</q>
-            </li>
-            <li class="team reveal">
-              <p class="mono">Inventory</p>
-              <q>How many units of each product sold last month?</q>
-            </li>
-            <li class="team reveal">
-              <p class="mono">Support</p>
-              <q>Show open complaints older than three days.</q>
-            </li>
-            <li class="team reveal">
-              <p class="mono">Scheduling</p>
-              <q>Which bookings are still open for tomorrow?</q>
-            </li>
-            <li class="team reveal">
-              <p class="mono">Finance</p>
-              <q>What were our total sales by month this quarter?</q>
-            </li>
-          </ul>
+          <div class="teams-body">
+            <ul class="team-grid">
+              <li class="team reveal">
+                <p class="mono">Sales</p>
+                <q>Which follow-ups are overdue this week?</q>
+              </li>
+              <li class="team reveal">
+                <p class="mono">Marketing</p>
+                <q>Which customers haven’t ordered in 60 days?</q>
+              </li>
+              <li class="team reveal">
+                <p class="mono">Inventory</p>
+                <q>How many units of each product sold last month?</q>
+              </li>
+              <li class="team reveal">
+                <p class="mono">Support</p>
+                <q>Show open complaints older than three days.</q>
+              </li>
+              <li class="team reveal">
+                <p class="mono">Scheduling</p>
+                <q>Which bookings are still open for tomorrow?</q>
+              </li>
+              <li class="team reveal">
+                <p class="mono">Finance</p>
+                <q>What were our total sales by month this quarter?</q>
+              </li>
+            </ul>
+            <figure class="photo reveal" data-slot="teams-work" data-optional>
+              <div class="media-frame"></div>
+            </figure>
+          </div>
         </div>
       </section>
 
@@ -467,12 +456,68 @@
         </div>
       </section>
 
-      <section class="cta night" aria-labelledby="cta-title">
-        <canvas id="cta-field" class="field" aria-hidden="true"></canvas>
-        <div class="wrap cta-inner">
-          <h2 id="cta-title">Give your team answers, not files.</h2>
-          <p class="lead">Your first MCP server takes about two minutes.</p>
-          <a class="button primary" href="/app.html">Create my MCP server</a>
+      <section id="closing" class="section closing" aria-labelledby="closing-title">
+        <div class="wrap closing-grid">
+          <div class="reveal">
+            <p class="eyebrow">Built for small businesses</p>
+            <h2 id="closing-title">Your business data, answered by AI. Safely.</h2>
+            <p class="lead">
+              For the bakery, the clinic front desk and the twelve-person brand. Describe your
+              business, attach your spreadsheets and share one secure link with your team. No
+              developer needed.
+            </p>
+            <div class="actions">
+              <a class="button primary" href="/app.html">Create my MCP server</a>
+              <a class="button" href="#start">Get a suggested setup</a>
+            </div>
+            <ul class="trust mono">
+              <li>No code</li>
+              <li>Personal details hidden</li>
+              <li>Every answer logged</li>
+            </ul>
+          </div>
+          <figure class="hero-art media reveal" data-slot="closing-art">
+            <div class="media-frame">
+              <svg class="art" viewBox="0 0 560 440" role="img" aria-labelledby="hero-art-title">
+                <title id="hero-art-title">
+                  A shopkeeper behind the counter asks an AI assistant on a laptop about the shop’s
+                  stock.
+                </title>
+                <rect x="210" y="18" width="140" height="30" rx="4" />
+                <rect class="ln-f" x="224" y="28" width="10" height="10" />
+                <path class="ln-a" d="M244 33h92" />
+                <path d="M40 120L70 62h420l30 58z" />
+                <path
+                  class="ln-f"
+                  d="M122 62h53l-15 58h-60zM228 62h52v58h-60zM333 62h52l15 58h-60zM438 62h52l30 58h-60z"
+                />
+                <path
+                  d="M40 120q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0q15 22 30 0"
+                />
+                <path d="M62 140v260M498 140v260M84 186h392M84 246h392" />
+                <path
+                  d="M96 186v-26h20v26M124 186v-34h24v34M156 186v-18h30v18M372 186v-30h22v30M402 186v-20h26v20M436 186v-34h18v34M96 246v-22h28v22M132 246v-30h18v30M362 246v-18h24v18M394 246v-28h20v28M422 246v-22h32v22"
+                />
+                <rect class="ln-f" x="128" y="160" width="16" height="6" />
+                <rect class="ln-f" x="400" y="228" width="12" height="6" />
+                <path class="ln-w" d="M138 300c0-30 19-48 44-48s44 18 44 48z" />
+                <circle class="ln-w" cx="182" cy="224" r="21" />
+                <path d="M161 220c4-16 18-22 32-16 6 3 9 9 10 16" />
+                <path class="ln-a" d="M176 234q6 5 12 0" />
+                <path d="M214 280c14 8 34 13 60 14" />
+                <rect class="ln-w" x="282" y="210" width="156" height="86" rx="6" />
+                <rect x="296" y="222" width="86" height="16" rx="4" />
+                <rect class="ln-f" x="334" y="246" width="92" height="16" rx="4" />
+                <rect x="296" y="270" width="62" height="14" rx="4" />
+                <path d="M30 300h500M44 300v100M516 300v100M44 330h472M268 300l10-6h164l10 6" />
+                <path class="ln-a ln-d" d="M426 210c18-40 40-60 74-70" />
+                <rect class="ln-f" x="500" y="132" width="8" height="8" />
+                <rect class="ln-f" x="516" y="118" width="6" height="6" />
+                <rect class="ln-f" x="530" y="134" width="4" height="4" />
+                <path d="M16 400h528" />
+              </svg>
+            </div>
+          </figure>
         </div>
       </section>
 

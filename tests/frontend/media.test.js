@@ -5,10 +5,10 @@ import { isMediaUrl, loadManifest, mediaSlot } from '../../public/js/lib/media.j
 import { connectKit } from '../../src/publish/connect-kit.js';
 import { presetServer } from '../helpers/servers.js';
 
-const VIDEO = 'https://res.cloudinary.com/acme/video/upload/v1/agentcraft/hero-glow.mp4';
+const VIDEO = 'https://res.cloudinary.com/acme/video/upload/v1/agentcraft/closing-art.mp4';
 const POSTER =
-  'https://res.cloudinary.com/acme/image/upload/f_auto,q_auto/v1/agentcraft/hero-glow.webp';
-const CAPTIONS = 'https://res.cloudinary.com/acme/raw/upload/v1/agentcraft/hero-glow.vtt';
+  'https://res.cloudinary.com/acme/image/upload/f_auto,q_auto/v1/agentcraft/closing-art.webp';
+const CAPTIONS = 'https://res.cloudinary.com/acme/raw/upload/v1/agentcraft/closing-art.vtt';
 
 test('only Cloudinary upload URLs of the right kind are accepted', () => {
   assert.ok(isMediaUrl('video', VIDEO));
@@ -80,7 +80,7 @@ test('the manifest loads once and an error leaves every slot empty', async () =>
   assert.equal(calls, 1);
 });
 
-test('the committed manifest has a slot for the hero, the composer, every demo and kit client', async () => {
+test('the committed manifest has a slot for every illustration, demo and kit client', async () => {
   const manifest = JSON.parse(
     await readFile(new URL('../../public/assets/media/manifest.json', import.meta.url), 'utf8'),
   );
@@ -89,8 +89,10 @@ test('the committed manifest has a slot for the hero, the composer, every demo a
     role: 'owner',
   });
   const slots = [
-    'hero-glow',
+    'closing-art',
     'empty-composer',
+    'why-owner',
+    'teams-work',
     ...['airways', 'd2c', 'exchange'].map((id) => `impact-${id}`),
     ...kit.clients.map((client) => client.media.slot),
   ];
@@ -111,12 +113,13 @@ test('the committed manifest has a slot for the hero, the composer, every demo a
 
 /** A tiny DOM: enough for mediaElements and attachMedia. */
 class FakeElement {
-  constructor(tag, { slot, className } = {}) {
+  constructor(tag, { slot, optional, className } = {}) {
     this.tag = tag;
     this.attributes = new Map();
     this.children = [];
-    this.dataset = slot ? { slot } : {};
+    this.dataset = slot ? { slot, ...(optional && { optional: '' }) } : {};
     this.className = className ?? '';
+    this.hidden = false;
   }
   setAttribute(name, value) {
     this.attributes.set(name, value);
@@ -171,15 +174,27 @@ test('a slot becomes a muted video with controls, captions and a transcript', as
     node.append(text);
     return node;
   };
-  const filled = new FakeElement('figure', { slot: 'hero-glow' });
+  const filled = new FakeElement('figure', { slot: 'closing-art' });
   filled.append(frame('fallback'));
-  const empty = new FakeElement('figure', { slot: 'hero-exchange' });
+  const empty = new FakeElement('figure', { slot: 'impact-exchange' });
   empty.append(frame('fallback'));
+  const photo = new FakeElement('figure', { slot: 'why-owner', optional: true });
+  photo.append(frame(''));
+  const shown = new FakeElement('figure', { slot: 'teams-work', optional: true });
+  shown.append(frame(''));
   const root = new FakeElement('main');
-  root.append(filled, empty);
+  root.append(filled, empty, photo, shown);
   attachMedia(root, {
-    media: { 'hero-glow': { video: VIDEO, captions: CAPTIONS }, 'hero-exchange': { video: '' } },
+    media: {
+      'closing-art': { video: VIDEO, captions: CAPTIONS },
+      'impact-exchange': { video: '' },
+      'teams-work': { poster: POSTER, alt: 'Two people packing orders' },
+    },
   });
   assert.equal(filled.children[0].children[0].tag, 'video');
   assert.deepEqual(empty.children[0].children, ['fallback'], 'an empty slot keeps its text');
+  assert.equal(empty.hidden, false);
+  assert.equal(photo.hidden, true, 'an optional figure with no media is hidden');
+  assert.equal(shown.hidden, false);
+  assert.equal(shown.children[0].children[0].tag, 'img');
 });

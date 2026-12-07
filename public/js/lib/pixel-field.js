@@ -1,6 +1,6 @@
-// Decorative pixel field: square dots on a grid whose sizes follow slowly drifting value noise,
-// like ink settling on paper. The canvas is aria-hidden; text never sits on it without a clear
-// zone. It redraws at most every 80 ms, only while on screen, and is still under reduced motion.
+// Decorative pixel field: square dots on a grid whose sizes follow warped value noise, like ink
+// settling on paper. The canvas is aria-hidden and still: it is drawn once and again only when
+// its size changes, so it costs nothing while the page is read.
 
 const fract = (n) => n - Math.floor(n);
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -61,58 +61,44 @@ export function dotSize(
 }
 
 /**
- * Draws and animates a field on `canvas` in the canvas's CSS `color`.
+ * Draws a still field on `canvas` in the canvas's CSS `color`, and redraws it on resize.
  * @param {HTMLCanvasElement} canvas
- * @param {Parameters<typeof dotSize>[5]} [options]
+ * @param {Parameters<typeof dotSize>[5] & { t?: number }} [options] `t` picks the moment drawn
  */
-export function initPixelField(canvas, options = {}) {
+export function initPixelField(canvas, { t = 0, ...options } = {}) {
   const ctx = canvas?.getContext?.('2d');
   if (!ctx) return;
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const start = performance.now();
-  let visible = true;
-  let last = -Infinity;
+  let lastWidth = 0;
+  let pending = false;
 
-  const draw = (now) => {
+  const draw = () => {
+    pending = false;
     const box = canvas.getBoundingClientRect();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const width = Math.round(box.width * ratio);
     const height = Math.round(box.height * ratio);
-    if (!width || !height) return;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
+    if (!width || !height || (width === lastWidth && height === canvas.height)) return;
+    lastWidth = width;
+    canvas.width = width;
+    canvas.height = height;
     const cell = (box.width < 640 ? 8 : 10) * ratio;
     const cols = Math.ceil(width / cell);
     const rows = Math.ceil(height / cell);
-    const t = reduced ? 0 : (now - start) / 1000;
-    ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = window.getComputedStyle(canvas).color;
     for (let j = 0; j < rows; j += 1) {
       for (let i = 0; i < cols; i += 1) {
         const size = dotSize(i, j, cols, rows, t, options) * cell;
-        if (size)
+        if (size) {
           ctx.fillRect(i * cell + (cell - size) / 2, j * cell + (cell - size) / 2, size, size);
+        }
       }
     }
   };
 
-  if (reduced) {
-    draw(start);
-    window.addEventListener('resize', () => draw(start));
-    return;
-  }
-  if (typeof IntersectionObserver !== 'undefined') {
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-    }).observe(canvas);
-  }
-  const loop = (now) => {
-    window.requestAnimationFrame(loop);
-    if (!visible || now - last < 80) return;
-    last = now;
-    draw(now);
-  };
-  window.requestAnimationFrame(loop);
+  draw();
+  window.addEventListener('resize', () => {
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(draw);
+  });
 }

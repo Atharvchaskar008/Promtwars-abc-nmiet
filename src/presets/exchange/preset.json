@@ -1,0 +1,11 @@
+{
+  "id": "exchange",
+  "name": "Demo Exchange Data",
+  "description": "A fictional market-data publisher: daily prices for 20 made-up symbols, published read-only to the public.",
+  "purpose": "Let anyone ask about daily prices, top movers and trends for listed symbols",
+  "goals": ["operations"],
+  "mode": "public",
+  "tables": [{ "file": "daily_prices.csv", "name": "daily_prices", "audience": "public" }],
+  "documents": [{ "file": "terms-of-use.md", "title": "Terms of use", "audience": "public" }],
+  "editable": []
+}

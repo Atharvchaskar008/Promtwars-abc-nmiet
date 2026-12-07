@@ -1,0 +1,19 @@
+{
+  "id": "glow",
+  "name": "Glow & Co.",
+  "description": "A fictional direct-to-consumer skincare brand: customers, orders, products and retail-partner leads, private to the team.",
+  "purpose": "Help the sales and marketing team understand customers, sales and partner leads",
+  "goals": ["sales", "marketing", "customers"],
+  "mode": "private",
+  "tables": [
+    { "file": "customers.csv", "name": "customers", "audience": "internal" },
+    { "file": "orders.csv", "name": "orders", "audience": "internal" },
+    { "file": "products.csv", "name": "products", "audience": "internal" },
+    { "file": "leads.csv", "name": "leads", "audience": "internal" }
+  ],
+  "documents": [
+    { "file": "returns-policy.md", "title": "Returns policy", "audience": "internal" },
+    { "file": "shipping-faq.md", "title": "Shipping FAQ", "audience": "internal" }
+  ],
+  "editable": ["leads"]
+}

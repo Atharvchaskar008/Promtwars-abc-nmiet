@@ -1,0 +1,20 @@
+{
+  "id": "skyroute",
+  "name": "SkyRoute Airways",
+  "description": "A fictional airline: public flight status and policies for customers, plus bookings, loyalty members and complaints for staff.",
+  "purpose": "Answer customer questions about flights and policies, and help staff resolve complaints",
+  "goals": ["customers", "support", "operations"],
+  "mode": "public",
+  "tables": [
+    { "file": "flights.csv", "name": "flights", "audience": "public" },
+    { "file": "customers.csv", "name": "customers", "audience": "internal" },
+    { "file": "bookings.csv", "name": "bookings", "audience": "internal" },
+    { "file": "complaints.csv", "name": "complaints", "audience": "internal" }
+  ],
+  "documents": [
+    { "file": "baggage-policy.md", "title": "Baggage policy", "audience": "public" },
+    { "file": "fare-rules.md", "title": "Fare rules", "audience": "public" },
+    { "file": "refund-policy.md", "title": "Refund policy", "audience": "public" }
+  ],
+  "editable": ["complaints"]
+}

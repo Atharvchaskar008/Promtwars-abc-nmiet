@@ -1,0 +1,81 @@
+lead_id,company,contact_name,email,phone,source,status,next_follow_up,owner
+L-0001,Urban Glow Salons Goa,Meera Rao,meera@urbanglowsalonsgoa.example,9122756361,Cold outreach,Won,2026-12-15,Arjun
+L-0002,Metro Mart Bengaluru,Rohan Sharma,rohan@metromartbengaluru.example,9433162388,Trade show,Lost,2026-12-17,Kabir
+L-0003,Acme Retail Jaipur,Pooja Shaikh,pooja@acmeretailjaipur.example,9455617147,Website,Contacted,2026-12-11,Neha
+L-0004,Nimbus Spa Mumbai,Neha Patel,neha@nimbusspamumbai.example,9393182478,Cold outreach,Qualified,2026-12-11,Arjun
+L-0005,Metro Mart Kochi,Arjun Reddy,arjun@metromartkochi.example,9313212803,Cold outreach,Won,2026-12-05,Kabir
+L-0006,Sunrise Stores Ahmedabad,Vikram Kulkarni,vikram@sunrisestoresahmedabad.example,9371641759,Cold outreach,Contacted,2026-12-09,Arjun
+L-0007,Acme Retail Ahmedabad,Sana Nair,sana@acmeretailahmedabad.example,9283923198,Trade show,Contacted,2026-12-05,Arjun
+L-0008,Coral Chemists Chennai,Pooja Pillai,pooja@coralchemistschennai.example,9974525453,Cold outreach,New,2026-11-30,Neha
+L-0009,Lotus Wellness Mumbai,Shreya Rao,shreya@lotuswellnessmumbai.example,9728822278,Website,Lost,2026-12-10,Arjun
+L-0010,Sunrise Stores Ahmedabad,Sanjay Joshi,sanjay@sunrisestoresahmedabad.example,9322836417,Website,Qualified,2026-12-15,Neha
+L-0011,Coral Chemists Delhi,Riya Gupta,riya@coralchemistsdelhi.example,9584823380,Referral,New,2026-12-15,Arjun
+L-0012,Sunrise Stores Chennai,Diya Sharma,diya@sunrisestoreschennai.example,9136057993,Trade show,Won,2026-11-27,Neha
+L-0013,Coral Chemists Indore,Meera Joshi,meera@coralchemistsindore.example,9987852416,Website,New,2026-12-05,Neha
+L-0014,Nimbus Spa Goa,Rohan Kulkarni,rohan@nimbusspagoa.example,9200563346,Referral,Lost,2026-11-28,Kabir
+L-0015,Sunrise Stores Bengaluru,Kavya Rao,kavya@sunrisestoresbengaluru.example,9179395103,Referral,Won,2026-12-05,Kabir
+L-0016,Metro Mart Delhi,Farhan Singh,farhan@metromartdelhi.example,9575468035,Trade show,Qualified,2026-11-30,Arjun
+L-0017,Bloom Pharmacy Delhi,Kavya Fernandes,kavya@bloompharmacydelhi.example,9216869467,Website,Lost,2026-11-30,Neha
+L-0018,Metro Mart Mumbai,Ishaan Singh,ishaan@metromartmumbai.example,9690765665,Cold outreach,Contacted,2026-12-21,Kabir
+L-0019,Urban Glow Salons Delhi,Aarav Verma,aarav@urbanglowsalonsdelhi.example,9375116826,Cold outreach,Qualified,2026-12-18,Arjun
+L-0020,Bloom Pharmacy Delhi,Varun Agarwal,varun@bloompharmacydelhi.example,9960267110,Referral,New,2026-12-21,Neha
+L-0021,Nimbus Spa Kolkata,Farhan Sharma,farhan@nimbusspakolkata.example,9913328336,Cold outreach,Qualified,2026-12-17,Kabir
+L-0022,Acme Retail Kolkata,Ira Shaikh,ira@acmeretailkolkata.example,9752148870,Website,Contacted,2026-12-16,Arjun
+L-0023,Lotus Wellness Delhi,Kabir Deshpande,kabir@lotuswellnessdelhi.example,9449286284,Referral,Contacted,2026-12-11,Kabir
+L-0024,Urban Glow Salons Chennai,Siddharth Bhat,siddharth@urbanglowsalonschennai.example,9612371246,Cold outreach,New,2026-12-05,Arjun
+L-0025,Bloom Pharmacy Bengaluru,Vikram Singh,vikram@bloompharmacybengaluru.example,9980829236,Referral,Qualified,2026-12-14,Kabir
+L-0026,Kesar Beauty Jaipur,Varun Sharma,varun@kesarbeautyjaipur.example,9741763080,Website,Contacted,2026-12-02,Neha
+L-0027,Sunrise Stores Hyderabad,Vikram Shaikh,vikram@sunrisestoreshyderabad.example,9506177166,Cold outreach,Contacted,2026-12-10,Arjun
+L-0028,Acme Retail Kochi,Farhan Bhat,farhan@acmeretailkochi.example,9985304370,Referral,Qualified,2026-12-21,Neha
+L-0029,Acme Retail Goa,Kavya Chopra,kavya@acmeretailgoa.example,9638038795,Cold outreach,Qualified,2026-12-19,Kabir
+L-0030,Urban Glow Salons Pune,Tanvi Joshi,tanvi@urbanglowsalonspune.example,9487321441,Website,Won,2026-12-04,Neha
+L-0031,Urban Glow Salons Ahmedabad,Rahul Joshi,rahul@urbanglowsalonsahmedabad.example,9786915795,Website,New,2026-12-08,Kabir
+L-0032,Nimbus Spa Bengaluru,Rohan Singh,rohan@nimbusspabengaluru.example,9413158557,Website,Won,2026-12-16,Kabir
+L-0033,Coral Chemists Indore,Rahul Chopra,rahul@coralchemistsindore.example,9842290737,Referral,Qualified,2026-12-04,Arjun
+L-0034,Nimbus Spa Jaipur,Rahul Gupta,rahul@nimbusspajaipur.example,9192310862,Referral,Qualified,2026-12-02,Arjun
+L-0035,Lotus Wellness Kochi,Zoya Chopra,zoya@lotuswellnesskochi.example,9534197931,Referral,Qualified,2026-11-28,Kabir
+L-0036,Nimbus Spa Goa,Zoya Joshi,zoya@nimbusspagoa.example,9317982932,Website,Lost,2026-12-18,Arjun
+L-0037,Lotus Wellness Chennai,Ishaan Fernandes,ishaan@lotuswellnesschennai.example,9625450648,Trade show,New,2026-12-06,Neha
+L-0038,Lotus Wellness Chennai,Manav Gupta,manav@lotuswellnesschennai.example,9539003322,Website,Contacted,2026-11-27,Kabir
+L-0039,Sunrise Stores Delhi,Asha Pillai,asha@sunrisestoresdelhi.example,9996523275,Referral,Contacted,2026-12-04,Kabir
+L-0040,Nimbus Spa Ahmedabad,Ira Shaikh,ira@nimbusspaahmedabad.example,9727036756,Website,Won,2026-11-30,Kabir
+L-0041,Urban Glow Salons Kochi,Arjun Singh,arjun@urbanglowsalonskochi.example,9688563405,Cold outreach,Lost,2026-12-12,Kabir
+L-0042,Acme Retail Pune,Priya Nair,priya@acmeretail.example,9541228530,Trade show,Qualified,2026-12-05,Kabir
+L-0043,Acme Retail Bengaluru,Diya Kulkarni,diya@acmeretailbengaluru.example,9762106530,Referral,Won,2026-12-08,Arjun
+L-0044,Acme Retail Bengaluru,Ishaan Fernandes,ishaan@acmeretailbengaluru.example,9209364910,Referral,Won,2026-12-05,Neha
+L-0045,Coral Chemists Chennai,Rahul Kulkarni,rahul@coralchemistschennai.example,9217732729,Trade show,Contacted,2026-12-15,Neha
+L-0046,Lotus Wellness Goa,Meera Patel,meera@lotuswellnessgoa.example,9827390642,Referral,Won,2026-12-01,Neha
+L-0047,Saffron Supermarkets Mumbai,Ananya Bhat,ananya@saffronsupermarketsmumbai.example,9646261455,Website,New,2026-12-17,Arjun
+L-0048,Sunrise Stores Chennai,Rahul Agarwal,rahul@sunrisestoreschennai.example,9730842111,Referral,Lost,2026-12-19,Kabir
+L-0049,Urban Glow Salons Jaipur,Rohan Patel,rohan@urbanglowsalonsjaipur.example,9157106314,Trade show,Qualified,2026-12-06,Kabir
+L-0050,Nimbus Spa Kolkata,Nikhil Singh,nikhil@nimbusspakolkata.example,9115885716,Cold outreach,New,2026-12-09,Kabir
+L-0051,Coral Chemists Goa,Ira Das,ira@coralchemistsgoa.example,9248345603,Cold outreach,Lost,2026-12-20,Neha
+L-0052,Metro Mart Chennai,Riya Joshi,riya@metromartchennai.example,9669392232,Trade show,Contacted,2026-12-12,Arjun
+L-0053,Acme Retail Kolkata,Manav Shaikh,manav@acmeretailkolkata.example,9611895675,Trade show,Contacted,2026-11-27,Kabir
+L-0054,Nimbus Spa Delhi,Pooja Deshpande,pooja@nimbusspadelhi.example,9212634051,Cold outreach,Contacted,2026-11-29,Neha
+L-0055,Urban Glow Salons Kolkata,Farhan Nair,farhan@urbanglowsalonskolkata.example,9781786142,Website,Qualified,2026-12-20,Arjun
+L-0056,Coral Chemists Kolkata,Manav Pillai,manav@coralchemistskolkata.example,9725321098,Cold outreach,Contacted,2026-12-06,Kabir
+L-0057,Bloom Pharmacy Kolkata,Ananya Das,ananya@bloompharmacykolkata.example,9522553060,Website,Contacted,2026-12-19,Kabir
+L-0058,Kesar Beauty Hyderabad,Arjun Fernandes,arjun@kesarbeautyhyderabad.example,9709443218,Website,Contacted,2026-12-05,Neha
+L-0059,Sunrise Stores Mumbai,Gauri Rao,gauri@sunrisestoresmumbai.example,9608588674,Referral,Won,2026-12-03,Kabir
+L-0060,Bloom Pharmacy Ahmedabad,Asha Reddy,asha@bloompharmacyahmedabad.example,9364825136,Trade show,Contacted,2026-12-01,Arjun
+L-0061,Saffron Supermarkets Goa,Rohan Verma,rohan@saffronsupermarketsgoa.example,9768117456,Cold outreach,Qualified,2026-11-29,Neha
+L-0062,Coral Chemists Pune,Ishaan Chopra,ishaan@coralchemistspune.example,9262399579,Website,Contacted,2026-11-27,Neha
+L-0063,Coral Chemists Ahmedabad,Aarav Bhat,aarav@coralchemistsahmedabad.example,9710138992,Website,Lost,2026-12-04,Neha
+L-0064,Saffron Supermarkets Hyderabad,Meera Fernandes,meera@saffronsupermarketshyderabad.example,9782395135,Referral,Qualified,2026-12-20,Arjun
+L-0065,Bloom Pharmacy Kochi,Harsh Sharma,harsh@bloompharmacykochi.example,9115872678,Referral,Contacted,2026-12-19,Arjun
+L-0066,Acme Retail Pune,Siddharth Agarwal,siddharth@acmeretailpune.example,9231670337,Trade show,New,2026-11-30,Kabir
+L-0067,Urban Glow Salons Pune,Aarav Sharma,aarav@urbanglowsalonspune.example,9235170693,Website,Won,2026-12-10,Arjun
+L-0068,Metro Mart Kochi,Ananya Nair,ananya@metromartkochi.example,9355063756,Website,New,2026-12-02,Neha
+L-0069,Kesar Beauty Jaipur,Neha Menon,neha@kesarbeautyjaipur.example,9420388336,Website,Contacted,2026-12-08,Neha
+L-0070,Metro Mart Jaipur,Meera Agarwal,meera@metromartjaipur.example,9801826158,Cold outreach,Qualified,2026-12-10,Kabir
+L-0071,Kesar Beauty Goa,Harsh Iyer,harsh@kesarbeautygoa.example,9403886048,Cold outreach,Qualified,2026-12-01,Neha
+L-0072,Coral Chemists Ahmedabad,Ira Gupta,ira@coralchemistsahmedabad.example,9856796636,Trade show,Won,2026-12-16,Arjun
+L-0073,Coral Chemists Kolkata,Aarav Iyer,aarav@coralchemistskolkata.example,9136144483,Referral,New,2026-12-11,Neha
+L-0074,Sunrise Stores Chennai,Nikhil Deshpande,nikhil@sunrisestoreschennai.example,9449782152,Website,Contacted,2026-12-07,Kabir
+L-0075,Metro Mart Mumbai,Tanvi Joshi,tanvi@metromartmumbai.example,9780409006,Website,New,2026-12-11,Arjun
+L-0076,Nimbus Spa Mumbai,Ananya Verma,ananya@nimbusspamumbai.example,9499195570,Trade show,Lost,2026-12-12,Neha
+L-0077,Acme Retail Delhi,Priya Joshi,priya@acmeretaildelhi.example,9348027040,Referral,Contacted,2026-11-30,Arjun
+L-0078,Lotus Wellness Hyderabad,Shreya Chopra,shreya@lotuswellnesshyderabad.example,9577064737,Trade show,New,2026-12-13,Kabir
+L-0079,Nimbus Spa Chennai,Arjun Singh,arjun@nimbusspachennai.example,9467215827,Referral,Qualified,2026-12-02,Kabir
+L-0080,Urban Glow Salons Pune,Diya Kulkarni,diya@urbanglowsalonspune.example,9435445944,Trade show,Lost,2026-12-02,Kabir

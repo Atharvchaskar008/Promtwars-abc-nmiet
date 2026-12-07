@@ -9,6 +9,7 @@ import { securityHeaders } from './security.js';
 import { configRouter } from './routes/config.js';
 import { healthRouter } from './routes/health.js';
 import { meRouter } from './routes/me.js';
+import { membersRouter } from './routes/members.js';
 import { serversRouter } from './routes/servers.js';
 import { createMemoryStore } from './store/memory-store.js';
 
@@ -64,6 +65,7 @@ export function createApp(deps = {}) {
   app.use(configRouter({ config }));
   app.use(meRouter({ store, limits: config.limits, auth }));
   app.use(serversRouter({ store, config, clock, auth }));
+  app.use(membersRouter({ store, clock, auth, limits: config.limits }));
 
   app.use(
     express.static(PUBLIC_DIR, {

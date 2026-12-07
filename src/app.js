@@ -1,10 +1,14 @@
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { createFirebaseVerifier } from './auth/firebase.js';
+import { requireUser } from './auth/require-user.js';
 import { loadConfig } from './config.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { createLogger, requestLogger } from './logger.js';
 import { securityHeaders } from './security.js';
+import { configRouter } from './routes/config.js';
 import { healthRouter } from './routes/health.js';
+import { meRouter } from './routes/me.js';
 import { createMemoryStore } from './store/memory-store.js';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url));
@@ -20,6 +24,7 @@ export const systemClock = Object.freeze({ now: () => Date.now() });
  * @param {object} [deps.logger] structured logger
  * @param {{ now(): number }} [deps.clock]
  * @param {object} [deps.store] server store (an empty in-memory store by default)
+ * @param {((idToken: string) => Promise<object>) | null} [deps.verifyIdToken] Firebase verifier
  * @returns {import('express').Express}
  */
 export function createApp(deps = {}) {
@@ -27,6 +32,9 @@ export function createApp(deps = {}) {
   const logger = deps.logger ?? createLogger();
   const clock = deps.clock ?? systemClock;
   const store = deps.store ?? createMemoryStore({ clock });
+  const verifyIdToken =
+    deps.verifyIdToken === undefined ? createFirebaseVerifier(config) : deps.verifyIdToken;
+  const auth = requireUser(verifyIdToken);
   const startedAt = clock.now();
 
   const app = express();
@@ -52,6 +60,8 @@ export function createApp(deps = {}) {
   app.use(express.json({ limit: bodyLimits.default }));
 
   app.use(healthRouter({ store, startedAt, clock }));
+  app.use(configRouter({ config }));
+  app.use(meRouter({ store, limits: config.limits, auth }));
 
   app.use(
     express.static(PUBLIC_DIR, {

@@ -1,6 +1,7 @@
 import { createApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 import { silentLogger } from '../../src/logger.js';
+import { fakeVerifyIdToken } from './auth.js';
 
 /** Fixed test time: 7 Dec 2026, 12:00 IST. */
 export const FIXED_NOW = Date.parse('2026-12-07T06:30:00.000Z');
@@ -40,9 +41,16 @@ export function testConfig(overrides = {}) {
 }
 
 /**
- * Builds an app with silent logging and a fixed clock. Extra deps override the defaults.
+ * Builds an app with silent logging, a fixed clock and the fake Firebase verifier.
+ * Extra deps override the defaults.
  * @param {object} [deps]
  */
 export function testApp(deps = {}) {
-  return createApp({ config: testConfig(), logger: silentLogger, clock: testClock(), ...deps });
+  return createApp({
+    config: testConfig(),
+    logger: silentLogger,
+    clock: testClock(),
+    verifyIdToken: fakeVerifyIdToken,
+    ...deps,
+  });
 }

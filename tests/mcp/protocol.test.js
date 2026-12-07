@@ -141,7 +141,7 @@ test('no credential: the client cannot connect and the 401 points at resource me
   assert.equal(res.status, 401);
   assert.equal(
     res.headers.get('www-authenticate'),
-    `Bearer resource_metadata="http://localhost:8080/.well-known/oauth-protected-resource/mcp/${ctx.id}", scope="agentcraft.read"`,
+    `Bearer resource_metadata="http://localhost:8080/.well-known/oauth-protected-resource/mcp/${ctx.id}", scope="agentcraft.read agentcraft.write"`,
   );
   const owner = ctx.store.get(ctx.id);
   owner.keys.get(ctx.editor.key.id).revokedAt = Date.parse('2026-12-07T06:00:00Z');

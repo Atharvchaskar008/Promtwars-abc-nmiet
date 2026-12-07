@@ -27,7 +27,7 @@ test('no credential: 401 with a challenge that points at the resource metadata',
   assert.equal(res.status, 401);
   assert.equal(
     res.headers['www-authenticate'],
-    `Bearer resource_metadata="http://localhost:8080/.well-known/oauth-protected-resource/mcp/${id}", scope="agentcraft.read"`,
+    `Bearer resource_metadata="http://localhost:8080/.well-known/oauth-protected-resource/mcp/${id}", scope="agentcraft.read agentcraft.write"`,
   );
   assert.equal(res.body.error.code, -32001);
   const bad = await request(app)

@@ -5,6 +5,7 @@ import { createLimiter, keyByCredential, keyByIp } from '../access/ratelimit.js'
 import { resolveCredential } from '../access/resolve.js';
 import { publicEndpointScope } from '../access/scopes.js';
 import { APP } from '../config.js';
+import { OAUTH_SCOPES, oauthUrls } from '../oauth/metadata.js';
 import { SERVER_ID } from '../store/memory-store.js';
 import { todayIn } from '../time.js';
 import { buildMcpServer } from './build-server.js';
@@ -14,6 +15,8 @@ const PUBLIC_ACTOR = Object.freeze({ kind: 'public', label: 'anonymous' });
 
 /**
  * `WWW-Authenticate` challenge pointing AI apps at the server's protected resource metadata.
+ * It names both scopes: AI apps request what the challenge names, and the token they get is
+ * capped by the person's role (staff members get read only).
  * @param {string} baseUrl
  * @param {string} serverId
  * @param {boolean} invalid true when a credential was sent but rejected
@@ -21,8 +24,8 @@ const PUBLIC_ACTOR = Object.freeze({ kind: 'public', label: 'anonymous' });
  */
 export function bearerChallenge(baseUrl, serverId, invalid) {
   const parts = [
-    `resource_metadata="${baseUrl}/.well-known/oauth-protected-resource/mcp/${serverId}"`,
-    'scope="agentcraft.read"',
+    `resource_metadata="${oauthUrls(baseUrl, serverId).resourceMetadata}"`,
+    `scope="${OAUTH_SCOPES.join(' ')}"`,
   ];
   if (invalid) parts.push('error="invalid_token"');
   return `Bearer ${parts.join(', ')}`;

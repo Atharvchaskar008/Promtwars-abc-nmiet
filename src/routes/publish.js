@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { loadServer, scopeForRole } from '../auth/roles.js';
 import { errors, parseOrThrow } from '../errors.js';
 import { hasScope, SCOPES } from '../engine/scope.js';
+import { connectKit } from '../publish/connect-kit.js';
+import { registryServerJson } from '../publish/registry.js';
 import { skillMarkdown } from '../publish/skill.js';
 
 const AsQuery = z.object({ as: z.enum(SCOPES).optional() });
@@ -24,6 +26,8 @@ function requestedScope(req) {
 /**
  * Publish artefacts for owners and members:
  * - `GET /api/servers/:id/skill[?as=scope]`: `SKILL.md` for an AI app at that access level.
+ * - `GET /api/servers/:id/connect`: step-by-step connection cards per AI app.
+ * - `GET /api/servers/:id/server.json`: MCP registry entry (public mode only).
  * @param {{ store: object, config: object, auth: import('express').RequestHandler[] }} deps
  * @returns {import('express').Router}
  */
@@ -39,6 +43,21 @@ export function publishRouter({ store, config, auth }) {
       manifestHash: req.server.design.manifestHash,
       markdown: skillMarkdown(req.server, { scope, baseUrl: config.publicBaseUrl }),
     });
+  });
+
+  router.get('/api/servers/:id/connect', ...member, (req, res) => {
+    res
+      .set('Cache-Control', 'no-store')
+      .json(connectKit(req.server, { baseUrl: config.publicBaseUrl, role: req.role }));
+  });
+
+  router.get('/api/servers/:id/server.json', ...member, (req, res) => {
+    const entry = registryServerJson(req.server, { baseUrl: config.publicBaseUrl });
+    if (!entry) throw errors.notFound('Only public-mode servers have a server.json');
+    res
+      .set('Cache-Control', 'no-store')
+      .set('Content-Disposition', 'attachment; filename="server.json"')
+      .json(entry);
   });
 
   return router;

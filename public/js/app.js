@@ -21,7 +21,9 @@ import {
   checkInstruction,
   hasConfigureChanges,
 } from '/js/lib/configure-ui.js';
+import { createConnectSection } from '/js/lib/connect-panel.js';
 import { byId, h } from '/js/lib/dom.js';
+import { renderManageDrawer } from '/js/lib/manage-drawer.js';
 import { attachMedia, loadManifest } from '/js/lib/media.js';
 import { checkDescription, loadPlan, normalizePlan, planRows, sourceText } from '/js/lib/plan.js';
 import { errorText, statusWriter, urlRow } from '/js/lib/ui.js';
@@ -34,6 +36,7 @@ const state = {
   servers: [],
   presets: [],
   activeServerId: null,
+  activeBlueprint: null,
   attachments: [],
   pendingPlan: null,
   pendingPrompt: null,
@@ -182,6 +185,9 @@ function toggleSidebar(open) {
 }
 
 function renderConnectorResult(blueprintData) {
+  state.activeBlueprint = blueprintData;
+  const activeMeta = state.servers.find((s) => s.id === blueprintData.id);
+  const role = activeMeta?.role ?? 'owner';
   const restricted = [];
   for (const ds of blueprintData.datasets ?? []) {
     for (const col of ds.columns ?? []) {
@@ -217,6 +223,16 @@ function renderConnectorResult(blueprintData) {
     'Test it',
   );
 
+  const connectSection = createConnectSection({
+    serverId: blueprintData.id,
+    role,
+    api,
+    loadManifest,
+    attachMedia,
+    errorText,
+    say,
+  });
+
   const card = h(
     'article',
     { class: 'msg' },
@@ -247,6 +263,7 @@ function renderConnectorResult(blueprintData) {
     ),
     h('div', { class: 'actions' }, testBtn),
     testOut,
+    connectSection,
   );
   appendMessage(card);
 }
@@ -620,6 +637,7 @@ async function ingestFiles(fileList) {
 
 function resetNewConnector() {
   state.activeServerId = null;
+  state.activeBlueprint = null;
   state.pendingPlan = null;
   state.attachments = [];
   renderAttachments();
@@ -650,16 +668,44 @@ function wireEvents() {
     signOutUser().catch((e) => showError(errorText(e))),
   );
 
-  byId('btn-manage').addEventListener('click', () => {
-    byId('drawer-backdrop').hidden = false;
-    byId('manage-drawer').hidden = false;
-  });
   const closeDrawer = () => {
     byId('drawer-backdrop').hidden = true;
     byId('manage-drawer').hidden = true;
   };
+
+  const renderActiveDrawer = () => {
+    if (!state.activeBlueprint) return;
+    renderManageDrawer({
+      container: byId('drawer-body'),
+      blueprint: state.activeBlueprint,
+      api,
+      errorText,
+      onUpdated: async () => {
+        await refreshServers();
+        if (state.activeServerId) await selectServer(state.activeServerId);
+        if (state.activeBlueprint && !byId('manage-drawer').hidden) renderActiveDrawer();
+      },
+      onDeleted: async () => {
+        closeDrawer();
+        await refreshServers();
+        resetNewConnector();
+        say('Connector deleted.');
+      },
+    });
+  };
+
+  byId('btn-manage').addEventListener('click', () => {
+    if (!state.activeBlueprint) return;
+    renderActiveDrawer();
+    byId('drawer-backdrop').hidden = false;
+    byId('manage-drawer').hidden = false;
+    byId('btn-close-drawer').focus();
+  });
   byId('btn-close-drawer').addEventListener('click', closeDrawer);
   byId('drawer-backdrop').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !byId('manage-drawer').hidden) closeDrawer();
+  });
 
   document.querySelectorAll('[data-starter]').forEach((btn) => {
     btn.addEventListener('click', () => {

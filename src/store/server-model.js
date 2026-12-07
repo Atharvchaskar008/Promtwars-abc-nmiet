@@ -123,6 +123,7 @@ export function buildServer(input, { id, owner, now, limits = LIMITS, system = f
       audience: input.documents[i].audience,
     })),
     members: new Map(),
+    keys: new Map(),
     settings: { disabledTools: [], domainRules: [] },
     design: null,
   };

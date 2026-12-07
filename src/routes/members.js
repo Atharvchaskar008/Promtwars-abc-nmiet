@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { loadServer, requireOwner } from '../auth/roles.js';
+import { revokeMemberKeys } from '../access/keys.js';
 import { addMember, changeMemberRole, memberView, removeMember } from '../store/team.js';
 
 /**
- * Team management (owner only): list, add by email, change role, remove.
+ * Team management (owner only): list, add by email, change role, remove (which also revokes
+ * the member's keys).
  * @param {{ store: object, clock: { now(): number }, auth: import('express').RequestHandler, limits: object }} deps
  * @returns {import('express').Router}
  */
@@ -28,7 +30,8 @@ export function membersRouter({ store, clock, auth, limits }) {
   });
 
   router.delete('/api/servers/:id/members/:memberId', ...owner, (req, res) => {
-    removeMember(req.server, req.params.memberId);
+    const member = removeMember(req.server, req.params.memberId);
+    revokeMemberKeys(req.server, member.email, clock.now());
     res.status(204).end();
   });
 

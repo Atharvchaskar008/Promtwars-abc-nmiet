@@ -1,0 +1,65 @@
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import { loadConfig } from './config.js';
+import { errorHandler, notFoundHandler } from './errors.js';
+import { createLogger, requestLogger } from './logger.js';
+import { securityHeaders } from './security.js';
+import { healthRouter } from './routes/health.js';
+
+const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url));
+
+/** The real clock; tests inject a fixed one. */
+export const systemClock = Object.freeze({ now: () => Date.now() });
+
+/**
+ * Builds the Express application. Every external dependency is injected so tests stay offline
+ * and deterministic.
+ * @param {object} [deps]
+ * @param {object} [deps.config] result of loadConfig()
+ * @param {object} [deps.logger] structured logger
+ * @param {{ now(): number }} [deps.clock]
+ * @param {object} [deps.store] server store
+ * @returns {import('express').Express}
+ */
+export function createApp(deps = {}) {
+  const config = deps.config ?? loadConfig();
+  const logger = deps.logger ?? createLogger();
+  const clock = deps.clock ?? systemClock;
+  const startedAt = clock.now();
+
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.locals.config = config;
+
+  app.use(securityHeaders(config));
+  app.use(requestLogger(logger));
+
+  const { bodyLimits } = config;
+  app.use('/mcp', express.json({ limit: bodyLimits.mcp }));
+  app.use(
+    '/oauth',
+    express.json({ limit: bodyLimits.oauth }),
+    express.urlencoded({ extended: false, limit: bodyLimits.oauth }),
+  );
+  const uploadJson = express.json({ limit: bodyLimits.upload });
+  app.use('/api/servers', (req, res, next) =>
+    req.method === 'POST' && req.path === '/' ? uploadJson(req, res, next) : next(),
+  );
+  app.use(express.json({ limit: bodyLimits.default }));
+
+  app.use(healthRouter({ store: deps.store, startedAt, clock }));
+
+  app.use(
+    express.static(PUBLIC_DIR, {
+      maxAge: '10m',
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+      },
+    }),
+  );
+
+  app.use(notFoundHandler);
+  app.use(errorHandler(logger));
+  return app;
+}

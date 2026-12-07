@@ -1,0 +1,116 @@
+import { randomBytes } from 'node:crypto';
+import { z } from 'zod';
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+/** Product limits. One place for every number the app enforces. */
+export const LIMITS = Object.freeze({
+  maxTables: 5,
+  maxTableBytes: 2 * 1024 * 1024,
+  maxRows: 20_000,
+  maxColumns: 60,
+  maxDocuments: 10,
+  maxDocumentBytes: 200 * 1024,
+  chunkChars: 800,
+  maxToolRows: 50,
+  maxLinkedRows: 10,
+  maxResultBytes: 32 * 1024,
+  maxCellChars: 1_000,
+  maxTools: 20,
+  serverTtlMs: 24 * HOUR,
+  maxServersGlobal: 200,
+  maxServersPerGuest: 2,
+  maxServersPerUser: 5,
+  maxMembers: 50,
+  maxKeysPerServer: 100,
+  maxOAuthClientsPerServer: 100,
+  auditRingSize: 1_000,
+  changeTtlMs: 10 * MINUTE,
+  undoWindowMs: 24 * HOUR,
+  internalTokenTtlMs: MINUTE,
+  oauthRequestTtlMs: 10 * MINUTE,
+  oauthCodeTtlMs: 2 * MINUTE,
+  accessTokenTtlMs: HOUR,
+  refreshTokenTtlMs: 30 * 24 * HOUR,
+  geminiTimeoutMs: 8_000,
+});
+
+/** Request body size limits per route group. */
+export const BODY_LIMITS = Object.freeze({
+  mcp: '100kb',
+  oauth: '100kb',
+  upload: '12mb',
+  default: '1mb',
+});
+
+/** Rate limits per route group: requests per window. */
+export const RATE_LIMITS = Object.freeze({
+  api: { windowMs: MINUTE, limit: 60 },
+  mcp: { windowMs: MINUTE, limit: 120 },
+  demo: { windowMs: MINUTE, limit: 30 },
+  oauthRegister: { windowMs: HOUR, limit: 20 },
+  oauthAuthorize: { windowMs: 10 * MINUTE, limit: 60 },
+  oauthToken: { windowMs: MINUTE, limit: 60 },
+  oauthDecision: { windowMs: 10 * MINUTE, limit: 30 },
+});
+
+const emptyToUndefined = (value) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
+const optionalText = z.preprocess(emptyToUndefined, z.string().trim().optional());
+
+const EnvSchema = z.object({
+  PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(65_535).default(8080)),
+  PUBLIC_BASE_URL: z.preprocess(
+    emptyToUndefined,
+    z.url({ protocol: /^https?$/ }).default('http://localhost:8080'),
+  ),
+  KEY_PEPPER: optionalText.pipe(z.string().min(32).optional()),
+  GEMINI_API_KEY: optionalText,
+  GEMINI_MODEL: optionalText.transform((value) => value ?? 'gemini-flash-latest'),
+  FIREBASE_PROJECT_ID: optionalText,
+  FIREBASE_API_KEY: optionalText,
+  FIREBASE_AUTH_DOMAIN: optionalText,
+  FIREBASE_APP_ID: optionalText,
+});
+
+/**
+ * Reads and validates environment variables. Error messages name the variable, never its value.
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {Readonly<object>} application configuration
+ */
+export function loadConfig(env = process.env) {
+  const parsed = EnvSchema.safeParse(env);
+  if (!parsed.success) {
+    const names = [...new Set(parsed.error.issues.map((issue) => issue.path.join('.')))];
+    throw new Error(`Invalid configuration for: ${names.join(', ')}`);
+  }
+  const e = parsed.data;
+  const firebaseValues = [
+    e.FIREBASE_PROJECT_ID,
+    e.FIREBASE_API_KEY,
+    e.FIREBASE_AUTH_DOMAIN,
+    e.FIREBASE_APP_ID,
+  ];
+  const firebase = firebaseValues.every(Boolean)
+    ? {
+        projectId: e.FIREBASE_PROJECT_ID,
+        apiKey: e.FIREBASE_API_KEY,
+        authDomain: e.FIREBASE_AUTH_DOMAIN,
+        appId: e.FIREBASE_APP_ID,
+      }
+    : null;
+
+  return Object.freeze({
+    port: e.PORT,
+    publicBaseUrl: e.PUBLIC_BASE_URL.replace(/\/+$/, ''),
+    keyPepper: e.KEY_PEPPER ?? randomBytes(32).toString('base64url'),
+    pepperIsEphemeral: !e.KEY_PEPPER,
+    gemini: Object.freeze({ apiKey: e.GEMINI_API_KEY ?? null, model: e.GEMINI_MODEL }),
+    firebase: firebase ? Object.freeze(firebase) : null,
+    limits: LIMITS,
+    bodyLimits: BODY_LIMITS,
+    rateLimits: RATE_LIMITS,
+  });
+}

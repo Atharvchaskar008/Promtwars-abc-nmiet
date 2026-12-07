@@ -3,139 +3,162 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AgentCraft Workspace — Build &amp; Configure Your Connector</title>
+    <title>AgentCraft · Create your MCP server</title>
     <meta
       name="description"
-      content="Describe your business, attach spreadsheets or notes, and configure a secure MCP connector with plain language."
+      content="Describe your business, attach your files and get a secure MCP server link for ChatGPT, Gemini and other AI apps."
     />
+    <meta name="theme-color" content="#f5f5f4" />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/app.css" />
     <script type="module" src="/js/app.js"></script>
   </head>
-  <body class="app-body">
+  <body class="app">
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-clip" viewBox="0 0 48 48">
+        <path d="M31 15L18 28a4 4 0 0 0 6 6l14-14a7 7 0 0 0-10-10L14 24a10 10 0 0 0 14 14l9-9" />
+      </symbol>
+      <symbol id="i-send" viewBox="0 0 48 48">
+        <path d="M24 38V12M13 22l11-11 11 11" />
+      </symbol>
+    </svg>
+
     <a class="skip-link" href="#main">Skip to content</a>
-
-    <header class="app-header">
-      <div class="app-header-left">
-        <button
-          type="button"
-          id="nav-toggle"
-          class="nav-toggle"
-          aria-expanded="false"
-          aria-controls="sidebar"
-        >
-          Connectors
-        </button>
-        <a class="brand" href="/">AgentCraft</a>
-        <span class="badge" id="active-server-badge" hidden>New connector</span>
-      </div>
-
-      <div class="app-header-right">
-        <span id="account-who" class="hint">Checking sign-in…</span>
-        <button type="button" id="btn-google" class="primary" hidden>Sign in with Google</button>
-        <button type="button" id="btn-guest" hidden>Continue as guest</button>
-        <button type="button" id="btn-manage" hidden>Manage</button>
-        <button type="button" id="btn-signout" hidden>Sign out</button>
+    <header class="app-bar">
+      <a class="brand" href="/">AgentCraft</a>
+      <div class="app-bar-end">
+        <details id="servers-menu" class="menu">
+          <summary>My MCP servers</summary>
+          <div class="menu-panel">
+            <p id="servers-hint" class="hint">Sign in to see your MCP servers.</p>
+            <ul id="connector-list" class="menu-list"></ul>
+            <button type="button" id="btn-new-connector">New MCP server</button>
+          </div>
+        </details>
+        <details id="account-menu" class="menu">
+          <summary id="account-who">Sign in</summary>
+          <div class="menu-panel">
+            <p id="account-note" class="hint">
+              Your sign-in decides which MCP servers you can open. Guests keep two servers for 24
+              hours.
+            </p>
+            <button type="button" id="btn-google" class="primary">Sign in with Google</button>
+            <button type="button" id="btn-guest">Continue as guest</button>
+            <button type="button" id="btn-signout" hidden>Sign out</button>
+          </div>
+        </details>
       </div>
     </header>
 
-    <div class="app-shell">
-      <aside id="sidebar" class="sidebar" aria-label="My connectors">
-        <div class="sidebar-head">
-          <p class="sidebar-title">My connectors</p>
-          <button type="button" id="btn-new-connector">New</button>
-        </div>
-        <p id="sidebar-hint" class="hint">Sign in to see or create connectors.</p>
-        <ul id="connector-list" class="connector-list"></ul>
-      </aside>
-
-      <main id="main" class="workspace-main" tabindex="-1">
-        <div id="thread" class="thread" role="log" aria-live="polite" aria-label="Workspace thread">
-          <section id="empty-state" class="empty-state" aria-labelledby="workspace-title">
-            <h1 id="workspace-title">Build a connector from your business data.</h1>
-            <p class="lead">
-              Describe what your team needs AI to help with and attach CSV, JSON, Markdown or text
-              files. AgentCraft keeps personal details hidden and explains every tool it creates.
-            </p>
-            <figure class="media empty-media" data-slot="empty-composer">
-              <div class="media-frame">
-                <p class="hint">
-                  Drag and drop spreadsheets or notes below, or click a sample scenario to try it in
-                  seconds.
-                </p>
-              </div>
-            </figure>
-            <ul class="starter-grid" aria-label="Starter business examples">
-              <li>
-                <button
-                  type="button"
-                  class="starter-btn"
-                  data-starter="We run two bakeries. Let staff check daily orders and stock levels, and let marketing review repeat buyers without seeing phone numbers."
-                >
-                  Bakery orders &amp; stock (mask phones)
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  class="starter-btn"
-                  data-starter="We are a small retail store. Let sales check customer leads and propose lead status updates after confirmation."
-                >
-                  Retail CRM &amp; approved lead updates
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  class="starter-btn"
-                  data-starter="Let customers ask our travel support policy and flight timings publicly, while staff inspect open complaints."
-                >
-                  Public FAQ + private staff support
-                </button>
-              </li>
-            </ul>
-          </section>
-        </div>
-
-        <div class="composer-wrap">
-          <form id="composer-form" class="composer" novalidate>
-            <ul id="attachment-list" class="chip-row" aria-label="Attached files" hidden></ul>
-            <label for="composer-input" class="sr-only">
-              Describe your business or ask to change connector settings
-            </label>
-            <textarea
-              id="composer-input"
-              rows="2"
-              maxlength="500"
-              aria-describedby="composer-hint composer-error"
-              placeholder="Describe your business and attach CSV, JSON, MD or TXT files (or paste CSV rows directly)…"
-            ></textarea>
-            <div class="composer-controls">
-              <div class="composer-left">
-                <label for="attach-input" class="attach-btn">Attach files</label>
-                <input
-                  id="attach-input"
-                  type="file"
-                  class="sr-only"
-                  multiple
-                  accept=".csv,.json,.md,.txt"
-                />
-                <span id="composer-hint" class="hint">
-                  CSV/JSON (&le; 5 &times; 2 MB) · MD/TXT (&le; 10 &times; 200 KB)
-                </span>
-              </div>
-              <div class="composer-right">
-                <button type="submit" id="composer-send" class="primary">Send</button>
-              </div>
-            </div>
-          </form>
-          <div class="composer-foot">
-            <p id="composer-status" class="hint" role="status" aria-live="polite"></p>
-            <p id="composer-error" class="problem" role="alert" hidden></p>
+    <main id="main" class="workspace" tabindex="-1">
+      <section id="empty-state" class="greeting" aria-labelledby="workspace-title">
+        <figure class="media greeting-art" data-slot="empty-composer">
+          <div class="media-frame">
+            <svg class="art" viewBox="0 0 320 150" aria-hidden="true">
+              <rect x="20" y="34" width="62" height="78" rx="4" />
+              <path d="M20 56h62M20 76h62M20 94h62M42 34v78" />
+              <rect class="ln-f" x="44" y="58" width="36" height="16" />
+              <path d="M240 30h44l14 14v68h-58z" />
+              <path class="ln-a" d="M252 62h34M252 74h34M252 86h22" />
+              <path class="ln-a ln-d" d="M86 74c26 0 34-2 52-2M236 72c-20 0-30 0-46 0" />
+              <rect class="ln-w" x="138" y="46" width="52" height="52" rx="8" />
+              <rect x="152" y="68" width="24" height="20" rx="3" />
+              <path d="M157 68v-6a7 7 0 0 1 14 0v6" />
+              <path class="ln-a" d="M164 76v5" />
+              <rect class="ln-f" x="160" y="118" width="8" height="8" />
+              <rect class="ln-f" x="172" y="130" width="5" height="5" />
+              <rect class="ln-f" x="150" y="132" width="4" height="4" />
+            </svg>
           </div>
-        </div>
-      </main>
-    </div>
+        </figure>
+        <h1 id="workspace-title">What should your MCP server know?</h1>
+        <p class="lead">
+          Describe your business and attach your spreadsheets or documents. You get a secure link
+          for ChatGPT, Gemini and other AI apps, plus an access key if you need one.
+        </p>
+      </section>
+
+      <div id="thread" class="thread" role="log" aria-label="Conversation"></div>
+
+      <div class="dock">
+        <form id="composer-form" class="composer" novalidate>
+          <div id="context-row" class="context-row" hidden>
+            <span class="mono">Editing</span>
+            <strong id="active-server-name"></strong>
+            <button
+              type="button"
+              id="btn-exit-server"
+              class="chip-remove"
+              aria-label="Stop editing this server and start a new one"
+            >
+              ×
+            </button>
+          </div>
+          <ul id="attachment-list" class="chip-row" aria-label="Attached files" hidden></ul>
+          <label for="composer-input" class="visually-hidden">
+            Describe your business, or ask for a change
+          </label>
+          <textarea
+            id="composer-input"
+            name="message"
+            rows="2"
+            maxlength="500"
+            aria-describedby="composer-help composer-error"
+            placeholder="e.g. We run two bakeries. Staff should check stock and today’s orders."
+          ></textarea>
+          <div class="composer-bar">
+            <input
+              id="attach-input"
+              class="visually-hidden"
+              type="file"
+              multiple
+              accept=".csv,.json,.md,.txt"
+            />
+            <label for="attach-input" class="attach">
+              <svg class="art" aria-hidden="true"><use href="#i-clip" /></svg>
+              <span>Attach files</span>
+            </label>
+            <p id="composer-help" class="hint">CSV, JSON, MD or TXT. You can also paste rows.</p>
+            <button
+              type="submit"
+              id="composer-send"
+              class="send primary"
+              aria-label="Create my MCP server"
+            >
+              <svg class="art" aria-hidden="true"><use href="#i-send" /></svg>
+            </button>
+          </div>
+        </form>
+        <p id="composer-error" class="problem" role="alert" hidden></p>
+        <p id="composer-status" class="status hint" role="status" aria-live="polite"></p>
+        <ul id="starters" class="starters" aria-label="Examples to start from">
+          <li>
+            <button
+              type="button"
+              data-starter="We run two bakeries. Staff should check daily orders and stock levels, and marketing should see repeat buyers without phone numbers."
+            >
+              Bakery stock and orders
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              data-starter="We are a small retail store. Sales should check customer leads and update a lead’s status after I confirm."
+            >
+              Retail leads
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              data-starter="Customers should ask about our travel policy and flight timings, and staff should see open complaints."
+            >
+              Travel support
+            </button>
+          </li>
+        </ul>
+      </div>
+    </main>
 
     <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
     <aside
@@ -143,15 +166,14 @@
       class="manage-drawer"
       aria-labelledby="drawer-title"
       aria-modal="true"
+      role="dialog"
       hidden
     >
       <div class="drawer-head">
-        <h2 id="drawer-title">Manage connector</h2>
+        <h2 id="drawer-title">Manage MCP server</h2>
         <button type="button" id="btn-close-drawer">Close</button>
       </div>
-      <div id="drawer-body">
-        <p class="hint">Select or create a connector to manage keys, members and audit logs.</p>
-      </div>
+      <div id="drawer-body"></div>
     </aside>
   </body>
 </html>

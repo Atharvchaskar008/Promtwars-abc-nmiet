@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allowedKeyScopes, parseDomainRulesText } from '../../public/js/lib/connect-panel.js';
+import {
+  allowedKeyScopes,
+  parseDomainRulesText,
+  quickKeyLabel,
+} from '../../public/js/lib/connect-panel.js';
 import { formatAuditSummary } from '../../public/js/lib/manage-drawer.js';
 
 test('allowedKeyScopes caps choices to the signed-in role', () => {
@@ -16,6 +20,12 @@ test('allowedKeyScopes caps choices to the signed-in role', () => {
     allowedKeyScopes('staff').map((s) => s.value),
     ['public', 'staff'],
   );
+});
+
+test('quickKeyLabel names one-click keys by date within the 40-character limit', () => {
+  const label = quickKeyLabel(new Date(Date.UTC(2026, 11, 8, 6)));
+  assert.match(label, /^App key .*2026$/);
+  assert.ok(label.length <= 40);
 });
 
 test('parseDomainRulesText deduplicates and normalizes domain inputs', () => {

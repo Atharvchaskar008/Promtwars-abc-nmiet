@@ -1,4 +1,4 @@
-// Per-app setup guide and one-time personal key creator rendered inside the Result card.
+// "How to connect" guide per AI app, and the one-click access key, for an MCP server's result card.
 import { h } from './dom.js';
 import { copyButton } from './ui.js';
 
@@ -9,13 +9,22 @@ const ALL_KEY_SCOPES = [
 ];
 
 /**
- * Returns the key scopes a signed-in user may mint given their connector role.
+ * Returns the key scopes a signed-in user may mint given their server role.
  * @param {string} role `'owner' | 'editor' | 'staff'`
  * @returns {Array<{ value: string, label: string }>}
  */
 export function allowedKeyScopes(role) {
   if (role === 'owner' || role === 'editor') return ALL_KEY_SCOPES;
   return ALL_KEY_SCOPES.slice(0, 2);
+}
+
+/**
+ * Label for a key made with one click, such as "App key 8 Dec 2026" (at most 40 characters).
+ * @param {Date} [date]
+ */
+export function quickKeyLabel(date = new Date()) {
+  const day = date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return `App key ${day}`.slice(0, 40);
 }
 
 /**
@@ -37,17 +46,7 @@ export function parseDomainRulesText(raw, role = 'staff') {
   return rules;
 }
 
-function renderClientDetail({ client, manifest, attachMedia, say }) {
-  const fig = h(
-    'figure',
-    { class: 'media connect-media', 'data-slot': client.media?.slot ?? '' },
-    h(
-      'div',
-      { class: 'media-frame' },
-      h('p', { class: 'hint' }, 'Short connection walkthrough video appears here once added.'),
-    ),
-  );
-
+function clientGuide({ client, manifest, attachMedia, say }) {
   const panel = h(
     'div',
     { class: 'connect-guide', role: 'tabpanel' },
@@ -71,140 +70,84 @@ function renderClientDetail({ client, manifest, attachMedia, say }) {
         h(
           'div',
           { class: 'snippet-head' },
-          h('span', { class: 'hint' }, `${snippet.label} (${snippet.language})`),
-          copyButton(snippet.code, {
-            label: 'Copy snippet',
-            say,
-            done: `${snippet.label} copied.`,
-          }),
+          h('span', { class: 'mono' }, `${snippet.label} · ${snippet.language}`),
+          copyButton(snippet.label, snippet.code, say),
         ),
         h('pre', { class: 'code-pre' }, h('code', null, snippet.code)),
       ),
     ),
     client.note && h('p', { class: 'hint' }, client.note),
-    fig,
+    client.media?.slot &&
+      h(
+        'figure',
+        { class: 'media connect-media', 'data-slot': client.media.slot },
+        h('div', { class: 'media-frame' }),
+      ),
   );
-
   if (manifest) attachMedia(panel, manifest);
   return panel;
 }
 
-function createKeyCreator({ serverId, role, api, say, errorText }) {
-  const scopes = allowedKeyScopes(role);
-  const defaultScope = role === 'owner' || role === 'editor' ? 'editor' : 'staff';
-  const labelId = `key-label-${serverId}`;
-  const scopeId = `key-scope-${serverId}`;
-  const labelInput = h('input', {
-    id: labelId,
-    type: 'text',
-    maxlength: '40',
-    placeholder: 'e.g. Storefront laptop CLI',
-  });
-  const scopeSelect = h(
-    'select',
-    { id: scopeId },
-    scopes.map((opt) =>
-      h('option', { value: opt.value, selected: opt.value === defaultScope }, opt.label),
-    ),
-  );
-  const statusEl = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite' });
-  const secretBox = h('div', { class: 'key-secret-box', hidden: true });
-  const submitBtn = h('button', { type: 'submit', class: 'primary' }, 'Create personal key');
-
-  const form = h(
-    'form',
+/**
+ * A "Create access key" button and the box that shows the new secret once. Keys get staff
+ * scope: read access with personal details masked. Owners manage and revoke keys in Manage.
+ * @param {{ serverId: string, api: Function, say: (text: string) => void, errorText: Function }} options
+ * @returns {{ button: HTMLButtonElement, box: HTMLElement }}
+ */
+export function createAccessKey({ serverId, api, say, errorText }) {
+  const box = h('div', { class: 'key-secret-box', hidden: true });
+  const button = h(
+    'button',
     {
-      class: 'key-form',
-      novalidate: true,
+      type: 'button',
       on: {
-        submit: async (event) => {
-          event.preventDefault();
-          const label = labelInput.value.trim();
-          if (!label) {
-            statusEl.textContent = 'Enter a short label for this key first.';
-            labelInput.focus();
-            return;
-          }
-          submitBtn.disabled = true;
-          statusEl.textContent = 'Creating personal key…';
+        click: async () => {
+          button.disabled = true;
+          say('Creating an access key…');
           try {
             const res = await api(`/api/servers/${encodeURIComponent(serverId)}/keys`, {
               method: 'POST',
-              body: { label, scope: scopeSelect.value },
+              body: { label: quickKeyLabel(), scope: 'staff' },
             });
-            labelInput.value = '';
-            statusEl.textContent = res.notice || 'Copy this key now. It will not be shown again.';
-            secretBox.hidden = false;
-            secretBox.replaceChildren(
-              h('p', { class: 'eyebrow' }, `Personal key (${res.key.scope}) — shown once`),
+            box.hidden = false;
+            box.replaceChildren(
+              h('p', { class: 'mono' }, `Access key · ${res.key.label} · shown once`),
               h(
-                'div',
-                { class: 'url-row' },
-                h('code', { class: 'url' }, res.secret),
-                copyButton(res.secret, {
-                  label: 'Copy key',
-                  say,
-                  done: 'Personal key copied. Keep it somewhere safe.',
-                }),
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    on: {
-                      click: () => {
-                        secretBox.replaceChildren();
-                        secretBox.hidden = true;
-                      },
-                    },
-                  },
-                  'Hide key',
-                ),
+                'p',
+                { class: 'url' },
+                h('code', null, res.secret),
+                copyButton('Access key', res.secret, say),
+              ),
+              h(
+                'p',
+                { class: 'hint' },
+                'Copy it now and keep it private. Use it as a Bearer token in Gemini CLI or scripts. It reads with personal details hidden; revoke it any time in Manage.',
               ),
             );
+            say('Access key created. Copy it now: it will not be shown again.');
           } catch (err) {
-            statusEl.textContent = errorText(err);
+            say(errorText(err));
           } finally {
-            submitBtn.disabled = false;
+            button.disabled = false;
           }
         },
       },
     },
-    h('div', { class: 'field-pair' }, h('label', { for: labelId }, 'Key label'), labelInput),
-    h('div', { class: 'field-pair' }, h('label', { for: scopeId }, 'Access level'), scopeSelect),
-    h('div', { class: 'actions' }, submitBtn),
-    statusEl,
-    secretBox,
+    'Create access key',
   );
-
-  return h(
-    'details',
-    { class: 'connect-details' },
-    h('summary', null, 'Need a personal key for Gemini CLI or scripts?'),
-    form,
-  );
+  return { button, box };
 }
 
 /**
- * Builds the per-app setup tabs + one-time personal key creator for a Result card.
- * @param {object} opts
+ * Per-app setup tabs (ChatGPT, Gemini CLI, VS Code…) loaded from `/api/servers/:id/connect`.
+ * @param {{ serverId: string, api: Function, loadManifest: Function, attachMedia: Function, errorText: Function, say: Function }} options
  * @returns {HTMLElement}
  */
-export function createConnectSection({
-  serverId,
-  role,
-  api,
-  loadManifest,
-  attachMedia,
-  errorText,
-  say,
-}) {
-  const guideHost = h('div', null, h('p', { class: 'hint' }, 'Loading app setup steps…'));
+export function createConnectSection({ serverId, api, loadManifest, attachMedia, errorText, say }) {
   const section = h(
-    'section',
-    { class: 'connect-panel', 'aria-label': 'Connect an AI app' },
-    h('h3', null, 'Connect to your AI app'),
-    guideHost,
-    createKeyCreator({ serverId, role, api, say, errorText }),
+    'div',
+    { class: 'connect-panel' },
+    h('p', { class: 'hint' }, 'Loading setup steps…'),
   );
 
   Promise.all([
@@ -214,28 +157,22 @@ export function createConnectSection({
     .then(([kit, manifest]) => {
       const clients = kit.clients ?? [];
       if (!clients.length) {
-        guideHost.replaceChildren(
-          h('p', { class: 'hint' }, kit.note || 'Copy the connector link above into your AI app.'),
+        section.replaceChildren(
+          h('p', { class: 'hint' }, kit.note || 'Copy the MCP server link above into your AI app.'),
         );
         return;
       }
-      let activeId = clients[0].id;
       const panelHost = h('div');
-      const tabRow = h('div', { class: 'tab-row', role: 'tablist' });
-
-      const selectClient = (id) => {
-        activeId = id;
+      const tabRow = h('div', { class: 'tab-row', role: 'tablist', 'aria-label': 'AI apps' });
+      const select = (id) => {
         for (const btn of tabRow.querySelectorAll('button')) {
-          const isCurrent = btn.dataset.clientId === id;
-          btn.setAttribute('aria-selected', String(isCurrent));
-          btn.classList.toggle('is-active', isCurrent);
+          const current = btn.dataset.clientId === id;
+          btn.setAttribute('aria-selected', String(current));
+          btn.classList.toggle('is-active', current);
         }
         const chosen = clients.find((c) => c.id === id) ?? clients[0];
-        panelHost.replaceChildren(
-          renderClientDetail({ client: chosen, manifest, attachMedia, say }),
-        );
+        panelHost.replaceChildren(clientGuide({ client: chosen, manifest, attachMedia, say }));
       };
-
       tabRow.replaceChildren(
         ...clients.map((client) =>
           h(
@@ -243,24 +180,23 @@ export function createConnectSection({
             {
               type: 'button',
               role: 'tab',
-              class: `tab-btn${client.id === activeId ? ' is-active' : ''}`,
-              'aria-selected': String(client.id === activeId),
+              class: 'tab-btn',
               'data-client-id': client.id,
-              on: { click: () => selectClient(client.id) },
+              on: { click: () => select(client.id) },
             },
             client.name,
           ),
         ),
       );
-      selectClient(activeId);
-      guideHost.replaceChildren(
+      select(clients[0].id);
+      section.replaceChildren(
         kit.publicAccess && h('p', { class: 'hint' }, kit.publicAccess),
         tabRow,
         panelHost,
       );
     })
     .catch((err) => {
-      guideHost.replaceChildren(h('p', { class: 'problem' }, errorText(err)));
+      section.replaceChildren(h('p', { class: 'problem' }, errorText(err)));
     });
 
   return section;

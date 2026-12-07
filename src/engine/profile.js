@@ -68,19 +68,50 @@ export function profileDataset(table, { today } = {}) {
       { rowCount, isFirst: index === 0 },
     ),
   );
-  const dates = columns
-    .filter((c) => TEMPORAL_TYPES.has(c.type) && c.max && !FORWARD_LOOKING.test(c.name))
-    .map((c) => String(c.max).slice(0, 10))
-    .sort();
-  let asOf = dates.at(-1) ?? null;
-  if (asOf && today && asOf > today) asOf = today;
   return {
     name: table.name,
     rowCount,
     columns,
     primaryKey: pickPrimaryKey(columns),
-    asOf,
+    asOf: datasetAsOf(columns, today),
   };
+}
+
+/**
+ * The latest event date in a dataset: the highest date among its date columns, ignoring
+ * forward-looking ones (due dates, follow-ups), and never later than `today`.
+ * @param {{ name: string, type: string, max: unknown }[]} columns
+ * @param {string} [today] YYYY-MM-DD
+ * @returns {string | null}
+ */
+export function datasetAsOf(columns, today) {
+  const dates = columns
+    .filter((c) => TEMPORAL_TYPES.has(c.type) && c.max && !FORWARD_LOOKING.test(c.name))
+    .map((c) => String(c.max).slice(0, 10))
+    .sort();
+  const asOf = dates.at(-1) ?? null;
+  return asOf && today && asOf > today ? today : asOf;
+}
+
+/**
+ * Refreshes the parts of a profile that change when rows are added, changed or removed:
+ * row count, empty share, ranges and the as-of date. Types and allowed values stay fixed,
+ * so tool schemas don't change under a running conversation.
+ * @param {{ rows: object[], profile: object }} dataset
+ * @param {string} [today]
+ */
+export function refreshProfile(dataset, today) {
+  const { profile, rows } = dataset;
+  profile.rowCount = rows.length;
+  for (const column of profile.columns) {
+    const values = rows.map((row) => row[column.name]).filter((v) => v !== null && v !== undefined);
+    column.nullPct = rows.length ? Math.round((1 - values.length / rows.length) * 1000) / 10 : 0;
+    if (NUMERIC_TYPES.has(column.type) || TEMPORAL_TYPES.has(column.type)) {
+      column.min = values.length ? values.reduce((m, v) => (v < m ? v : m)) : null;
+      column.max = values.length ? values.reduce((m, v) => (v > m ? v : m)) : null;
+    }
+  }
+  profile.asOf = datasetAsOf(profile.columns, today);
 }
 
 /**

@@ -22,7 +22,10 @@ export function toSnakeCase(raw) {
  * @returns {string}
  */
 export function datasetName(raw) {
-  const snake = toSnakeCase(String(raw).replace(/\.(csv|json|tsv|txt)$/i, '')).slice(0, 32);
+  const snake = toSnakeCase(String(raw).replace(/\.(csv|json|tsv|txt|md|markdown)$/i, '')).slice(
+    0,
+    32,
+  );
   if (!snake) return '';
   return /^[a-z]/.test(snake) ? snake.replace(/_+$/, '') : `t_${snake}`.slice(0, 32);
 }

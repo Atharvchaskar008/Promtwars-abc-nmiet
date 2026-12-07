@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { createLimiter, keyByUser } from './access/ratelimit.js';
 import { createFirebaseVerifier } from './auth/firebase.js';
 import { requireUser } from './auth/require-user.js';
 import { loadConfig } from './config.js';
@@ -38,7 +39,9 @@ export function createApp(deps = {}) {
   const store = deps.store ?? createMemoryStore({ clock });
   const verifyIdToken =
     deps.verifyIdToken === undefined ? createFirebaseVerifier(config) : deps.verifyIdToken;
-  const auth = requireUser(verifyIdToken);
+  const { rateLimits } = config;
+  // Signed-in routes: verify the Firebase token, then limit per person.
+  const auth = [requireUser(verifyIdToken), createLimiter(rateLimits.api, { key: keyByUser })];
   const startedAt = clock.now();
 
   const app = express();
@@ -64,6 +67,7 @@ export function createApp(deps = {}) {
   app.use(express.json({ limit: bodyLimits.default }));
 
   app.use(healthRouter({ store, startedAt, clock }));
+  app.use('/api', createLimiter(rateLimits.publicApi));
   app.use(configRouter({ config }));
   app.use(meRouter({ store, limits: config.limits, auth }));
   app.use(serversRouter({ store, config, clock, auth }));

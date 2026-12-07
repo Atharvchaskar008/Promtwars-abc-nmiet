@@ -46,6 +46,7 @@ export const BODY_LIMITS = Object.freeze({
 
 /** Rate limits per route group: requests per window. */
 export const RATE_LIMITS = Object.freeze({
+  publicApi: { windowMs: MINUTE, limit: 120 },
   api: { windowMs: MINUTE, limit: 60 },
   mcp: { windowMs: MINUTE, limit: 120 },
   demo: { windowMs: MINUTE, limit: 30 },

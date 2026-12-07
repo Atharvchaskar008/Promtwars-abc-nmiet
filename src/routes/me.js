@@ -2,7 +2,7 @@ import { Router } from 'express';
 
 /**
  * `GET /api/me`: the signed-in identity and its limits.
- * @param {{ store: object, limits: object, auth: import('express').RequestHandler }} deps
+ * @param {{ store: object, limits: object, auth: import('express').RequestHandler[] }} deps
  * @returns {import('express').Router}
  */
 export function meRouter({ store, limits, auth }) {

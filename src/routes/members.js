@@ -7,7 +7,7 @@ import { addMember, changeMemberRole, memberView, removeMember } from '../store/
 /**
  * Team management (owner only): list, add by email, change role, remove (which also revokes
  * the member's keys).
- * @param {{ store: object, clock: { now(): number }, auth: import('express').RequestHandler, limits: object }} deps
+ * @param {{ store: object, clock: { now(): number }, auth: import('express').RequestHandler[], limits: object }} deps
  * @returns {import('express').Router}
  */
 export function membersRouter({ store, clock, auth, limits }) {

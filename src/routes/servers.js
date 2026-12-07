@@ -7,7 +7,7 @@ import { buildServer, parseCreateInput, serverFromPreset } from '../store/server
 
 /**
  * Server lifecycle: presets, create (upload or preset copy), list mine, read blueprint, delete.
- * @param {{ store: object, config: object, clock: { now(): number }, auth: import('express').RequestHandler }} deps
+ * @param {{ store: object, config: object, clock: { now(): number }, auth: import('express').RequestHandler[] }} deps
  * @returns {import('express').Router}
  */
 export function serversRouter({ store, config, clock, auth }) {

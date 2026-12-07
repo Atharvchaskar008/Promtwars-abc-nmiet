@@ -6,7 +6,7 @@ import { createKey, keyView, revokeKey, visibleKeys } from '../access/keys.js';
 /**
  * Personal access keys: each person creates their own; the owner sees and revokes all,
  * members only their own. Secrets are returned once, at creation.
- * @param {{ store: object, clock: { now(): number }, auth: import('express').RequestHandler, config: object }} deps
+ * @param {{ store: object, clock: { now(): number }, auth: import('express').RequestHandler[], config: object }} deps
  * @returns {import('express').Router}
  */
 export function keysRouter({ store, clock, auth, config }) {

@@ -10,7 +10,7 @@ const QuerySchema = z.object({
 /**
  * `GET /api/servers/:id/audit` (owner): newest entries first, plus the result of verifying
  * the whole retained hash chain.
- * @param {{ store: object, auth: import('express').RequestHandler }} deps
+ * @param {{ store: object, auth: import('express').RequestHandler[] }} deps
  * @returns {import('express').Router}
  */
 export function auditRouter({ store, auth }) {

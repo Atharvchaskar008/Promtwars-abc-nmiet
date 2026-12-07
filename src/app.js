@@ -23,6 +23,7 @@ import { healthRouter } from './routes/health.js';
 import { keysRouter } from './routes/keys.js';
 import { meRouter } from './routes/me.js';
 import { membersRouter } from './routes/members.js';
+import { publishRouter } from './routes/publish.js';
 import { serversRouter } from './routes/servers.js';
 import { settingsRouter } from './routes/settings.js';
 import { testToolsRouter } from './routes/test-tools.js';
@@ -90,6 +91,7 @@ export function createApp(deps = {}) {
   app.use(settingsRouter({ store, clock, auth, config }));
   app.use(testToolsRouter({ store, config, clock, auth }));
   app.use(changesRouter({ store, clock, auth }));
+  app.use(publishRouter({ store, config, auth }));
   app.use(connectionsRouter({ store, clock, auth }));
   app.use(auditRouter({ store, auth }));
   app.use(demosRouter({ store, config, clock }));

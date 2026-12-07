@@ -23,6 +23,7 @@ import { keysRouter } from './routes/keys.js';
 import { meRouter } from './routes/me.js';
 import { membersRouter } from './routes/members.js';
 import { serversRouter } from './routes/servers.js';
+import { settingsRouter } from './routes/settings.js';
 import { createMemoryStore } from './store/memory-store.js';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url));
@@ -84,6 +85,7 @@ export function createApp(deps = {}) {
   app.use(serversRouter({ store, config, clock, auth }));
   app.use(membersRouter({ store, clock, auth, limits: config.limits }));
   app.use(keysRouter({ store, clock, auth, config }));
+  app.use(settingsRouter({ store, clock, auth, config }));
   app.use(connectionsRouter({ store, clock, auth }));
   app.use(auditRouter({ store, auth }));
   app.use(demosRouter({ store, config, clock }));

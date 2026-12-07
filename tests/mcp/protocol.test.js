@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createMemoryStore } from '../../src/store/memory-store.js';
 import { testApp, testClock } from '../helpers/setup.js';
 import { as, createPresetServer } from '../helpers/api.js';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { connectMcp, listen } from '../helpers/mcp.js';
 
 const WRITE_TOOL = /^(propose_|confirm_change$|undo_my_change$)/;
@@ -45,7 +46,11 @@ const rawPost = (url, body, headers = {}) =>
     },
     body: JSON.stringify(body),
   });
-const sseJson = async (res) => JSON.parse((await res.text()).match(/^data: (.*)$/m)[1]);
+/** Every MCP answer is one JSON body (no event stream), so tunnels and proxies pass it through. */
+const rpcJson = async (res) => {
+  assert.match(res.headers.get('content-type'), /^application\/json/);
+  return res.json();
+};
 
 test('the tool list narrows from editor key to staff key to the public endpoint', async () => {
   const [pub, staff, editor] = await Promise.all(
@@ -168,11 +173,53 @@ test('a 2025-era client works without sessions', async () => {
   });
   assert.equal(init.status, 200);
   assert.equal(init.headers.get('mcp-session-id'), null, 'stateless: no session to hijack');
-  assert.equal((await sseJson(init)).result.protocolVersion, '2025-06-18');
+  assert.equal((await rpcJson(init)).result.protocolVersion, '2025-06-18');
   const list = await rawPost(
     url,
     { jsonrpc: '2.0', id: 2, method: 'tools/list' },
     { 'mcp-protocol-version': '2025-06-18' },
   );
-  assert.ok((await sseJson(list)).result.tools.some((t) => t.name === 'search_flights'));
+  assert.ok((await rpcJson(list)).result.tools.some((t) => t.name === 'search_flights'));
+  const call = await rawPost(
+    url,
+    {
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'about_server', arguments: {} },
+    },
+    { 'mcp-protocol-version': '2025-06-18' },
+  );
+  assert.equal(call.status, 200);
+  const result = (await rpcJson(call)).result;
+  assert.notEqual(result.isError, true);
+  assert.match(result.content[0].text, /SkyRoute Airways/);
+  const note = await rawPost(
+    url,
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    { 'mcp-protocol-version': '2025-06-18' },
+  );
+  assert.equal(note.status, 202, 'notifications are accepted without a body');
+});
+
+test('a current client gets every answer as one JSON body, never an event stream', async () => {
+  const seen = [];
+  const recording = async (url, init) => {
+    const res = await fetch(url, init);
+    seen.push(res.headers.get('content-type') ?? '');
+    return res;
+  };
+  const client = new Client({ name: 'json-check', version: '1.0.0' });
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(`${ctx.url}/public`), { fetch: recording }),
+  );
+  await client.listTools();
+  await client.callTool({ name: 'about_server', arguments: {} });
+  await client.close();
+  const bodies = seen.filter(Boolean);
+  assert.ok(bodies.length >= 2, 'answers were recorded');
+  assert.ok(
+    bodies.every((type) => type.startsWith('application/json')),
+    bodies.join(', '),
+  );
 });

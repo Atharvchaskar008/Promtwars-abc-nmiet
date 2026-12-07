@@ -1,5 +1,9 @@
 import { Router } from 'express';
-import { createMcpHandler } from '@modelcontextprotocol/server';
+import {
+  createMcpHandler,
+  isLegacyRequest,
+  WebStandardStreamableHTTPServerTransport,
+} from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { createLimiter, keyByCredential, keyByIp } from '../access/ratelimit.js';
 import { resolveCredential } from '../access/resolve.js';
@@ -32,7 +36,38 @@ export function bearerChallenge(baseUrl, serverId, invalid) {
 }
 
 /**
- * MCP over Streamable HTTP (stateless):
+ * Serves 2025-era (claim-less) MCP requests statelessly with one JSON body per request, never an
+ * event stream. Proxies and tunnels that buffer or drop event streams then still work. A fresh
+ * MCP server and transport per request, closed once the answer is built.
+ * @param {(ctx: object) => Promise<object> | object} factory builds the MCP server for a request
+ * @returns {(request: Request, options?: { authInfo?: object, parsedBody?: unknown }) => Promise<Response>}
+ */
+export function jsonLegacyHandler(factory) {
+  return async (request, options = {}) => {
+    const product = await factory({
+      era: 'legacy',
+      authInfo: options.authInfo,
+      requestInfo: request,
+    });
+    const transport = new WebStandardStreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: true,
+    });
+    try {
+      await product.connect(transport);
+      return await transport.handleRequest(request, {
+        authInfo: options.authInfo,
+        parsedBody: options.parsedBody,
+      });
+    } finally {
+      transport.close().catch(() => {});
+      product.close().catch(() => {});
+    }
+  };
+}
+
+/**
+ * MCP over Streamable HTTP (stateless, every answer a single JSON body):
  * - `POST /mcp/:serverId`: authenticated; rate limited per credential; a fresh MCP server per
  *   request holding only the tools the caller's scope allows.
  * - `POST /mcp/:serverId/public`: anonymous and read-only, public mode only; public tools;
@@ -45,10 +80,19 @@ export function mcpRouter({ store, config, clock, logger }) {
   const router = Router();
   const mcpClock = { now: () => clock.now(), today: () => todayIn(clock.now(), APP.timeZone) };
   const onError = (error, tool) => logger.error('tool failed', { tool, message: error.message });
-  const handler = createMcpHandler(
-    ({ authInfo }) => buildMcpServer({ ...authInfo.extra, clock: mcpClock, onError }),
-    { onerror: (error) => logger.warn('mcp request rejected', { message: error.message }) },
-  );
+  const factory = ({ authInfo }) => buildMcpServer({ ...authInfo.extra, clock: mcpClock, onError });
+  const modern = createMcpHandler(factory, {
+    legacy: 'reject',
+    responseMode: 'json',
+    onerror: (error) => logger.warn('mcp request rejected', { message: error.message }),
+  });
+  const legacy = jsonLegacyHandler(factory);
+  const handler = {
+    fetch: async (request, options) =>
+      (await isLegacyRequest(request, options?.parsedBody))
+        ? legacy(request, options)
+        : modern.fetch(request, options),
+  };
   const serve = toNodeHandler(handler, {
     onerror: (error) => logger.error('mcp adapter failed', { message: error.message }),
   });

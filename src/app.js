@@ -8,6 +8,7 @@ import { openCors } from './cors.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { createLogger, requestLogger } from './logger.js';
 import { mcpRouter } from './mcp/route.js';
+import { authorizeRouter } from './oauth/authorize.js';
 import { metadataRouter } from './oauth/metadata.js';
 import { registerRouter } from './oauth/register.js';
 import { securityHeaders } from './security.js';
@@ -82,6 +83,7 @@ export function createApp(deps = {}) {
   app.use(demosRouter({ store, config, clock }));
   app.use(metadataRouter({ store, config }));
   app.use(registerRouter({ store, config, clock }));
+  app.use(authorizeRouter({ store, config, clock, verifyIdToken }));
   app.use(mcpRouter({ store, config, clock, logger }));
 
   app.use(

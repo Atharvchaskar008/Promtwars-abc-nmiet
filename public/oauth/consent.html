@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Connect an AI app · AgentCraft</title>
+    <link rel="stylesheet" href="/css/base.css" />
+    <script type="module" src="/oauth/consent.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header"><a class="brand" href="/">AgentCraft</a></header>
+    <main id="main" class="narrow" tabindex="-1">
+      <h1>Connect an AI app</h1>
+      <p id="status" class="status" role="status" aria-live="polite">Loading the request…</p>
+      <noscript><p class="problem">This page needs JavaScript to sign you in.</p></noscript>
+
+      <section id="request" aria-labelledby="request-title" hidden>
+        <h2 id="request-title">What is being asked</h2>
+        <p id="summary"></p>
+        <p id="client-host" class="hint" hidden></p>
+        <p>If you allow, it will be able to:</p>
+        <ul id="scopes"></ul>
+        <p id="return" class="hint"></p>
+      </section>
+
+      <section id="signin" aria-labelledby="signin-title" hidden>
+        <h2 id="signin-title">Sign in to decide</h2>
+        <p>Use the Google account the server owner gave access to.</p>
+        <div class="actions">
+          <button type="button" id="google" class="primary">Sign in with Google</button>
+        </div>
+      </section>
+
+      <section id="decide" aria-labelledby="decide-title" hidden>
+        <h2 id="decide-title">Your decision</h2>
+        <p id="viewer"></p>
+        <p id="problem" class="problem" hidden></p>
+        <div class="actions">
+          <button type="button" id="allow" class="primary" hidden>Allow</button>
+          <button type="button" id="deny">Deny</button>
+        </div>
+        <button type="button" id="switch" class="link" hidden>Use another account</button>
+      </section>
+    </main>
+  </body>
+</html>

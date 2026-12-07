@@ -3,17 +3,66 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AgentCraft</title>
+    <title>AgentCraft · Secure MCP servers from your company's data</title>
     <meta
       name="description"
       content="Craft a secure MCP server from your company's data, and connect it to any AI app."
     />
+    <link rel="stylesheet" href="/css/base.css" />
+    <script type="module" src="/js/home.js"></script>
   </head>
   <body>
-    <main id="main">
-      <h1>AgentCraft</h1>
-      <p>Craft a secure MCP server from your company's data, and connect it to any AI app.</p>
-      <p>The website is being built. The API is live at <a href="/healthz">/healthz</a>.</p>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header"><a class="brand" href="/">AgentCraft</a></header>
+    <main id="main" tabindex="-1">
+      <h1>Your company's data, as a secure MCP server</h1>
+      <p class="lead">
+        AgentCraft reads your spreadsheets and documents, designs the tools an AI app needs, and
+        hosts them behind sign-in, so only the people you choose can connect.
+      </p>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <noscript><p class="problem">This page needs JavaScript.</p></noscript>
+
+      <section id="signin" aria-labelledby="signin-title">
+        <h2 id="signin-title">Sign in</h2>
+        <p>Use Google to share servers with your team, or try AgentCraft as a guest.</p>
+        <div class="actions">
+          <button type="button" id="google" class="primary">Sign in with Google</button>
+          <button type="button" id="guest">Continue as guest</button>
+        </div>
+      </section>
+
+      <section id="account" aria-labelledby="account-title" hidden>
+        <h2 id="account-title">Signed in</h2>
+        <p id="who"></p>
+        <button type="button" id="signout">Sign out</button>
+      </section>
+
+      <section id="create" aria-labelledby="create-title" hidden>
+        <h2 id="create-title">Create a server from a sample company</h2>
+        <form id="create-form">
+          <label for="preset">Sample company</label>
+          <select id="preset" name="preset" aria-describedby="preset-about" required></select>
+          <p id="preset-about" class="hint"></p>
+          <button type="submit" class="primary">Create server</button>
+        </form>
+      </section>
+
+      <section id="servers" aria-labelledby="servers-title" hidden>
+        <h2 id="servers-title">Your servers</h2>
+        <p class="hint">
+          Add a server's MCP URL to your AI app as a custom connector. The app opens a sign-in page;
+          allow it, and the app sees only the tools your role permits.
+        </p>
+        <ul id="server-list" class="cards"></ul>
+      </section>
+
+      <section id="demos" aria-labelledby="demos-title">
+        <h2 id="demos-title">Public demo servers</h2>
+        <p class="hint">Read-only, anonymous and rate limited. No sign-in needed.</p>
+        <ul id="demo-list" class="cards"></ul>
+      </section>
     </main>
+    <footer class="site-footer">All sample companies and their data are fictional.</footer>
   </body>
 </html>

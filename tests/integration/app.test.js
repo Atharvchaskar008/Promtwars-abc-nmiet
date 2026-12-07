@@ -59,6 +59,7 @@ test('serves the accessible home page', async () => {
   const res = await request(testApp()).get('/');
   assert.equal(res.status, 200);
   assert.match(res.text, /<html lang="en">/);
-  assert.match(res.text, /<main id="main">/);
+  assert.match(res.text, /<main id="main"/);
+  assert.match(res.text, /<a class="skip-link" href="#main">/);
   assert.equal(res.headers['cache-control'], 'no-cache');
 });

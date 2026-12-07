@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Local environment (real values live only here)
+.env
+.env.*
+!.env.example
+
+# Test output
+coverage/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

@@ -1,4 +1,5 @@
 import { LIMITS } from '../config.js';
+import { aboutTools } from './executors/about.js';
 import { aggregateTools } from './executors/aggregate.js';
 import { customerTools, findCustomerModel } from './executors/customers.js';
 import { knowledgeTools } from './executors/knowledge.js';
@@ -13,6 +14,7 @@ import { NUMERIC_TYPES } from './types.js';
 
 /** Tool builders. Fixed-name families come first, so dataset-named tools give way on a clash. */
 const BUILDERS = [
+  aboutTools,
   knowledgeTools,
   customerTools,
   timeseriesTools,

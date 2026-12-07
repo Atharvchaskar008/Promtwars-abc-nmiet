@@ -10,6 +10,7 @@ test('designs the airline server with reasons for every tool', () => {
   assert.ok(design.tools.length <= 20);
   assert.ok(design.tools.every((t) => t.reason && t.description));
   for (const name of [
+    'about_server',
     'search_flights',
     'get_flight',
     'aggregate_bookings',
@@ -46,7 +47,10 @@ test('same data gives the same manifest hash; disabling a tool changes it', () =
   const a = designServer(freshPresetServer('glow'));
   const b = designServer(freshPresetServer('glow'));
   assert.equal(a.manifestHash, b.manifestHash);
-  const off = designServer(freshPresetServer('glow'), { disabled: ['customer_segments', 'nope'] });
+  const off = designServer(freshPresetServer('glow'), {
+    disabled: ['customer_segments', 'nope', 'about_server'],
+  });
+  assert.ok(off.byName.has('about_server'), 'about_server cannot be disabled');
   assert.notEqual(off.manifestHash, a.manifestHash);
   assert.ok(!off.byName.has('customer_segments'));
   assert.equal(off.decisions.find((d) => d.name === 'customer_segments').status, 'disabled');
@@ -85,6 +89,7 @@ test('a dataset named like a fixed tool gets a unique tool name', () => {
 test('tools per scope, and the public description of a tool', () => {
   const design = designServer(presetServer('skyroute'));
   assert.deepEqual(names(toolsForScope(design, 'public')).sort(), [
+    'about_server',
     'aggregate_flights',
     'get_document',
     'get_flight',
@@ -92,7 +97,7 @@ test('tools per scope, and the public description of a tool', () => {
     'search_knowledge',
   ]);
   assert.equal(toolsForScope(design, 'editor').length, design.tools.length);
-  assert.equal(design.counts.by_scope.public, 5);
+  assert.equal(design.counts.by_scope.public, 6);
   const described = describeTool(design.byName.get('search_flights'));
   assert.equal(described.input_schema.type, 'object');
   assert.equal(described.annotations.readOnlyHint, true);
@@ -103,6 +108,7 @@ test('tools per scope, and the public description of a tool', () => {
 test('market data gets market tools only', () => {
   const design = designServer(presetServer('exchange'));
   assert.deepEqual(names(design.tools).sort(), [
+    'about_server',
     'aggregate_daily_prices',
     'compare_symbols',
     'get_document',

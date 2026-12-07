@@ -84,6 +84,17 @@ const EnvSchema = z.object({
   FIREBASE_API_KEY: optionalText,
   FIREBASE_AUTH_DOMAIN: optionalText,
   FIREBASE_APP_ID: optionalText,
+  // Where table databases live (a mounted disk in production). Unset keeps tables in memory.
+  DATA_DIR: optionalText,
+  DUCKDB_MEMORY_LIMIT: optionalText
+    .pipe(
+      z
+        .string()
+        .regex(/^\d+(MB|GB)$/i)
+        .optional(),
+    )
+    .transform((value) => value ?? '256MB'),
+  DUCKDB_THREADS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(16).default(2)),
 });
 
 /**
@@ -123,6 +134,11 @@ export function loadConfig(env = process.env) {
     pepperIsEphemeral: !e.KEY_PEPPER,
     gemini: Object.freeze({ apiKey: e.GEMINI_API_KEY ?? null, model: e.GEMINI_MODEL }),
     firebase: firebase ? Object.freeze(firebase) : null,
+    engine: Object.freeze({
+      dataDir: e.DATA_DIR ?? null,
+      memoryLimit: e.DUCKDB_MEMORY_LIMIT,
+      threads: e.DUCKDB_THREADS,
+    }),
     limits: LIMITS,
     bodyLimits: BODY_LIMITS,
     rateLimits: RATE_LIMITS,

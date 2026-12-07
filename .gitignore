@@ -6,6 +6,11 @@ node_modules/
 .env.*
 !.env.example
 
+# Table data (never committed)
+data/
+*.duckdb
+*.duckdb.wal
+
 # Test output
 coverage/
 

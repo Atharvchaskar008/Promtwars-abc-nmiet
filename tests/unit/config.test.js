@@ -54,3 +54,13 @@ test('exposes frozen limits', () => {
   assert.equal(LIMITS.maxRows, 20_000);
   assert.ok(Object.isFrozen(LIMITS));
 });
+
+test('table engine settings default to memory, 256MB and two threads', () => {
+  assert.deepEqual(loadConfig({}).engine, { dataDir: null, memoryLimit: '256MB', threads: 2 });
+  assert.deepEqual(
+    loadConfig({ DATA_DIR: '/var/data', DUCKDB_MEMORY_LIMIT: '1GB', DUCKDB_THREADS: '4' }).engine,
+    { dataDir: '/var/data', memoryLimit: '1GB', threads: 4 },
+  );
+  assert.throws(() => loadConfig({ DUCKDB_MEMORY_LIMIT: 'lots' }), /DUCKDB_MEMORY_LIMIT/);
+  assert.throws(() => loadConfig({ DUCKDB_THREADS: '0' }), /DUCKDB_THREADS/);
+});

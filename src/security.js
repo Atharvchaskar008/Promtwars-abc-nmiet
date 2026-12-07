@@ -3,6 +3,7 @@ import helmet from 'helmet';
 /**
  * Security headers: strict CSP (no inline scripts), clickjacking protection, and a
  * cross-origin opener policy that still lets the Firebase sign-in popup report back.
+ * Images and the connect-guide videos may load from Cloudinary; scripts never can.
  * @param {{ firebase: { authDomain: string } | null }} config
  * @returns {import('express').RequestHandler}
  */
@@ -22,7 +23,13 @@ export function securityHeaders(config) {
           'https://www.googleapis.com',
         ],
         frameSrc: frameSources,
-        imgSrc: ["'self'", 'data:', 'https://lh3.googleusercontent.com'],
+        imgSrc: [
+          "'self'",
+          'data:',
+          'https://lh3.googleusercontent.com',
+          'https://res.cloudinary.com',
+        ],
+        mediaSrc: ["'self'", 'https://res.cloudinary.com'],
         styleSrc: ["'self'"],
         fontSrc: ["'self'"],
         objectSrc: ["'none'"],

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 /**
- * Liveness endpoint used by Cloud Run and the smoke test.
+ * Liveness endpoint for the host's health check (Render, Cloud Run, Docker) and the smoke test.
  * @param {{ store: { count(): number }, startedAt: number, clock: { now(): number } }} deps
  * @returns {import('express').Router}
  */

@@ -1,0 +1,32 @@
+# Render Blueprint: one Docker web service built from the Dockerfile.
+# Secrets and project values are typed in the Render dashboard (sync: false), never stored here.
+# PUBLIC_BASE_URL is optional on Render: the app falls back to RENDER_EXTERNAL_URL, which
+# Render sets to the service URL. Set it only for a custom domain.
+services:
+  - type: web
+    name: agentcraft
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    region: singapore
+    # The free plan sleeps after 15 idle minutes and forgets in-memory servers (demos rebuild
+    # at boot). Warm it before a demo, or pick a paid plan that stays awake.
+    plan: free
+    # Servers, keys and connections live in memory: never run more than one instance.
+    numInstances: 1
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash-lite
+      - key: KEY_PEPPER
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_API_KEY
+        sync: false
+      - key: FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: FIREBASE_APP_ID
+        sync: false

@@ -29,6 +29,18 @@ test('strips trailing slashes from the public base URL', () => {
   assert.equal(config.publicBaseUrl, 'https://agentcraft.example.com');
 });
 
+test('on Render the service URL is the default base URL; PUBLIC_BASE_URL wins', () => {
+  const render = 'https://agentcraft.onrender.com';
+  assert.equal(loadConfig({ RENDER_EXTERNAL_URL: render }).publicBaseUrl, render);
+  assert.equal(
+    loadConfig({ RENDER_EXTERNAL_URL: render, PUBLIC_BASE_URL: 'https://mcp.acme.example/' })
+      .publicBaseUrl,
+    'https://mcp.acme.example',
+  );
+  assert.equal(loadConfig({ RENDER_EXTERNAL_URL: '' }).publicBaseUrl, 'http://localhost:8080');
+  assert.throws(() => loadConfig({ RENDER_EXTERNAL_URL: 'not a url' }), /RENDER_EXTERNAL_URL/);
+});
+
 test('rejects invalid values and names the variable, not the value', () => {
   assert.throws(() => loadConfig({ PORT: '99999' }), /Invalid configuration for: PORT/);
   assert.throws(

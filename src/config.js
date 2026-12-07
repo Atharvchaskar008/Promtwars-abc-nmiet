@@ -75,10 +75,9 @@ const optionalText = z.preprocess(emptyToUndefined, z.string().trim().optional()
 
 const EnvSchema = z.object({
   PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(65_535).default(8080)),
-  PUBLIC_BASE_URL: z.preprocess(
-    emptyToUndefined,
-    z.url({ protocol: /^https?$/ }).default('http://localhost:8080'),
-  ),
+  PUBLIC_BASE_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/ }).optional()),
+  // Render sets this to the service's own URL; PUBLIC_BASE_URL (e.g. a custom domain) wins.
+  RENDER_EXTERNAL_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/ }).optional()),
   KEY_PEPPER: optionalText.pipe(z.string().min(32).optional()),
   GEMINI_API_KEY: optionalText,
   GEMINI_MODEL: optionalText.transform((value) => value ?? 'gemini-2.5-flash-lite'),
@@ -117,7 +116,10 @@ export function loadConfig(env = process.env) {
 
   return Object.freeze({
     port: e.PORT,
-    publicBaseUrl: e.PUBLIC_BASE_URL.replace(/\/+$/, ''),
+    publicBaseUrl: (e.PUBLIC_BASE_URL ?? e.RENDER_EXTERNAL_URL ?? 'http://localhost:8080').replace(
+      /\/+$/,
+      '',
+    ),
     keyPepper: e.KEY_PEPPER ?? randomBytes(32).toString('base64url'),
     pepperIsEphemeral: !e.KEY_PEPPER,
     gemini: Object.freeze({ apiKey: e.GEMINI_API_KEY ?? null, model: e.GEMINI_MODEL }),

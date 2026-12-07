@@ -1,0 +1,19 @@
+# Files not uploaded by `gcloud run deploy --source .` (Cloud Build uses the Dockerfile).
+.git
+.gitignore
+.github
+node_modules
+coverage
+tests
+*.md
+*.log
+
+# Secrets never leave this machine; Cloud Run reads them from Secret Manager.
+.env
+.env.*
+
+# Editor and OS files
+.vscode
+.idea
+.DS_Store
+Thumbs.db

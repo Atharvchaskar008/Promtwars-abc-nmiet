@@ -1,0 +1,19 @@
+# Only package files, src/ and public/ belong in the image.
+.git
+.github
+node_modules
+coverage
+tests
+scripts
+*.md
+*.log
+
+# Secrets never enter the image; hosts inject them at run time.
+.env
+.env.*
+
+# Editor and OS files
+.vscode
+.idea
+.DS_Store
+Thumbs.db

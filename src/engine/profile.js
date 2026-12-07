@@ -3,6 +3,7 @@ import { NUMERIC_TYPES, TEMPORAL_TYPES, coerceValue, inferType } from './types.j
 const ID_NAME = /^(id|.+_id|.+_no|.+_code)$/;
 /** Category columns with at most this many values expose them (used for enum parameters). */
 export const MAX_ENUM_VALUES = 50;
+const FORWARD_LOOKING = /(due|follow|next_|deadline|expir|valid_until|scheduled)/;
 
 /**
  * Profiles one column: type, null share, distinct count, range and a few sample values.
@@ -52,10 +53,13 @@ export function pickPrimaryKey(columns) {
 
 /**
  * Profiles a parsed table.
+ * `asOf` is the latest event date in the data (forward-looking columns such as due dates are
+ * ignored), capped at `today` when given.
  * @param {{ name: string, columns: string[], rows: Record<string, string>[] }} table
+ * @param {{ today?: string }} [options] today's date as YYYY-MM-DD
  * @returns {{ name: string, rowCount: number, columns: object[], primaryKey: string | null, asOf: string | null }}
  */
-export function profileDataset(table) {
+export function profileDataset(table, { today } = {}) {
   const rowCount = table.rows.length;
   const columns = table.columns.map((name, index) =>
     profileColumn(
@@ -65,14 +69,17 @@ export function profileDataset(table) {
     ),
   );
   const dates = columns
-    .filter((c) => TEMPORAL_TYPES.has(c.type) && c.max)
-    .map((c) => String(c.max).slice(0, 10));
+    .filter((c) => TEMPORAL_TYPES.has(c.type) && c.max && !FORWARD_LOOKING.test(c.name))
+    .map((c) => String(c.max).slice(0, 10))
+    .sort();
+  let asOf = dates.at(-1) ?? null;
+  if (asOf && today && asOf > today) asOf = today;
   return {
     name: table.name,
     rowCount,
     columns,
     primaryKey: pickPrimaryKey(columns),
-    asOf: dates.length ? dates.sort().at(-1) : null,
+    asOf,
   };
 }
 

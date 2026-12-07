@@ -6,6 +6,7 @@ import { loadConfig } from './config.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { createLogger, requestLogger } from './logger.js';
 import { securityHeaders } from './security.js';
+import { auditRouter } from './routes/audit.js';
 import { configRouter } from './routes/config.js';
 import { healthRouter } from './routes/health.js';
 import { keysRouter } from './routes/keys.js';
@@ -68,6 +69,7 @@ export function createApp(deps = {}) {
   app.use(serversRouter({ store, config, clock, auth }));
   app.use(membersRouter({ store, clock, auth, limits: config.limits }));
   app.use(keysRouter({ store, clock, auth, config }));
+  app.use(auditRouter({ store, auth }));
 
   app.use(
     express.static(PUBLIC_DIR, {

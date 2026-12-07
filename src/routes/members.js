@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { loadServer, requireOwner } from '../auth/roles.js';
+import { actorFromUser } from '../access/audit.js';
 import { revokeMemberKeys } from '../access/keys.js';
 import { addMember, changeMemberRole, memberView, removeMember } from '../store/team.js';
 
@@ -12,6 +13,13 @@ import { addMember, changeMemberRole, memberView, removeMember } from '../store/
 export function membersRouter({ store, clock, auth, limits }) {
   const router = Router();
   const owner = [auth, loadServer(store), requireOwner];
+  const record = (req, type, details) =>
+    req.server.audit.append({
+      at: clock.now(),
+      type,
+      actor: actorFromUser(req.user, 'owner'),
+      details,
+    });
 
   router.get('/api/servers/:id/members', ...owner, (req, res) => {
     res.set('Cache-Control', 'no-store').json({
@@ -22,16 +30,20 @@ export function membersRouter({ store, clock, auth, limits }) {
 
   router.post('/api/servers/:id/members', ...owner, (req, res) => {
     const member = addMember(req.server, req.body, { now: clock.now(), by: req.user.uid, limits });
+    record(req, 'member_added', { email: member.email, role: member.role });
     res.status(201).json({ member: memberView(member) });
   });
 
   router.patch('/api/servers/:id/members/:memberId', ...owner, (req, res) => {
-    res.json({ member: memberView(changeMemberRole(req.server, req.params.memberId, req.body)) });
+    const member = changeMemberRole(req.server, req.params.memberId, req.body);
+    record(req, 'member_role_changed', { email: member.email, role: member.role });
+    res.json({ member: memberView(member) });
   });
 
   router.delete('/api/servers/:id/members/:memberId', ...owner, (req, res) => {
     const member = removeMember(req.server, req.params.memberId);
-    revokeMemberKeys(req.server, member.email, clock.now());
+    const keysRevoked = revokeMemberKeys(req.server, member.email, clock.now());
+    record(req, 'member_removed', { email: member.email, keysRevoked });
     res.status(204).end();
   });
 

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { actorFromUser } from '../access/audit.js';
 import { loadServer, requireOwner, roleFor } from '../auth/roles.js';
 import { listPresets } from '../presets/index.js';
 import { blueprint, serverSummary } from '../store/blueprint.js';
@@ -12,14 +13,21 @@ import { buildServer, parseCreateInput, serverFromPreset } from '../store/server
 export function serversRouter({ store, config, clock, auth }) {
   const router = Router();
   const view = (server) => ({ baseUrl: config.publicBaseUrl, expiresAt: store.expiresAt(server) });
-  const created = (res, server) =>
-    res
+  const created = (req, res, server) => {
+    server.audit.append({
+      at: clock.now(),
+      type: 'server_created',
+      actor: actorFromUser(req.user, 'owner'),
+      details: { datasets: server.datasets.size, tools: server.design.tools.length },
+    });
+    return res
       .status(201)
       .location(`/api/servers/${server.id}`)
       .json({
         server: serverSummary(server, 'owner', view(server)),
         blueprint: blueprint(server, 'owner', view(server)),
       });
+  };
   const options = (req) => ({
     id: store.newId(),
     owner: req.user,
@@ -43,12 +51,12 @@ export function serversRouter({ store, config, clock, auth }) {
   router.post('/api/servers', auth, (req, res) => {
     const input = parseCreateInput(req.body);
     store.assertCapacity(req.user);
-    created(res, store.add(buildServer(input, options(req))));
+    created(req, res, store.add(buildServer(input, options(req))));
   });
 
   router.post('/api/servers/from-preset/:presetId', auth, (req, res) => {
     store.assertCapacity(req.user);
-    created(res, store.add(serverFromPreset(req.params.presetId, options(req))));
+    created(req, res, store.add(serverFromPreset(req.params.presetId, options(req))));
   });
 
   router.get('/api/servers/:id', auth, loadServer(store), (req, res) => {

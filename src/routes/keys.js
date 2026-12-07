@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { actorFromUser } from '../access/audit.js';
 import { loadServer } from '../auth/roles.js';
 import { createKey, keyView, revokeKey, visibleKeys } from '../access/keys.js';
 
@@ -11,6 +12,13 @@ import { createKey, keyView, revokeKey, visibleKeys } from '../access/keys.js';
 export function keysRouter({ store, clock, auth, config }) {
   const router = Router();
   const member = [auth, loadServer(store)];
+  const record = (req, type, key) =>
+    req.server.audit.append({
+      at: clock.now(),
+      type,
+      actor: actorFromUser(req.user, req.role),
+      details: { keyId: key.id, label: key.label, scope: key.scope },
+    });
 
   router.get('/api/servers/:id/keys', ...member, (req, res) => {
     res.set('Cache-Control', 'no-store').json({
@@ -24,6 +32,7 @@ export function keysRouter({ store, clock, auth, config }) {
       now: clock.now(),
       limits: config.limits,
     });
+    record(req, 'key_created', key);
     res
       .status(201)
       .set('Cache-Control', 'no-store')
@@ -35,7 +44,12 @@ export function keysRouter({ store, clock, auth, config }) {
   });
 
   router.delete('/api/servers/:id/keys/:keyId', ...member, (req, res) => {
-    revokeKey(req.server, req.params.keyId, { user: req.user, role: req.role, now: clock.now() });
+    const key = revokeKey(req.server, req.params.keyId, {
+      user: req.user,
+      role: req.role,
+      now: clock.now(),
+    });
+    record(req, 'key_revoked', key);
     res.status(204).end();
   });
 

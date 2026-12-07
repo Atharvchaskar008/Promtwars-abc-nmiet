@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createAuditLog } from '../access/audit.js';
 import { LIMITS } from '../config.js';
 import { errors, parseOrThrow } from '../errors.js';
 import { analyzeInput } from '../engine/analyze.js';
@@ -124,6 +125,7 @@ export function buildServer(input, { id, owner, now, limits = LIMITS, system = f
     })),
     members: new Map(),
     keys: new Map(),
+    audit: createAuditLog({ serverId: id, createdAt: now, size: limits.auditRingSize }),
     settings: { disabledTools: [], domainRules: [] },
     design: null,
   };

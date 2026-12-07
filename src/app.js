@@ -11,6 +11,8 @@ import { mcpRouter } from './mcp/route.js';
 import { authorizeRouter } from './oauth/authorize.js';
 import { metadataRouter } from './oauth/metadata.js';
 import { registerRouter } from './oauth/register.js';
+import { revokeRouter } from './oauth/revoke.js';
+import { tokenRouter } from './oauth/token.js';
 import { securityHeaders } from './security.js';
 import { auditRouter } from './routes/audit.js';
 import { configRouter } from './routes/config.js';
@@ -84,6 +86,8 @@ export function createApp(deps = {}) {
   app.use(metadataRouter({ store, config }));
   app.use(registerRouter({ store, config, clock }));
   app.use(authorizeRouter({ store, config, clock, verifyIdToken }));
+  app.use(tokenRouter({ store, config, clock }));
+  app.use(revokeRouter({ store, config, clock }));
   app.use(mcpRouter({ store, config, clock, logger }));
 
   app.use(

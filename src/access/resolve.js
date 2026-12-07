@@ -1,10 +1,12 @@
+import { verifyAccessToken } from '../oauth/grants.js';
 import { verifyKey } from './keys.js';
 
 const BEARER = /^Bearer\s+(\S{1,4096})$/i;
 
 /**
  * Resolves the credential on an authenticated MCP request.
- * `Bearer ack_…` is a personal access key; anything else is rejected.
+ * `Bearer ack_…` is a personal access key, `Bearer aat_…` an OAuth access token issued by
+ * this server's own issuer; anything else is rejected.
  * The result's scope is already min(credential scope, the holder's current role).
  * @param {object} server
  * @param {string | undefined} header the Authorization header
@@ -26,6 +28,20 @@ export function resolveCredential(server, header, { pepper, now }) {
         kind: 'key',
         scope,
         actor: { kind: 'key', label: `${key.holder.email ?? 'owner'} · ${key.label}` },
+      },
+    };
+  }
+  if (token.startsWith('aat_')) {
+    const verified = verifyAccessToken(server, token, { pepper, now });
+    if (!verified) return { ok: false, error: 'invalid_token' };
+    const { grant, scope } = verified;
+    return {
+      ok: true,
+      credential: {
+        id: grant.id,
+        kind: 'oauth',
+        scope,
+        actor: { kind: 'oauth', label: `${grant.user.email ?? 'owner'} · ${grant.clientName}` },
       },
     };
   }

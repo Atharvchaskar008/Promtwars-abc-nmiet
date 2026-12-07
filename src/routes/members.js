@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { loadServer, requireOwner } from '../auth/roles.js';
 import { actorFromUser } from '../access/audit.js';
 import { revokeMemberKeys } from '../access/keys.js';
+import { revokeMemberGrants } from '../oauth/grants.js';
 import { addMember, changeMemberRole, memberView, removeMember } from '../store/team.js';
 
 /**
@@ -42,8 +43,10 @@ export function membersRouter({ store, clock, auth, limits }) {
 
   router.delete('/api/servers/:id/members/:memberId', ...owner, (req, res) => {
     const member = removeMember(req.server, req.params.memberId);
-    const keysRevoked = revokeMemberKeys(req.server, member.email, clock.now());
-    record(req, 'member_removed', { email: member.email, keysRevoked });
+    const now = clock.now();
+    const keysRevoked = revokeMemberKeys(req.server, member.email, now);
+    const appsRevoked = revokeMemberGrants(req.server, member.email, now);
+    record(req, 'member_removed', { email: member.email, keysRevoked, appsRevoked });
     res.status(204).end();
   });
 

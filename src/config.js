@@ -4,6 +4,13 @@ import { z } from 'zod';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
+/** Application identity and the business time zone used for "today". */
+export const APP = Object.freeze({
+  name: 'AgentCraft',
+  version: '1.0.0',
+  timeZone: 'Asia/Kolkata',
+});
+
 /** Product limits. One place for every number the app enforces. */
 export const LIMITS = Object.freeze({
   maxTables: 5,

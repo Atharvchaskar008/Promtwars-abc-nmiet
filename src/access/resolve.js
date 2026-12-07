@@ -1,0 +1,33 @@
+import { verifyKey } from './keys.js';
+
+const BEARER = /^Bearer\s+(\S{1,4096})$/i;
+
+/**
+ * Resolves the credential on an authenticated MCP request.
+ * `Bearer ack_…` is a personal access key; anything else is rejected.
+ * The result's scope is already min(credential scope, the holder's current role).
+ * @param {object} server
+ * @param {string | undefined} header the Authorization header
+ * @param {{ pepper: string, now: number }} options
+ * @returns {{ ok: true, credential: { id: string, kind: string, scope: string, actor: object } } | { ok: false, error: 'missing' | 'invalid_token' }}
+ */
+export function resolveCredential(server, header, { pepper, now }) {
+  const match = BEARER.exec(header ?? '');
+  if (!match) return { ok: false, error: 'missing' };
+  const token = match[1];
+  if (token.startsWith('ack_')) {
+    const verified = verifyKey(server, token, { pepper, now });
+    if (!verified) return { ok: false, error: 'invalid_token' };
+    const { key, scope } = verified;
+    return {
+      ok: true,
+      credential: {
+        id: key.id,
+        kind: 'key',
+        scope,
+        actor: { kind: 'key', label: `${key.holder.email ?? 'owner'} · ${key.label}` },
+      },
+    };
+  }
+  return { ok: false, error: 'invalid_token' };
+}

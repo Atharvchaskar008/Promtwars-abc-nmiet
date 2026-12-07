@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createAuditLog } from '../access/audit.js';
-import { LIMITS } from '../config.js';
+import { APP, LIMITS } from '../config.js';
 import { errors, parseOrThrow } from '../errors.js';
 import { analyzeInput } from '../engine/analyze.js';
 import { designServer } from '../engine/designer.js';
@@ -10,6 +10,7 @@ import { TableInputSchema } from '../ingest/index.js';
 import { datasetName } from '../ingest/names.js';
 import { loadPreset } from '../presets/index.js';
 import { plainText } from '../text.js';
+import { todayIn } from '../time.js';
 
 /** Business goals that steer tool design. */
 export const GOALS = Object.freeze([
@@ -85,7 +86,7 @@ export function redesign(server, limits = LIMITS) {
  * @returns {object} server
  */
 export function buildServer(input, { id, owner, now, limits = LIMITS, system = false }) {
-  const today = new Date(now).toISOString().slice(0, 10);
+  const today = todayIn(now, APP.timeZone);
   const analysis = analyzeInput(input, { limits, today });
   const audienceOf = new Map(input.tables.map((t) => [datasetName(t.name), t.audience]));
   const editable = new Set(input.editable.map(datasetName));

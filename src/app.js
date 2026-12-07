@@ -4,8 +4,10 @@ import { createLimiter, keyByUser } from './access/ratelimit.js';
 import { createFirebaseVerifier } from './auth/firebase.js';
 import { requireUser } from './auth/require-user.js';
 import { loadConfig } from './config.js';
+import { openCors } from './cors.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { createLogger, requestLogger } from './logger.js';
+import { mcpRouter } from './mcp/route.js';
 import { securityHeaders } from './security.js';
 import { auditRouter } from './routes/audit.js';
 import { configRouter } from './routes/config.js';
@@ -54,7 +56,7 @@ export function createApp(deps = {}) {
   app.use(requestLogger(logger));
 
   const { bodyLimits } = config;
-  app.use('/mcp', express.json({ limit: bodyLimits.mcp }));
+  app.use('/mcp', openCors, express.json({ limit: bodyLimits.mcp }));
   app.use(
     '/oauth',
     express.json({ limit: bodyLimits.oauth }),
@@ -74,6 +76,7 @@ export function createApp(deps = {}) {
   app.use(membersRouter({ store, clock, auth, limits: config.limits }));
   app.use(keysRouter({ store, clock, auth, config }));
   app.use(auditRouter({ store, auth }));
+  app.use(mcpRouter({ store, config, clock, logger }));
 
   app.use(
     express.static(PUBLIC_DIR, {

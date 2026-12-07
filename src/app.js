@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createLimiter, keyByUser } from './access/ratelimit.js';
+import { createConfigurator } from './ai/configure.js';
 import { createEnricher } from './ai/enrich.js';
 import { createGemini } from './ai/gemini.js';
 import { createPlanner } from './ai/plan.js';
@@ -18,6 +19,7 @@ import { revokeRouter } from './oauth/revoke.js';
 import { tokenRouter } from './oauth/token.js';
 import { securityHeaders } from './security.js';
 import { auditRouter } from './routes/audit.js';
+import { configureRouter } from './routes/configure.js';
 import { configRouter } from './routes/config.js';
 import { changesRouter } from './routes/changes.js';
 import { connectionsRouter } from './routes/connections.js';
@@ -52,6 +54,7 @@ export const systemClock = Object.freeze({ now: () => Date.now() });
  * @param {object | null} [deps.gemini] Gemini JSON client (default: from config; null without a key)
  * @param {Function} [deps.enrich] SKILL.md enrichment (default: Gemini with template fallback)
  * @param {Function} [deps.plan] natural-language configurator (default: Gemini with template fallback)
+ * @param {Function} [deps.configure] follow-up setting configurator (default: Gemini with rules fallback)
  * @returns {import('express').Express}
  */
 export function createApp(deps = {}) {
@@ -64,6 +67,7 @@ export function createApp(deps = {}) {
   const gemini = deps.gemini === undefined ? createGemini(config.gemini) : deps.gemini;
   const enrich = deps.enrich ?? createEnricher({ gemini, logger });
   const plan = deps.plan ?? createPlanner({ gemini, clock, logger });
+  const configure = deps.configure ?? createConfigurator({ gemini, clock, logger });
   const { rateLimits } = config;
   // Signed-in routes: verify the Firebase token, then limit per person.
   const auth = [requireUser(verifyIdToken), createLimiter(rateLimits.api, { key: keyByUser })];
@@ -99,6 +103,7 @@ export function createApp(deps = {}) {
   app.use(membersRouter({ store, clock, auth, limits: config.limits }));
   app.use(keysRouter({ store, clock, auth, config }));
   app.use(settingsRouter({ store, clock, auth, config }));
+  app.use(configureRouter({ store, config, auth, configure }));
   app.use(testToolsRouter({ store, config, clock, auth }));
   app.use(changesRouter({ store, clock, auth }));
   app.use(publishRouter({ store, config, auth, enrich }));

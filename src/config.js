@@ -62,6 +62,7 @@ export const RATE_LIMITS = Object.freeze({
   mcp: { windowMs: MINUTE, limit: 120 },
   demo: { windowMs: MINUTE, limit: 30 },
   plan: { windowMs: MINUTE, limit: 10 },
+  configure: { windowMs: MINUTE, limit: 20 },
   oauthRegister: { windowMs: HOUR, limit: 20 },
   oauthAuthorize: { windowMs: 10 * MINUTE, limit: 60 },
   oauthToken: { windowMs: MINUTE, limit: 60 },

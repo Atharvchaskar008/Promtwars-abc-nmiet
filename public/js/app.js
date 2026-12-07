@@ -16,6 +16,11 @@ import {
   readFileText,
   splitAttachmentsPayload,
 } from '/js/lib/attachments.js';
+import {
+  applyConfigureProposal,
+  checkInstruction,
+  hasConfigureChanges,
+} from '/js/lib/configure-ui.js';
 import { byId, h } from '/js/lib/dom.js';
 import { attachMedia, loadManifest } from '/js/lib/media.js';
 import { checkDescription, loadPlan, normalizePlan, planRows, sourceText } from '/js/lib/plan.js';
@@ -482,22 +487,110 @@ async function handleSend(textOverride) {
     return;
   }
 
-  // Follow-up configuration on an existing server is wired in commit #55.
-  if (text.length < 3) {
-    showError('Write at least 3 characters describing the setting change.');
+  const active = state.servers.find((s) => s.id === state.activeServerId);
+  if (active && active.role !== 'owner') {
+    showError('Only the connector owner can change settings.');
     return;
   }
-  addUserMessage(text, []);
-  input.value = '';
+  const check = checkInstruction(text);
+  if (!check.ok) {
+    showError(check.message);
+    input.focus();
+    return;
+  }
+  if (!textOverride) input.value = '';
+  addUserMessage(check.text, []);
+  say('Checking your requested changes…');
+
+  try {
+    const res = await api(`/api/servers/${encodeURIComponent(state.activeServerId)}/configure`, {
+      method: 'POST',
+      body: { instruction: check.text },
+    });
+    renderConfigureProposalCard(state.activeServerId, res);
+    say(
+      hasConfigureChanges(res.proposal)
+        ? 'Review the proposed change and click Confirm to apply.'
+        : 'No matching settings found.',
+    );
+  } catch (err) {
+    say('');
+    showError(errorText(err));
+  }
+}
+
+function renderConfigureProposalCard(serverId, data) {
+  const actionable = hasConfigureChanges(data.proposal);
+  const statusEl = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite' });
+  let confirmBtn = null;
+  let cancelBtn = null;
+
+  if (actionable) {
+    confirmBtn = h(
+      'button',
+      {
+        type: 'button',
+        class: 'primary',
+        on: {
+          click: async () => {
+            confirmBtn.disabled = true;
+            if (cancelBtn) cancelBtn.disabled = true;
+            statusEl.textContent = 'Applying changes…';
+            try {
+              const { warnings } = await applyConfigureProposal(api, serverId, data.proposal);
+              await refreshServers();
+              const { blueprint } = await api(`/api/servers/${encodeURIComponent(serverId)}`);
+              statusEl.textContent = warnings.length
+                ? `Applied. Note: ${warnings.join(' ')}`
+                : 'Changes applied.';
+              renderConnectorResult(blueprint);
+              say('Connector updated.');
+            } catch (err) {
+              statusEl.textContent = errorText(err);
+              confirmBtn.disabled = false;
+              if (cancelBtn) cancelBtn.disabled = false;
+            }
+          },
+        },
+      },
+      'Confirm & apply',
+    );
+    cancelBtn = h(
+      'button',
+      {
+        type: 'button',
+        on: {
+          click: () => {
+            confirmBtn.disabled = true;
+            cancelBtn.disabled = true;
+            statusEl.textContent = 'Cancelled. Nothing changed.';
+          },
+        },
+      },
+      'Cancel',
+    );
+  }
+
   appendMessage(
     h(
       'article',
-      { class: 'msg' },
+      { class: 'msg msg-plan' },
+      h('p', { class: 'eyebrow' }, 'Proposed update'),
+      h('h2', null, actionable ? 'Confirm connector changes' : 'Nothing matched'),
+      h(
+        'ul',
+        { class: 'tool-summary-list' },
+        (data.summary ?? []).map((line) => h('li', null, line)),
+      ),
       h(
         'p',
         { class: 'hint' },
-        'Select "New" in the sidebar to craft another connector, or manage settings once the configure endpoint (#54–#55) is connected.',
+        data.source === 'gemini'
+          ? 'Suggested by AI from your schema. Nothing changes until you confirm.'
+          : 'Matched from your rules. Nothing changes until you confirm.',
       ),
+      actionable && h('div', { class: 'actions' }, confirmBtn, cancelBtn),
+      statusEl,
     ),
   );
 }

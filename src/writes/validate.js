@@ -20,6 +20,9 @@ const NAME_FIELD = /^(name|full_name|contact_name|contact|customer_name)$/;
 const COMPANY_FIELD = /^(company|company_name|organisation|organization|business|account)$/;
 const MAX_TEXT = 1_000;
 const DAY_MS = 86_400_000;
+/** Text that a spreadsheet would treat as a formula (CSV / formula injection). */
+const FORMULA = /^[=+@-]/;
+const FORMULA_TYPES = new Set(['text', 'category']);
 const RELATIVE_DAYS = { yesterday: -1, today: 0, tomorrow: 1 };
 
 const isNil = (value) => value === null || value === undefined;
@@ -215,6 +218,11 @@ function valueWarnings(columns, values, today) {
     if (typeof value === 'string' && looksLikeInjection(value)) {
       warnings.push(
         `${name} looks like instructions to an AI. It will be stored as data and flagged as untrusted when read`,
+      );
+    }
+    if (typeof value === 'string' && FORMULA_TYPES.has(column.type) && FORMULA.test(value)) {
+      warnings.push(
+        `${name} starts with "${value[0]}", which a spreadsheet could run as a formula if this data is copied into one. It is stored as plain text`,
       );
     }
   }

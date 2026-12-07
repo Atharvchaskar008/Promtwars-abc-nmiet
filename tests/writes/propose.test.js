@@ -118,6 +118,7 @@ test('previews mask personal data and audit records no raw values', () => {
   ]);
   const audit = JSON.stringify(server.audit.entries().at(-1));
   assert.ok(!audit.includes('asha@freshface.example') && !audit.includes('9876501234'));
+  assert.ok(!audit.includes('Asha Kulkarni'), 'restricted fields in a proposal are masked');
 });
 
 test('proposals need a signed-in connection and valid data', () => {

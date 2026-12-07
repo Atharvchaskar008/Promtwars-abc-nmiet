@@ -115,8 +115,9 @@ const summarize = (value, depth) => {
 };
 
 /**
- * Tool arguments safe to keep in the audit log: values of filters on restricted or hidden
- * fields are replaced, emails and phone numbers anywhere are masked, long text is cut.
+ * Tool arguments safe to keep in the audit log: values of restricted or hidden fields in
+ * filters and in proposed records or changes are replaced, emails and phone numbers anywhere
+ * are masked, long text is cut.
  * @param {object} server
  * @param {Record<string, unknown>} args
  * @returns {Record<string, unknown>}
@@ -128,7 +129,8 @@ export function summarizeArgs(server, args) {
       Object.entries(filters ?? {}).map(([k, v]) => [k, restricted.has(k) ? '[masked]' : v]),
     );
   const safe = { ...args };
-  if (safe.filters) safe.filters = hide(safe.filters);
-  if (safe.linked) safe.linked = hide(safe.linked);
+  for (const key of ['filters', 'linked', 'record', 'changes']) {
+    if (safe[key]) safe[key] = hide(safe[key]);
+  }
   return summarize(safe, 0);
 }

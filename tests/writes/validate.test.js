@@ -145,6 +145,22 @@ test('warnings: duplicates, unusual numbers and dates, instruction-like text', (
     TODAY,
   );
   assert.ok(injected.warnings.some((w) => /looks like instructions to an AI/.test(w)));
+
+  const complaints = sky.datasets.get('complaints');
+  const formula = (notes) =>
+    validateChanges(sky, complaints, 'C-101', { notes }, TODAY).warnings.filter((w) =>
+      /run as a formula/.test(w),
+    );
+  assert.match(formula('=HYPERLINK("http://evil.example","Refund")')[0], /notes starts with "="/);
+  assert.equal(formula('@SUM(1)').length, 1);
+  assert.equal(formula('Seat 14C was swapped twice').length, 0);
+  const phone = validateNewRecord(
+    presetServer('glow'),
+    presetServer('glow').datasets.get('leads'),
+    { phone: '+91 95412 00000' },
+    TODAY,
+  );
+  assert.ok(!phone.warnings.some((w) => /formula/.test(w)), 'phone numbers are not text');
 });
 
 test('changes: the record must exist; key, restricted and required fields are protected', () => {

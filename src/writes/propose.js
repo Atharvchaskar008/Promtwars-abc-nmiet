@@ -11,6 +11,7 @@ import {
   requireCredential,
   savePending,
 } from './changes.js';
+import { undoMyChange } from './undo.js';
 import { allowedValues, validateChanges, validateNewRecord, writableColumns } from './validate.js';
 
 const blocked = (errors) => new ToolError(`Can't propose this change:\n- ${errors.join('\n- ')}`);
@@ -109,11 +110,12 @@ const cell = (hint) =>
 const CHANGE_ID_ARG = z
   .string()
   .regex(CHANGE_ID, 'change_id looks like chg_ followed by 24 characters')
-  .describe('The change_id returned by a propose_* call');
+  .describe('The change_id returned by a propose_* or undo_my_change call');
 
 /**
  * Write tools for datasets the owner marked editable (editor scope only):
- * `propose_add_<ds>` and `propose_update_<ds>` per dataset, plus `confirm_change`. Unknown fields reach the validator so it can suggest the right name.
+ * `propose_add_<ds>` and `propose_update_<ds>` per dataset, plus `confirm_change` and
+ * `undo_my_change`. Unknown fields reach the validator so it can suggest the right name.
  * @param {object} server
  * @returns {object[]}
  */
@@ -192,6 +194,20 @@ export function writeTools(server) {
       reason:
         'Every change needs an explicit confirmation from the person, so proposals and applying are separate steps.',
       run: (srv, args, ctx) => confirmChange(srv, args, ctx),
+    }),
+    defineTool({
+      scope: 'editor',
+      family: 'write',
+      write: true,
+      datasets: names,
+      name: 'undo_my_change',
+      title: 'Undo one of my changes',
+      description:
+        'Proposes reversing a change you confirmed in the last 24 hours. Like any proposal, it applies only after the user agrees and you call confirm_change.',
+      inputSchema: z.object({ change_id: CHANGE_ID_ARG }),
+      reason:
+        'Mistakes happen: people can reverse their own recent changes; the owner can reverse any.',
+      run: (srv, args, ctx) => undoMyChange(srv, args, ctx),
     }),
   );
   return tools;

@@ -16,6 +16,7 @@ import { tokenRouter } from './oauth/token.js';
 import { securityHeaders } from './security.js';
 import { auditRouter } from './routes/audit.js';
 import { configRouter } from './routes/config.js';
+import { changesRouter } from './routes/changes.js';
 import { connectionsRouter } from './routes/connections.js';
 import { demosRouter } from './routes/demos.js';
 import { healthRouter } from './routes/health.js';
@@ -88,6 +89,7 @@ export function createApp(deps = {}) {
   app.use(keysRouter({ store, clock, auth, config }));
   app.use(settingsRouter({ store, clock, auth, config }));
   app.use(testToolsRouter({ store, config, clock, auth }));
+  app.use(changesRouter({ store, clock, auth }));
   app.use(connectionsRouter({ store, clock, auth }));
   app.use(auditRouter({ store, auth }));
   app.use(demosRouter({ store, config, clock }));

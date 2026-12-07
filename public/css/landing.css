@@ -1,0 +1,384 @@
+/* Landing page layout: an editorial, asymmetric grid on wide screens; one column from 320 px. */
+
+.nav-links {
+  display: flex;
+  gap: 0 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.nav-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav-links a:hover {
+  text-decoration: underline;
+}
+
+.site-header nav {
+  order: 3;
+  width: 100%;
+}
+
+.bar .button {
+  margin-left: auto;
+}
+
+@media (min-width: 60rem) {
+  .site-header nav {
+    order: 0;
+    width: auto;
+  }
+}
+
+.section {
+  padding: var(--space-section) var(--gutter);
+}
+
+.section + .section:not(.night) {
+  border-top: 1px solid var(--line);
+}
+
+.wrap {
+  max-width: var(--page);
+  margin: 0 auto;
+}
+
+.split {
+  display: grid;
+  gap: clamp(2rem, 5vw, 4rem);
+}
+
+@media (min-width: 60rem) {
+  .split {
+    grid-template-columns: 7fr 5fr;
+    align-items: center;
+  }
+
+  .split.flip {
+    grid-template-columns: 5fr 7fr;
+  }
+}
+
+.section-head {
+  max-width: 44rem;
+  margin-bottom: clamp(2rem, 5vw, 3.5rem);
+}
+
+/* ---- Hero ---- */
+
+.hero {
+  padding-top: clamp(3rem, 8vw, 6rem);
+}
+
+.hero h1 {
+  max-width: 14ch;
+}
+
+/* ---- Media slot (Cloudinary video or poster; text fallback when empty) ---- */
+
+.media {
+  margin: 0;
+}
+
+.media-frame {
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.media-frame video,
+.media-frame img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--ink);
+}
+
+.media figcaption {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.media details {
+  padding: 0 1rem 0.75rem;
+}
+
+.night .media-frame {
+  background: transparent;
+  border-color: var(--night-line);
+}
+
+.night .media figcaption {
+  color: var(--night-muted);
+}
+
+/* The example conversation shown until a video is configured. */
+.exchange {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.exchange .badge {
+  justify-self: start;
+  color: var(--muted);
+}
+
+.bubble {
+  margin: 0;
+  padding: 1rem 1.15rem;
+  border-radius: 10px;
+}
+
+.bubble.ask {
+  justify-self: end;
+  max-width: 34ch;
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.bubble.answer {
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.bubble .who {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.source {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ---- Problem ---- */
+
+.statement {
+  max-width: 30ch;
+  font-family: var(--serif);
+  font-size: clamp(1.6rem, 3.6vw, 2.6rem);
+  line-height: 1.25;
+}
+
+.columns {
+  display: grid;
+  gap: 2rem 3rem;
+}
+
+@media (min-width: 48rem) {
+  .columns {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .columns.three {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.option {
+  padding-top: 1.25rem;
+  border-top: 2px solid currentColor;
+}
+
+.option ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.option li + li {
+  margin-top: 0.35rem;
+}
+
+/* ---- How it works ---- */
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  gap: 1rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step, decimal-leading-zero);
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  color: var(--accent);
+}
+
+.steps h3,
+.steps p {
+  grid-column: 2;
+}
+
+.steps h3 {
+  grid-row: 1;
+}
+
+/* ---- Teams ---- */
+
+.team-grid {
+  display: grid;
+  gap: 0 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 40rem) {
+  .team-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .team-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.team {
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.team q {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+/* ---- Demos ---- */
+
+.demo-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 60rem) {
+  .demo-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.demo-grid .card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.demo-grid .card p {
+  margin: 0;
+}
+
+.facts-line {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---- Security facts ---- */
+
+.facts {
+  display: grid;
+  gap: 0 3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .facts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .facts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.facts li {
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--night-line);
+}
+
+/* ---- Start (sign in and create) ---- */
+
+.start-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 60rem) {
+  .start-grid {
+    grid-template-columns: 5fr 7fr;
+    align-items: start;
+  }
+}
+
+.panel {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.panel + .panel {
+  margin-top: 1.5rem;
+}
+
+.panel h3 {
+  font-size: 1.5rem;
+}
+
+/* ---- FAQ ---- */
+
+.faq details {
+  max-width: 52rem;
+  border-top: 1px solid var(--line);
+}
+
+.faq details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq summary {
+  padding: 0.85rem 0;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+}
+
+.faq details p {
+  padding-bottom: 0.5rem;
+}

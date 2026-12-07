@@ -3,66 +3,386 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AgentCraft · Secure MCP servers from your company's data</title>
+    <title>AgentCraft · Let your team ask AI about your business, safely</title>
     <meta
       name="description"
-      content="Craft a secure MCP server from your company's data, and connect it to any AI app."
+      content="Turn your spreadsheets into a secure connector for ChatGPT, Gemini CLI, VS Code and desktop AI apps. You decide who sees what. No code."
     />
     <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/landing.css" />
     <script type="module" src="/js/home.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header"><a class="brand" href="/">AgentCraft</a></header>
-    <main id="main" tabindex="-1">
-      <h1>Your company's data, as a secure MCP server</h1>
-      <p class="lead">
-        AgentCraft reads your spreadsheets and documents, designs the tools an AI app needs, and
-        hosts them behind sign-in, so only the people you choose can connect.
-      </p>
-      <p id="status" class="status" role="status" aria-live="polite"></p>
-      <noscript><p class="problem">This page needs JavaScript.</p></noscript>
+    <header class="site-header">
+      <div class="bar">
+        <a class="brand" href="/">AgentCraft</a>
+        <nav aria-label="Main">
+          <ul class="nav-links">
+            <li><a href="#problem">Why AgentCraft</a></li>
+            <li><a href="#how">How it works</a></li>
+            <li><a href="#teams">Teams</a></li>
+            <li><a href="#demos">Live demos</a></li>
+            <li><a href="#security">Security</a></li>
+            <li><a href="#faq">Questions</a></li>
+          </ul>
+        </nav>
+        <a class="button primary" href="#start">Start free</a>
+      </div>
+    </header>
 
-      <section id="signin" aria-labelledby="signin-title">
-        <h2 id="signin-title">Sign in</h2>
-        <p>Use Google to share servers with your team, or try AgentCraft as a guest.</p>
-        <div class="actions">
-          <button type="button" id="google" class="primary">Sign in with Google</button>
-          <button type="button" id="guest">Continue as guest</button>
+    <main id="main" tabindex="-1">
+      <section class="section hero" aria-labelledby="hero-title">
+        <div class="wrap split">
+          <div>
+            <p class="eyebrow">For small businesses and every team in them</p>
+            <h1 id="hero-title">Let your team ask AI about your business, safely.</h1>
+            <p class="lead">
+              Turn the spreadsheets you already keep into one connector for ChatGPT, Gemini CLI, VS
+              Code and desktop AI apps. You decide who sees what. No code, no developers.
+            </p>
+            <div class="actions">
+              <a class="button primary" href="#start">Build your connector</a>
+              <a class="button" href="#demos">Try a live demo</a>
+            </div>
+          </div>
+          <figure class="media" data-slot="hero-glow">
+            <div class="media-frame">
+              <div class="exchange">
+                <span class="badge">Example</span>
+                <p class="bubble ask">
+                  <span class="who">Marketing lead, in ChatGPT</span>
+                  Which customers haven’t ordered in 60 days?
+                </p>
+                <div class="bubble answer">
+                  <span class="who">Answer from your connector</span>
+                  <p>
+                    18 customers. The top three by past spend are Ananya R., Kabir S. and Meera P.
+                    Phone numbers and emails are hidden for your role.
+                  </p>
+                  <p class="source">Source: orders.csv · as of 7 Dec 2026</p>
+                </div>
+              </div>
+            </div>
+            <figcaption>
+              An example: a team member asks in the AI app they already use, and AgentCraft answers
+              from your own data, with the source and date.
+            </figcaption>
+          </figure>
         </div>
       </section>
 
-      <section id="account" aria-labelledby="account-title" hidden>
-        <h2 id="account-title">Signed in</h2>
-        <p id="who"></p>
-        <button type="button" id="signout">Sign out</button>
+      <section id="problem" class="section" aria-labelledby="problem-title">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">Why AgentCraft</p>
+            <h2 id="problem-title">AI on company data is either unsafe or out of reach.</h2>
+            <p class="statement">
+              A developer can build an AI connector in an afternoon. A bakery, a clinic or a
+              twelve-person distributor can’t.
+            </p>
+          </div>
+          <div class="columns three">
+            <div class="option">
+              <h3>Upload files into each AI app</h3>
+              <ul>
+                <li>The whole file goes to the AI company.</li>
+                <li>Everyone gets different numbers for the same question.</li>
+                <li>You can’t take it back, and it goes out of date.</li>
+              </ul>
+            </div>
+            <div class="option">
+              <h3>Hire someone to build a connector</h3>
+              <ul>
+                <li>It needs sign-in, roles and hosting.</li>
+                <li>Personal details must be hidden, and every change recorded.</li>
+                <li>Most small businesses have no engineer for this.</li>
+              </ul>
+            </div>
+            <div class="option">
+              <h3>Or use AgentCraft</h3>
+              <ul>
+                <li>Your spreadsheets become one hosted connector.</li>
+                <li>Sign-in, roles, hidden personal details and an audit trail come built in.</li>
+                <li>Your team keeps the AI app it already uses.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <section id="create" aria-labelledby="create-title" hidden>
-        <h2 id="create-title">Create a server from a sample company</h2>
-        <form id="create-form">
-          <label for="preset">Sample company</label>
-          <select id="preset" name="preset" aria-describedby="preset-about" required></select>
-          <p id="preset-about" class="hint"></p>
-          <button type="submit" class="primary">Create server</button>
-        </form>
+      <section id="how" class="section" aria-labelledby="how-title">
+        <div class="wrap split flip">
+          <div class="section-head">
+            <p class="eyebrow">How it works</p>
+            <h2 id="how-title">From a spreadsheet to a team connector in five steps.</h2>
+            <p class="lead">Each step is a screen with plain choices. Nothing to install.</p>
+          </div>
+          <ol class="steps">
+            <li>
+              <h3>Describe</h3>
+              <p>Say in one sentence what your business needs AI to do. We suggest a setup.</p>
+            </li>
+            <li>
+              <h3>Review</h3>
+              <p>
+                AgentCraft reads your spreadsheets and documents and designs up to 20 tools, each
+                with a reason you can read.
+              </p>
+            </li>
+            <li>
+              <h3>Secure</h3>
+              <p>
+                Choose who sees what: anyone, your team, or editors. Emails, phone numbers, PAN,
+                GSTIN and card numbers are found and hidden for you.
+              </p>
+            </li>
+            <li>
+              <h3>Publish</h3>
+              <p>
+                Get one connector link, a ready-made guide for the AI, and setup steps for each AI
+                app.
+              </p>
+            </li>
+            <li>
+              <h3>Connect</h3>
+              <p>
+                Your team signs in from ChatGPT, Gemini CLI, VS Code or a desktop AI app, and asks
+                in plain English.
+              </p>
+            </li>
+          </ol>
+        </div>
       </section>
 
-      <section id="servers" aria-labelledby="servers-title" hidden>
-        <h2 id="servers-title">Your servers</h2>
-        <p class="hint">
-          Add a server's MCP URL to your AI app as a custom connector. The app opens a sign-in page;
-          allow it, and the app sees only the tools your role permits.
-        </p>
-        <ul id="server-list" class="cards"></ul>
+      <section id="teams" class="section" aria-labelledby="teams-title">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">For every team</p>
+            <h2 id="teams-title">One connector, the questions each team asks every day.</h2>
+            <p class="lead">
+              Answers come from your own data, with the source and date, and only show what that
+              person may see.
+            </p>
+          </div>
+          <ul class="team-grid">
+            <li class="team">
+              <h3>Sales</h3>
+              <q>Which follow-ups are overdue this week?</q>
+              <p class="hint">Lead status, owners and due dates.</p>
+            </li>
+            <li class="team">
+              <h3>Marketing</h3>
+              <q>Which customers haven’t ordered in 60 days?</q>
+              <p class="hint">Win-back lists without exposing contact details.</p>
+            </li>
+            <li class="team">
+              <h3>Inventory</h3>
+              <q>How many units of each product did we sell last month?</q>
+              <p class="hint">Exact totals by product, channel or month.</p>
+            </li>
+            <li class="team">
+              <h3>Support</h3>
+              <q>Show open complaints older than three days.</q>
+              <p class="hint">And answers from your own policy documents.</p>
+            </li>
+            <li class="team">
+              <h3>Scheduling</h3>
+              <q>Which bookings are still open for tomorrow?</q>
+              <p class="hint">Search by date, status or name.</p>
+            </li>
+            <li class="team">
+              <h3>Finance</h3>
+              <q>What were our total sales by month this quarter?</q>
+              <p class="hint">The same number for everyone who asks.</p>
+            </li>
+          </ul>
+        </div>
       </section>
 
-      <section id="demos" aria-labelledby="demos-title">
-        <h2 id="demos-title">Public demo servers</h2>
-        <p class="hint">Read-only, anonymous and rate limited. No sign-in needed.</p>
-        <ul id="demo-list" class="cards"></ul>
+      <section id="demos" class="section" aria-labelledby="demos-title">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">Live demos</p>
+            <h2 id="demos-title">Three sample businesses, running right now.</h2>
+            <p class="lead">
+              Read-only and open to anyone. Add a public link to your AI app as a custom connector,
+              no sign-in needed. All three companies and their data are fictional.
+            </p>
+          </div>
+          <ul id="demo-list" class="cards demo-grid"></ul>
+          <p id="demo-status" class="hint" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="security" class="section night" aria-labelledby="security-title">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">Security by default</p>
+            <h2 id="security-title">Your data stays yours, and every answer is checked.</h2>
+          </div>
+          <ul class="facts">
+            <li>
+              <h3>Private by default</h3>
+              <p class="hint">
+                New connectors need sign-in. Making anything public is your choice, table by table.
+              </p>
+            </li>
+            <li>
+              <h3>Personal details hidden</h3>
+              <p class="hint">
+                Emails, phone numbers, PAN, GSTIN, Aadhaar-like and card numbers are masked. Columns
+                you hide never leave the server.
+              </p>
+            </li>
+            <li>
+              <h3>Small answers, never the file</h3>
+              <p class="hint">
+                An AI app gets at most 50 rows and 32 KB per answer, never your whole spreadsheet.
+              </p>
+            </li>
+            <li>
+              <h3>People approve every change</h3>
+              <p class="hint">
+                An AI app can only propose a change. A person confirms it within 10 minutes and can
+                undo it for 24 hours.
+              </p>
+            </li>
+            <li>
+              <h3>Access you can take back</h3>
+              <p class="hint">
+                Each person signs in, or uses a personal key stored only as a keyed hash. Removing
+                someone ends their access at once.
+              </p>
+            </li>
+            <li>
+              <h3>A log nobody can quietly edit</h3>
+              <p class="hint">
+                Every answer and change is recorded in a SHA-256 chained log, so any edit shows.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="start" class="section" aria-labelledby="start-title">
+        <div class="wrap start-grid">
+          <div class="section-head">
+            <p class="eyebrow">Start free</p>
+            <h2 id="start-title">Try it with a sample business.</h2>
+            <p class="lead">
+              Sign in with Google to share connectors with your team, or try as a guest. Guests can
+              keep two connectors; unused connectors are removed after 24 hours.
+            </p>
+            <p id="status" class="status" role="status" aria-live="polite"></p>
+            <noscript><p class="problem">This page needs JavaScript to sign you in.</p></noscript>
+          </div>
+          <div>
+            <section id="signin" class="panel" aria-labelledby="signin-title">
+              <h3 id="signin-title">Sign in</h3>
+              <p class="hint">Your sign-in only decides which connectors you can open.</p>
+              <div class="actions">
+                <button type="button" id="google" class="primary">Sign in with Google</button>
+                <button type="button" id="guest">Continue as guest</button>
+              </div>
+            </section>
+
+            <section id="account" class="panel" aria-labelledby="account-title" hidden>
+              <h3 id="account-title">Signed in</h3>
+              <p id="who"></p>
+              <button type="button" id="signout">Sign out</button>
+            </section>
+
+            <section id="create" class="panel" aria-labelledby="create-title" hidden>
+              <h3 id="create-title">Create a connector from a sample business</h3>
+              <form id="create-form">
+                <label for="preset">Sample business</label>
+                <select id="preset" name="preset" aria-describedby="preset-about" required></select>
+                <p id="preset-about" class="hint"></p>
+                <div class="actions">
+                  <button type="submit" class="primary">Create connector</button>
+                </div>
+              </form>
+            </section>
+
+            <section id="servers" class="panel" aria-labelledby="servers-title" hidden>
+              <h3 id="servers-title">Your connectors</h3>
+              <p class="hint">
+                Add a connector link to your AI app as a custom connector. The app opens a sign-in
+                page; allow it, and the app sees only what your role permits.
+              </p>
+              <ul id="server-list" class="cards"></ul>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="section faq" aria-labelledby="faq-title">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">Questions</p>
+            <h2 id="faq-title">What owners ask us.</h2>
+          </div>
+          <details>
+            <summary>How is this different from uploading a file to ChatGPT?</summary>
+            <p>
+              An upload puts the whole file in one chat for one person. AgentCraft keeps your data
+              on its server and gives each AI app only the few rows that answer the question, with
+              personal details hidden, for the people you allow. You can remove anyone at any time.
+            </p>
+          </details>
+          <details>
+            <summary>Do I need a developer?</summary>
+            <p>
+              No. You upload spreadsheets (CSV or JSON) and documents, read what AgentCraft
+              suggests, and choose who sees what. Each AI app has step-by-step setup instructions.
+            </p>
+          </details>
+          <details>
+            <summary>Which AI apps work with it?</summary>
+            <p>
+              Any app that supports MCP connectors, the open standard for connecting AI apps to
+              tools. That includes ChatGPT, Gemini CLI, VS Code and desktop AI apps with custom
+              connectors.
+            </p>
+          </details>
+          <details>
+            <summary>Can the AI change my data?</summary>
+            <p>
+              Only on tables you mark as editable, and only for people you make editors. The AI app
+              proposes a change and shows what will change; a person confirms it. Every change can
+              be undone for 24 hours.
+            </p>
+          </details>
+          <details>
+            <summary>Does an AI write the answers?</summary>
+            <p>
+              No. Totals, searches and lists are computed by AgentCraft’s own code, so the same
+              question gets the same number every time. AI is used only to suggest a setup and to
+              write the guide for your connector, and plain templates take over if it is
+              unavailable.
+            </p>
+          </details>
+          <details>
+            <summary>Where is my data kept?</summary>
+            <p>
+              In this version, only in the server’s memory. A connector and its data are deleted
+              when you delete it, or after 24 hours without use. Nothing is written to disk.
+            </p>
+          </details>
+          <details>
+            <summary>Does it work on a phone?</summary>
+            <p>
+              Yes, in any modern mobile browser, including Chrome on Android. A companion Android
+              app for one-tap approvals is on our roadmap.
+            </p>
+          </details>
+        </div>
       </section>
     </main>
-    <footer class="site-footer">All sample companies and their data are fictional.</footer>
+
+    <footer class="site-footer">
+      <p>AgentCraft. All sample companies and their data are fictional.</p>
+    </footer>
   </body>
 </html>

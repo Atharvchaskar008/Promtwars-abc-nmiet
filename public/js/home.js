@@ -1,5 +1,5 @@
-// Home page: sign in, create a server from a sample company, and see its MCP URL.
-// All text is set with textContent, never as HTML.
+// Landing page: live demos, sign-in, creating a connector from a sample business, and the
+// signed-in person's connectors. All text is set as text, never as HTML.
 import {
   api,
   describeUser,
@@ -8,145 +8,137 @@ import {
   signInWithGoogle,
   signOutUser,
 } from '/js/firebase-client.js';
+import { byId, h } from '/js/lib/dom.js';
+import { attachMedia, loadManifest, mediaElements, mediaSlot } from '/js/lib/media.js';
+import { errorText, statusWriter, urlRow } from '/js/lib/ui.js';
 
-const $ = (id) => document.getElementById(id);
-const setStatus = (text) => {
-  $('status').textContent = text;
-};
-const element = (tag, text, className) => {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-};
+const say = statusWriter('status');
+const sayDemo = statusWriter('demo-status');
+
+/** Media slot for each demo server. */
+const DEMO_MEDIA = Object.freeze({
+  'demo-skyroute': 'impact-airways',
+  'demo-glow': 'impact-d2c',
+  'demo-exchange': 'impact-exchange',
+});
 
 let presets = [];
 
-/** A labelled URL with a copy button. */
-function urlRow(label, url) {
-  const row = element('p', undefined, 'url');
-  const button = element('button', 'Copy');
-  button.type = 'button';
-  button.setAttribute('aria-label', `Copy ${label}`);
-  button.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setStatus(`${label} copied.`);
-    } catch {
-      setStatus('Copy failed. Select the URL and copy it manually.');
-    }
-  });
-  row.append(element('span', `${label}: `), element('code', url), button);
-  return row;
-}
-
 function serverCard(server) {
-  const card = element('li', undefined, 'card');
-  card.append(element('h3', server.name));
   const expires = new Date(server.expiresAt).toLocaleString();
-  card.append(
-    element(
+  return h(
+    'li',
+    { class: 'card' },
+    h('h4', null, server.name),
+    h(
       'p',
-      `Your role: ${server.role} · ${server.tools} tools · ${server.mode} · removed after inactivity (${expires})`,
-      'hint',
+      { class: 'hint' },
+      `Your role: ${server.role} · ${server.tools} tools · ${server.mode} · removed after 24 hours without use (now ${expires})`,
     ),
+    urlRow('Connector link', server.mcp.url, say),
+    server.mcp.publicUrl && urlRow('Public link', server.mcp.publicUrl, say),
   );
-  card.append(urlRow('MCP URL', server.mcp.url));
-  if (server.mcp.publicUrl) card.append(urlRow('Public URL', server.mcp.publicUrl));
-  return card;
 }
 
 async function loadServers() {
   const { servers } = await api('/api/me/servers');
-  $('server-list').replaceChildren(...servers.map(serverCard));
-  $('servers').hidden = servers.length === 0;
+  byId('server-list').replaceChildren(...servers.map(serverCard));
+  byId('servers').hidden = servers.length === 0;
 }
 
 async function loadPresets() {
   ({ presets } = await api('/api/presets', { signedIn: false }));
-  $('preset').replaceChildren(
-    ...presets.map((preset) => {
-      const option = element('option', preset.name);
-      option.value = preset.id;
-      return option;
-    }),
+  byId('preset').replaceChildren(
+    ...presets.map((preset) => h('option', { value: preset.id }, preset.name)),
   );
   showPreset();
 }
 
 function showPreset() {
-  const preset = presets.find((p) => p.id === $('preset').value);
-  $('preset-about').textContent = preset
+  const preset = presets.find((p) => p.id === byId('preset').value);
+  byId('preset-about').textContent = preset
     ? `${preset.description} Data: ${preset.datasets.join(', ')}.`
     : '';
 }
 
+function demoCard(demo, manifest) {
+  const media = mediaSlot(manifest, DEMO_MEDIA[demo.id]);
+  const counts = [
+    `${demo.datasets} ${demo.datasets === 1 ? 'table' : 'tables'}`,
+    `${demo.documents} ${demo.documents === 1 ? 'document' : 'documents'}`,
+    `${demo.publicTools} public tools`,
+  ].join(' · ');
+  return h(
+    'li',
+    { class: 'card' },
+    media &&
+      h('figure', { class: 'media' }, h('div', { class: 'media-frame' }, ...mediaElements(media))),
+    h('h3', null, demo.name),
+    h('p', null, demo.purpose),
+    h('p', { class: 'facts-line' }, counts),
+    urlRow(`${demo.name} public link`, demo.publicUrl, sayDemo),
+  );
+}
+
 async function loadDemos() {
-  const { demos } = await api('/api/demos', { signedIn: false });
-  $('demo-list').replaceChildren(
-    ...demos
-      .filter((demo) => demo.publicUrl)
-      .map((demo) => {
-        const card = element('li', undefined, 'card');
-        card.append(element('h3', demo.name), element('p', demo.purpose, 'hint'));
-        card.append(urlRow(`${demo.name} public URL`, demo.publicUrl));
-        return card;
-      }),
+  const [{ demos }, manifest] = await Promise.all([
+    api('/api/demos', { signedIn: false }),
+    loadManifest(),
+  ]);
+  byId('demo-list').replaceChildren(
+    ...demos.filter((demo) => demo.publicUrl).map((demo) => demoCard(demo, manifest)),
   );
 }
 
 async function withStatus(working, action) {
-  setStatus(working);
+  say(working);
   try {
     await action();
   } catch (error) {
-    setStatus(
-      error.code === 'auth/popup-closed-by-user' ? 'Sign-in was cancelled.' : error.message,
-    );
+    say(errorText(error));
   }
 }
 
-$('google').addEventListener('click', () =>
+byId('google').addEventListener('click', () =>
   withStatus('Opening Google sign-in…', signInWithGoogle),
 );
-$('guest').addEventListener('click', () => withStatus('Signing in as a guest…', signInAsGuest));
-$('signout').addEventListener('click', () => withStatus('Signing out…', signOutUser));
-$('preset').addEventListener('change', showPreset);
-$('create-form').addEventListener('submit', (event) => {
+byId('guest').addEventListener('click', () => withStatus('Signing in as a guest…', signInAsGuest));
+byId('signout').addEventListener('click', () => withStatus('Signing out…', signOutUser));
+byId('preset').addEventListener('change', showPreset);
+byId('create-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  withStatus('Creating your server…', async () => {
+  withStatus('Creating your connector…', async () => {
     const { server } = await api(
-      `/api/servers/from-preset/${encodeURIComponent($('preset').value)}`,
-      {
-        method: 'POST',
-      },
+      `/api/servers/from-preset/${encodeURIComponent(byId('preset').value)}`,
+      { method: 'POST' },
     );
     await loadServers();
-    setStatus(`${server.name} is ready. Copy its MCP URL below.`);
+    say(`${server.name} is ready. Copy its connector link below.`);
   });
 });
 
 onUserChange(async (user, reason) => {
   const signedIn = Boolean(user);
-  $('signin').hidden = signedIn;
-  $('account').hidden = !signedIn;
-  $('create').hidden = !signedIn;
-  $('who').textContent = describeUser(user);
+  byId('signin').hidden = signedIn;
+  byId('account').hidden = !signedIn;
+  byId('create').hidden = !signedIn;
+  byId('who').textContent = describeUser(user);
   if (reason === 'unavailable') {
-    $('google').disabled = true;
-    $('guest').disabled = true;
-    setStatus('Sign-in is not set up on this server yet. The public demos below still work.');
+    byId('google').disabled = true;
+    byId('guest').disabled = true;
+    say('Sign-in is not set up on this server yet. The live demos above still work.');
     return;
   }
   if (!signedIn) {
-    $('servers').hidden = true;
-    setStatus('');
+    byId('servers').hidden = true;
+    say('');
     return;
   }
-  await withStatus('Loading your servers…', async () => {
+  await withStatus('Loading your connectors…', async () => {
     await Promise.all([loadPresets(), loadServers()]);
-    setStatus('');
+    say('');
   });
-}).catch((error) => setStatus(error.message));
+}).catch((error) => say(errorText(error)));
 
-loadDemos().catch(() => setStatus('Could not load the public demos.'));
+loadManifest().then((manifest) => attachMedia(document, manifest));
+loadDemos().catch(() => sayDemo('Could not load the live demos. Refresh the page to try again.'));

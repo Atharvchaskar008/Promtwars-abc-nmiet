@@ -35,7 +35,9 @@ test('pages are served with a strict CSP and no inline scripts or styles', async
 
 test('page scripts never write HTML', async () => {
   const files = [
-    ...(await readdir(new URL('js/', PUBLIC))).map((f) => new URL(`js/${f}`, PUBLIC)),
+    ...(await readdir(new URL('js/', PUBLIC)))
+      .filter((f) => f.endsWith('.js'))
+      .map((f) => new URL(`js/${f}`, PUBLIC)),
     new URL('oauth/consent.js', PUBLIC),
   ];
   for (const file of files) {

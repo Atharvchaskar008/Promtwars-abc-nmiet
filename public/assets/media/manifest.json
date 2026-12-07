@@ -1,0 +1,88 @@
+{
+  "media": {
+    "hero-skyroute": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "hero-glow": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "hero-exchange": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "impact-airways": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "impact-d2c": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "impact-exchange": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "connect-chatgpt": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "connect-desktop": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "connect-gemini-cli": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "connect-vscode": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "connect-gemini-api": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "connect-mcp-inspector": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    }
+  }
+}

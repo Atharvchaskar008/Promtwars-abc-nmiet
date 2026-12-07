@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from './errors.js';
 import { createLogger, requestLogger } from './logger.js';
 import { mcpRouter } from './mcp/route.js';
 import { metadataRouter } from './oauth/metadata.js';
+import { registerRouter } from './oauth/register.js';
 import { securityHeaders } from './security.js';
 import { auditRouter } from './routes/audit.js';
 import { configRouter } from './routes/config.js';
@@ -80,6 +81,7 @@ export function createApp(deps = {}) {
   app.use(auditRouter({ store, auth }));
   app.use(demosRouter({ store, config, clock }));
   app.use(metadataRouter({ store, config }));
+  app.use(registerRouter({ store, config, clock }));
   app.use(mcpRouter({ store, config, clock, logger }));
 
   app.use(

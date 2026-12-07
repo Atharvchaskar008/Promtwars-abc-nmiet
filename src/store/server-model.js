@@ -8,6 +8,7 @@ import { looksLikeInjection } from '../engine/injection.js';
 import { DocumentInputSchema } from '../ingest/documents.js';
 import { TableInputSchema } from '../ingest/index.js';
 import { datasetName } from '../ingest/names.js';
+import { createOAuthState } from '../oauth/store.js';
 import { loadPreset } from '../presets/index.js';
 import { plainText } from '../text.js';
 import { todayIn } from '../time.js';
@@ -126,6 +127,7 @@ export function buildServer(input, { id, owner, now, limits = LIMITS, system = f
     })),
     members: new Map(),
     keys: new Map(),
+    oauth: createOAuthState(),
     audit: createAuditLog({ serverId: id, createdAt: now, size: limits.auditRingSize }),
     settings: { disabledTools: [], domainRules: [] },
     design: null,

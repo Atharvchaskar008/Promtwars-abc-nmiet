@@ -7,12 +7,22 @@ import { serverInstructions } from './instructions.js';
 
 /**
  * Runs one tool call and records it in the server's audit log.
- * @param {{ server: object, tool: object, args: object, scope: string, actor: object, now: number, today: string, onError?: Function }} call
+ * @param {{ server: object, tool: object, args: object, scope: string, actor: object, credential?: { id: string, uid: string }, now: number, today: string, onError?: Function }} call
  * @returns {object} MCP tool result
  */
-export function callAndAudit({ server, tool, args, scope, actor, now, today, onError }) {
+export function callAndAudit({
+  server,
+  tool,
+  args,
+  scope,
+  actor,
+  credential,
+  now,
+  today,
+  onError,
+}) {
   const started = performance.now();
-  const result = runTool(server, tool, args, { scope, actor, today, onError });
+  const result = runTool(server, tool, args, { scope, actor, credential, now, today, onError });
   server.audit.append({
     at: now,
     type: 'tool_call',
@@ -34,10 +44,10 @@ export function callAndAudit({ server, tool, args, scope, actor, now, today, onE
  * instructions and MCP annotations (read-only or non-destructive write, closed world).
  * Tool definitions are built once per manifest by the designer; only this thin wrapper is
  * per request. Descriptions come from templates, never from uploaded text.
- * @param {{ server: object, scope: string, actor: object, clock: { now(): number, today(): string }, onError?: Function }} options
+ * @param {{ server: object, scope: string, actor: object, credential?: { id: string, uid: string }, clock: { now(): number, today(): string }, onError?: Function }} options
  * @returns {McpServer}
  */
-export function buildMcpServer({ server, scope, actor, clock, onError }) {
+export function buildMcpServer({ server, scope, actor, credential, clock, onError }) {
   const tools = listableTools(server, scope);
   const mcp = new McpServer(
     { name: 'agentcraft', version: APP.version, title: server.name },
@@ -60,6 +70,7 @@ export function buildMcpServer({ server, scope, actor, clock, onError }) {
           args,
           scope,
           actor,
+          credential,
           now,
           today: clock.today(),
           onError,

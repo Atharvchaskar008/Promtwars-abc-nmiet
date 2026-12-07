@@ -28,4 +28,10 @@ export function freshPresetServer(id, { fieldAccess = {} } = {}) {
 }
 
 /** Context for a caller with the given scope. */
-export const ctxFor = (scope) => ({ scope, actor: { kind: 'test', label: scope } });
+export const ctxFor = (scope) => ({
+  scope,
+  actor: { kind: 'test', label: scope },
+  credential: { id: `test-${scope}`, uid: `uid-${scope}` },
+  now: FIXED_NOW,
+  today: '2026-12-07',
+});

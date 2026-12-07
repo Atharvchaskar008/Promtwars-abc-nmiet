@@ -11,6 +11,7 @@ import { datasetName } from '../ingest/names.js';
 import { createOAuthState } from '../oauth/store.js';
 import { loadPreset } from '../presets/index.js';
 import { plainText } from '../text.js';
+import { createChangeState } from '../writes/changes.js';
 import { todayIn } from '../time.js';
 
 /** Business goals that steer tool design. */
@@ -129,6 +130,7 @@ export function buildServer(input, { id, owner, now, limits = LIMITS, system = f
     keys: new Map(),
     oauth: createOAuthState(),
     internalTokens: new Map(),
+    changes: createChangeState(),
     audit: createAuditLog({ serverId: id, createdAt: now, size: limits.auditRingSize }),
     settings: { disabledTools: [], domainRules: [] },
     design: null,

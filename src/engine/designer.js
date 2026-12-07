@@ -11,10 +11,12 @@ import { capTools, defineTool, inputJsonSchema, manifestHash } from './registry.
 import { singular } from './relations.js';
 import { SCOPES, hasScope, scopeForAudience } from './scope.js';
 import { NUMERIC_TYPES } from './types.js';
+import { writeTools } from '../writes/propose.js';
 
 /** Tool builders. Fixed-name families come first, so dataset-named tools give way on a clash. */
 const BUILDERS = [
   aboutTools,
+  writeTools,
   knowledgeTools,
   customerTools,
   timeseriesTools,

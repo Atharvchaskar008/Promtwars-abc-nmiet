@@ -27,6 +27,7 @@ export function resolveCredential(server, header, { pepper, now }) {
       ok: true,
       credential: {
         id: key.id,
+        uid: key.holder.uid,
         kind: 'key',
         scope,
         actor: { kind: 'key', label: `${key.holder.email ?? 'owner'} · ${key.label}` },
@@ -41,6 +42,7 @@ export function resolveCredential(server, header, { pepper, now }) {
       ok: true,
       credential: {
         id: grant.id,
+        uid: grant.user.uid,
         kind: 'oauth',
         scope,
         actor: { kind: 'oauth', label: `${grant.user.email ?? 'owner'} · ${grant.clientName}` },
@@ -53,7 +55,8 @@ export function resolveCredential(server, header, { pepper, now }) {
     return {
       ok: true,
       credential: {
-        id: `internal:${internal.label}`,
+        id: `internal:${internal.uid}`,
+        uid: internal.uid,
         kind: 'internal',
         scope: internal.scope,
         actor: { kind: 'internal', label: internal.label },

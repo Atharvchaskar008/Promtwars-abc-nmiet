@@ -84,7 +84,12 @@ export function mcpRouter({ store, config, clock, logger }) {
       token: credential.id,
       clientId: credential.id,
       scopes: [credential.scope],
-      extra: { server, scope: credential.scope, actor: credential.actor },
+      extra: {
+        server,
+        scope: credential.scope,
+        actor: credential.actor,
+        credential: { id: credential.id, uid: credential.uid },
+      },
     };
     return next();
   };

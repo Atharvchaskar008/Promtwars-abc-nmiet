@@ -50,7 +50,11 @@ test('internal tokens last a minute, work only on their server, and never on /ap
     now: clock.now(),
     ttlMs: 60_000,
   };
-  const token = issueInternalToken(store.get(id), { scope: 'staff', label: 't' }, options);
+  const token = issueInternalToken(
+    store.get(id),
+    { scope: 'staff', label: 't', uid: 'u' },
+    options,
+  );
   const mcp = (serverId) =>
     request(app)
       .post(`/mcp/${serverId}`)

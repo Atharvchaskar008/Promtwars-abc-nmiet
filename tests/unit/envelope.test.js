@@ -15,7 +15,7 @@ import { aboutServer } from '../../src/engine/executors/about.js';
 import { ToolError } from '../../src/engine/tool-error.js';
 import { defineTool } from '../../src/engine/registry.js';
 import { z } from 'zod';
-import { sampleArgs } from '../helpers/samples.js';
+import { NEEDS_STATE, sampleArgs } from '../helpers/samples.js';
 import { ctxFor, freshPresetServer, presetServer } from '../helpers/servers.js';
 
 const raw = (data, extra = {}) => ({
@@ -202,7 +202,7 @@ test('every designed tool answers on every preset in under 50 ms', () => {
     const server = freshPresetServer(id);
     server.design = designServer(server);
     const ctx = { ...ctxFor('editor'), today: '2026-12-07' };
-    for (const tool of server.design.tools) {
+    for (const tool of server.design.tools.filter((t) => !NEEDS_STATE.has(t.name))) {
       const args = sampleArgs(server, tool);
       const result = runTool(server, tool, args, ctx);
       // Best of three warm runs, so parallel test files and GC pauses do not cause flakes.

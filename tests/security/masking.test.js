@@ -4,8 +4,8 @@ import { setFieldLevels } from '../../src/access/masking.js';
 import { listableTools } from '../../src/access/scopes.js';
 import { runTool } from '../../src/engine/envelope.js';
 import { redesign } from '../../src/store/server-model.js';
-import { sampleArgs } from '../helpers/samples.js';
-import { freshPresetServer } from '../helpers/servers.js';
+import { NEEDS_STATE, sampleArgs } from '../helpers/samples.js';
+import { ctxFor, freshPresetServer } from '../helpers/servers.js';
 
 const keysDeep = (value, out = new Set()) => {
   if (Array.isArray(value)) value.forEach((v) => keysDeep(v, out));
@@ -19,11 +19,13 @@ const keysDeep = (value, out = new Set()) => {
 };
 
 const callAll = (server, scope) =>
-  listableTools(server, scope).map((tool) => {
-    const result = runTool(server, tool, sampleArgs(server, tool), { scope, today: '2026-12-07' });
-    assert.ok(!result.isError, `${tool.name} at ${scope}: ${result.content[0].text}`);
-    return { tool: tool.name, result };
-  });
+  listableTools(server, scope)
+    .filter((tool) => !NEEDS_STATE.has(tool.name))
+    .map((tool) => {
+      const result = runTool(server, tool, sampleArgs(server, tool), ctxFor(scope));
+      assert.ok(!result.isError, `${tool.name} at ${scope}: ${result.content[0].text}`);
+      return { tool: tool.name, result };
+    });
 
 const skyroute = () => {
   const server = freshPresetServer('skyroute');

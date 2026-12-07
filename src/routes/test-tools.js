@@ -79,7 +79,7 @@ export function testToolsRouter({ store, config, clock, auth }) {
     const scope = scopeForRole(req.role);
     const token = issueInternalToken(
       server,
-      { scope, label: `${req.user.email ?? 'guest owner'} · connection test` },
+      { scope, label: `${req.user.email ?? 'guest owner'} · connection test`, uid: req.user.uid },
       { pepper: config.keyPepper, now: clock.now(), ttlMs: config.limits.internalTokenTtlMs },
     );
     const port = req.socket.localPort ?? config.port;
@@ -111,6 +111,7 @@ export function testToolsRouter({ store, config, clock, auth }) {
         kind: 'owner',
         label: `${req.user.email ?? 'guest owner'} · tool tester as ${input.as}`,
       },
+      credential: { id: `tester:${req.user.uid}`, uid: req.user.uid },
       now,
       today: todayIn(now, APP.timeZone),
     });

@@ -95,7 +95,8 @@ test('overdue rejects unknown or unreadable linked fields and untracked datasets
 test('leads use the follow-up date as due date and need a reference date', () => {
   const glow = presetServer('glow');
   const leads = glow.datasets.get('leads');
-  assert.throws(() => overdueItems(glow, leads, {}, ctxFor('staff')), /as_of/);
+  const noToday = { ...ctxFor('staff'), today: undefined };
+  assert.throws(() => overdueItems(glow, leads, {}, noToday), /as_of/);
   const result = overdueItems(glow, leads, { as_of: '2026-12-07', limit: 50 }, ctxFor('staff'));
   assert.ok(result.data.every((r) => r.next_follow_up < '2026-12-07' && r.days_overdue > 0));
   assert.throws(() => overdueItems(glow, leads, { older_than_days: 2 }, staff), /no opened date/);

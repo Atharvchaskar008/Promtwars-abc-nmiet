@@ -1,8 +1,7 @@
-// The hero configurator: "Describe what your business needs AI to do" -> POST /api/plan ->
-// a plan card the owner can take into the create step.
+// The plan configurator: "What should AI help your team with?" -> POST /api/plan -> a plan card.
+// "Use this plan" carries the plan and the description into the app's composer.
 import { api } from '/js/firebase-client.js';
 import { byId, h } from '/js/lib/dom.js';
-import { attachMedia, loadManifest } from '/js/lib/media.js';
 import {
   checkDescription,
   countText,
@@ -36,13 +35,6 @@ export function initConfigurator({ onUsePlan }) {
     byId('plan-count').textContent = countText(checkDescription(input.value).count);
   };
 
-  async function showHeroMedia(preset) {
-    const figure = document.querySelector('.hero [data-slot]');
-    if (!preset || !figure) return;
-    figure.dataset.slot = `hero-${preset}`;
-    attachMedia(figure.parentElement, await loadManifest());
-  }
-
   function render(plan) {
     current = plan;
     byId('plan-title').textContent = `Suggested setup: ${plan.suggestedName}`;
@@ -57,7 +49,6 @@ export function initConfigurator({ onUsePlan }) {
     byId('plan-source').textContent = sourceText(plan);
     card.hidden = false;
     card.focus();
-    showHeroMedia(plan.recommendedPreset);
   }
 
   input.addEventListener('input', () => {
@@ -95,8 +86,19 @@ export function initConfigurator({ onUsePlan }) {
     }
   });
 
+  const saveDraft = () => {
+    const text = input.value.trim();
+    if (!text) return;
+    try {
+      sessionStorage.setItem('agentcraft.draft', text);
+    } catch {
+      // storage blocked in private mode
+    }
+  };
+
   byId('plan-use').addEventListener('click', () => {
     if (!current) return;
+    saveDraft();
     const saved = savePlan(sessionStorage, current);
     onUsePlan(current, saved);
   });

@@ -51,6 +51,8 @@ test('focus rings and field borders meet the 3:1 non-text minimum', () => {
     ['accent', 'paper'],
     ['accent', 'surface'],
     ['muted', 'surface'],
+    ['field-line', 'surface'],
+    ['field-line', 'paper'],
     ['night-accent', 'night'],
   ]) {
     const ratio = contrast(ui, background);

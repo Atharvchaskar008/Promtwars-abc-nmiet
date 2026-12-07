@@ -1,20 +1,6 @@
 {
   "media": {
-    "hero-skyroute": {
-      "video": "",
-      "poster": "",
-      "captions": "",
-      "alt": "",
-      "transcript": ""
-    },
     "hero-glow": {
-      "video": "",
-      "poster": "",
-      "captions": "",
-      "alt": "",
-      "transcript": ""
-    },
-    "hero-exchange": {
       "video": "",
       "poster": "",
       "captions": "",
@@ -78,6 +64,13 @@
       "transcript": ""
     },
     "connect-mcp-inspector": {
+      "video": "",
+      "poster": "",
+      "captions": "",
+      "alt": "",
+      "transcript": ""
+    },
+    "empty-composer": {
       "video": "",
       "poster": "",
       "captions": "",

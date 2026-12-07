@@ -43,6 +43,7 @@ const browserGlobals = {
   CustomEvent: 'readonly',
   FormData: 'readonly',
   FileReader: 'readonly',
+  IntersectionObserver: 'readonly',
 };
 
 export default [

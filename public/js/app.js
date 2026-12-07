@@ -781,6 +781,15 @@ if (savedPlan) {
   state.pendingPlan = savedPlan;
   renderProposalCard(savedPlan, []);
 }
+try {
+  const draft = sessionStorage.getItem('agentcraft.draft');
+  if (draft) {
+    byId('composer-input').value = draft;
+    sessionStorage.removeItem('agentcraft.draft');
+  }
+} catch {
+  // storage unavailable
+}
 
 onUserChange(async (user, reason) => {
   state.user = user;

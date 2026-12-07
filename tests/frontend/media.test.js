@@ -80,7 +80,7 @@ test('the manifest loads once and an error leaves every slot empty', async () =>
   assert.equal(calls, 1);
 });
 
-test('the committed manifest has a slot for every demo, hero and connection-kit client', async () => {
+test('the committed manifest has a slot for the hero, the composer, every demo and kit client', async () => {
   const manifest = JSON.parse(
     await readFile(new URL('../../public/assets/media/manifest.json', import.meta.url), 'utf8'),
   );
@@ -89,7 +89,8 @@ test('the committed manifest has a slot for every demo, hero and connection-kit 
     role: 'owner',
   });
   const slots = [
-    ...['skyroute', 'glow', 'exchange'].map((id) => `hero-${id}`),
+    'hero-glow',
+    'empty-composer',
     ...['airways', 'd2c', 'exchange'].map((id) => `impact-${id}`),
     ...kit.clients.map((client) => client.media.slot),
   ];

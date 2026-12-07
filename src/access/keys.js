@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { LIMITS } from '../config.js';
 import { errors, parseOrThrow } from '../errors.js';
 import { roleFor, scopeForRole } from '../auth/roles.js';
-import { SCOPES, hasScope, minScope } from '../engine/scope.js';
+import { SCOPES, hasScope } from '../engine/scope.js';
 import { plainText } from '../text.js';
+import { effectiveScope } from './scopes.js';
 import { hashSecret, newSecret, sameHash } from './secrets.js';
 
 const DAY = 86_400_000;
@@ -123,7 +124,7 @@ export function verifyKey(server, secret, { pepper, now }) {
   const role = roleFor(server, holder);
   if (!role) return null;
   found.lastUsedAt = now;
-  return { key: found, scope: minScope(found.scope, scopeForRole(role)), role };
+  return { key: found, scope: effectiveScope(found.scope, role), role };
 }
 
 /**

@@ -15,6 +15,7 @@ import { aboutServer } from '../../src/engine/executors/about.js';
 import { ToolError } from '../../src/engine/tool-error.js';
 import { defineTool } from '../../src/engine/registry.js';
 import { z } from 'zod';
+import { sampleArgs } from '../helpers/samples.js';
 import { ctxFor, freshPresetServer, presetServer } from '../helpers/servers.js';
 
 const raw = (data, extra = {}) => ({
@@ -196,33 +197,21 @@ test('the about_server description never contains owner-written text', () => {
   assert.doesNotMatch(tool.description, /Ignore/);
 });
 
-const sampleArgs = (server, tool) => {
-  const dataset = server.datasets.get(tool.datasets[0]);
-  if (tool.name.startsWith('get_') && tool.family === 'lookup') {
-    return { id: String(dataset.rows[0][dataset.profile.primaryKey]) };
-  }
-  const symbols = () => [...new Set(server.datasets.get('daily_prices').rows.map((r) => r.symbol))];
-  const samples = {
-    search_knowledge: { query: 'policy terms refund' },
-    get_document: { id: server.documents[0].id },
-    customer_overview: { customer_id: String(dataset?.rows[0].customer_id) },
-    price_trend: () => ({ symbol: symbols()[0] }),
-    compare_symbols: () => ({ symbols: symbols().slice(0, 3) }),
-  };
-  const sample = samples[tool.name];
-  return typeof sample === 'function' ? sample() : (sample ?? {});
-};
-
 test('every designed tool answers on every preset in under 50 ms', () => {
   for (const id of ['skyroute', 'glow', 'exchange']) {
     const server = freshPresetServer(id);
     server.design = designServer(server);
     const ctx = { ...ctxFor('editor'), today: '2026-12-07' };
     for (const tool of server.design.tools) {
-      runTool(server, tool, sampleArgs(server, tool), ctx);
-      const started = performance.now();
-      const result = runTool(server, tool, sampleArgs(server, tool), ctx);
-      const elapsed = performance.now() - started;
+      const args = sampleArgs(server, tool);
+      const result = runTool(server, tool, args, ctx);
+      // Best of three warm runs, so parallel test files and GC pauses do not cause flakes.
+      let elapsed = Infinity;
+      for (let run = 0; run < 3; run += 1) {
+        const started = performance.now();
+        runTool(server, tool, args, ctx);
+        elapsed = Math.min(elapsed, performance.now() - started);
+      }
       assert.ok(!result.isError, `${id}/${tool.name}: ${result.content[0].text}`);
       assert.ok(elapsed < 50, `${id}/${tool.name} took ${elapsed.toFixed(1)} ms`);
       assert.ok(Buffer.byteLength(JSON.stringify(result.structuredContent.data)) <= 32 * 1024);

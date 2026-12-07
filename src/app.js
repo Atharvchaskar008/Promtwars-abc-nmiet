@@ -9,6 +9,7 @@ import { securityHeaders } from './security.js';
 import { configRouter } from './routes/config.js';
 import { healthRouter } from './routes/health.js';
 import { meRouter } from './routes/me.js';
+import { serversRouter } from './routes/servers.js';
 import { createMemoryStore } from './store/memory-store.js';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url));
@@ -62,6 +63,7 @@ export function createApp(deps = {}) {
   app.use(healthRouter({ store, startedAt, clock }));
   app.use(configRouter({ config }));
   app.use(meRouter({ store, limits: config.limits, auth }));
+  app.use(serversRouter({ store, config, clock, auth }));
 
   app.use(
     express.static(PUBLIC_DIR, {

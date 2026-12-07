@@ -107,3 +107,78 @@ test('the committed manifest has a slot for every demo, hero and connection-kit 
     }
   }
 });
+
+/** A tiny DOM: enough for mediaElements and attachMedia. */
+class FakeElement {
+  constructor(tag, { slot, className } = {}) {
+    this.tag = tag;
+    this.attributes = new Map();
+    this.children = [];
+    this.dataset = slot ? { slot } : {};
+    this.className = className ?? '';
+  }
+  setAttribute(name, value) {
+    this.attributes.set(name, value);
+  }
+  addEventListener() {}
+  append(...nodes) {
+    this.children.push(...nodes);
+  }
+  replaceChildren(...nodes) {
+    this.children = nodes;
+  }
+  querySelector(selector) {
+    return this.children.find((c) => selector === `.${c.className}`) ?? null;
+  }
+  querySelectorAll(selector) {
+    return selector === '[data-slot]' ? this.children.filter((c) => c.dataset?.slot) : [];
+  }
+}
+
+test('a slot becomes a muted video with controls, captions and a transcript', async () => {
+  globalThis.document = { createElement: (tag) => new FakeElement(tag) };
+  const { mediaElements, attachMedia } = await import('../../public/js/lib/media.js');
+  const [video, details] = mediaElements({
+    video: VIDEO,
+    poster: POSTER,
+    captions: CAPTIONS,
+    alt: 'Connecting ChatGPT',
+    transcript: 'Open settings, then add a connector.',
+  });
+  assert.equal(video.tag, 'video');
+  for (const flag of ['controls', 'muted', 'playsinline'])
+    assert.equal(video.attributes.get(flag), '');
+  assert.equal(video.attributes.get('preload'), 'none');
+  assert.equal(video.attributes.has('autoplay'), false, 'never autoplays');
+  assert.equal(video.attributes.get('aria-label'), 'Connecting ChatGPT');
+  const [track] = video.children;
+  assert.deepEqual(
+    [track.tag, track.attributes.get('kind'), track.attributes.get('src')],
+    ['track', 'captions', CAPTIONS],
+  );
+  assert.equal(details.tag, 'details');
+  assert.equal(details.children[1].children[0], 'Open settings, then add a connector.');
+
+  const [img] = mediaElements({ video: null, poster: POSTER, alt: 'Dashboard', transcript: '' });
+  assert.deepEqual(
+    [img.tag, img.attributes.get('alt'), img.attributes.get('loading')],
+    ['img', 'Dashboard', 'lazy'],
+  );
+
+  const frame = (text) => {
+    const node = new FakeElement('div', { className: 'media-frame' });
+    node.append(text);
+    return node;
+  };
+  const filled = new FakeElement('figure', { slot: 'hero-glow' });
+  filled.append(frame('fallback'));
+  const empty = new FakeElement('figure', { slot: 'hero-exchange' });
+  empty.append(frame('fallback'));
+  const root = new FakeElement('main');
+  root.append(filled, empty);
+  attachMedia(root, {
+    media: { 'hero-glow': { video: VIDEO, captions: CAPTIONS }, 'hero-exchange': { video: '' } },
+  });
+  assert.equal(filled.children[0].children[0].tag, 'video');
+  assert.deepEqual(empty.children[0].children, ['fallback'], 'an empty slot keeps its text');
+});

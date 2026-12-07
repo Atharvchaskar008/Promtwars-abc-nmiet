@@ -88,3 +88,12 @@ test('isSafeUrl', () => {
     assert.ok(!isSafeUrl(bad), String(bad));
   }
 });
+
+test('byId finds an element or names the missing one; bad URLs are unsafe', async () => {
+  const { byId } = await import('../../public/js/lib/dom.js');
+  const found = new FakeElement('main');
+  globalThis.document.getElementById = (id) => (id === 'main' ? found : null);
+  assert.equal(byId('main'), found);
+  assert.throws(() => byId('missing'), /Missing #missing/);
+  assert.equal(isSafeUrl('http://[not-an-address'), false);
+});

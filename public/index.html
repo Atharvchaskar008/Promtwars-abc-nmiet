@@ -41,10 +41,48 @@
               Turn the spreadsheets you already keep into one connector for ChatGPT, Gemini CLI, VS
               Code and desktop AI apps. You decide who sees what. No code, no developers.
             </p>
-            <div class="actions">
-              <a class="button primary" href="#start">Build your connector</a>
-              <a class="button" href="#demos">Try a live demo</a>
-            </div>
+            <form id="plan-form" class="configurator" novalidate>
+              <label for="plan-text">Describe what your business needs AI to do</label>
+              <p id="plan-hint" class="hint">
+                For example: “We run two bakeries. Staff should check stock and today’s orders, and
+                marketing wants a list of regular customers.”
+              </p>
+              <textarea
+                id="plan-text"
+                name="description"
+                rows="3"
+                maxlength="500"
+                aria-describedby="plan-hint plan-count plan-error"
+              ></textarea>
+              <div class="configurator-foot">
+                <p id="plan-count" class="hint">0 of 500 characters (at least 10)</p>
+                <button type="submit" class="primary">Suggest a setup</button>
+              </div>
+              <p id="plan-error" class="problem" role="alert" hidden></p>
+              <p id="plan-status" class="status" role="status" aria-live="polite"></p>
+            </form>
+            <p class="hint">
+              Prefer to look first? <a href="#demos">Ask a live demo a question</a>, no sign-in
+              needed.
+            </p>
+
+            <section
+              id="plan-result"
+              class="plan-card"
+              aria-labelledby="plan-title"
+              tabindex="-1"
+              hidden
+            >
+              <p class="eyebrow">Your plan</p>
+              <h2 id="plan-title">Suggested setup</h2>
+              <dl id="plan-rows" class="plan-rows"></dl>
+              <p id="plan-explanation"></p>
+              <p id="plan-source" class="hint"></p>
+              <div class="actions">
+                <button type="button" id="plan-use" class="primary">Use this plan</button>
+                <button type="button" id="plan-edit">Change my description</button>
+              </div>
+            </section>
           </div>
           <figure class="media" data-slot="hero-glow">
             <div class="media-frame">
@@ -204,10 +242,10 @@
         <div class="wrap">
           <div class="section-head">
             <p class="eyebrow">Live demos</p>
-            <h2 id="demos-title">Three sample businesses, running right now.</h2>
+            <h2 id="demos-title">Sample businesses, running right now.</h2>
             <p class="lead">
               Read-only and open to anyone. Add a public link to your AI app as a custom connector,
-              no sign-in needed. All three companies and their data are fictional.
+              no sign-in needed. All sample companies and their data are fictional.
             </p>
           </div>
           <ul id="demo-list" class="cards demo-grid"></ul>
@@ -269,7 +307,7 @@
         <div class="wrap start-grid">
           <div class="section-head">
             <p class="eyebrow">Start free</p>
-            <h2 id="start-title">Try it with a sample business.</h2>
+            <h2 id="start-title" tabindex="-1">Try it with a sample business.</h2>
             <p class="lead">
               Sign in with Google to share connectors with your team, or try as a guest. Guests can
               keep two connectors; unused connectors are removed after 24 hours.

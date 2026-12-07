@@ -1,5 +1,5 @@
-// Landing page: live demos, sign-in, creating a connector from a sample business, and the
-// signed-in person's connectors. All text is set as text, never as HTML.
+// Landing page: the plan configurator, live demos, sign-in, creating a connector from a sample
+// business, and the signed-in person's connectors. All text is set as text, never as HTML.
 import {
   api,
   describeUser,
@@ -8,21 +8,17 @@ import {
   signInWithGoogle,
   signOutUser,
 } from '/js/firebase-client.js';
+import { initConfigurator } from '/js/landing/configurator.js';
+import { initDemos } from '/js/landing/demos.js';
 import { byId, h } from '/js/lib/dom.js';
-import { attachMedia, loadManifest, mediaElements, mediaSlot } from '/js/lib/media.js';
+import { attachMedia, loadManifest } from '/js/lib/media.js';
+import { loadPlan } from '/js/lib/plan.js';
 import { errorText, statusWriter, urlRow } from '/js/lib/ui.js';
 
 const say = statusWriter('status');
-const sayDemo = statusWriter('demo-status');
-
-/** Media slot for each demo server. */
-const DEMO_MEDIA = Object.freeze({
-  'demo-skyroute': 'impact-airways',
-  'demo-glow': 'impact-d2c',
-  'demo-exchange': 'impact-exchange',
-});
 
 let presets = [];
+let signedIn = false;
 
 function serverCard(server) {
   const expires = new Date(server.expiresAt).toLocaleString();
@@ -46,12 +42,19 @@ async function loadServers() {
   byId('servers').hidden = servers.length === 0;
 }
 
+/** Selects the sample business a saved plan recommends, if there is one. */
+function choosePlannedPreset() {
+  const preset = loadPlan(sessionStorage)?.recommendedPreset;
+  if (preset && presets.some((p) => p.id === preset)) byId('preset').value = preset;
+  showPreset();
+}
+
 async function loadPresets() {
   ({ presets } = await api('/api/presets', { signedIn: false }));
   byId('preset').replaceChildren(
     ...presets.map((preset) => h('option', { value: preset.id }, preset.name)),
   );
-  showPreset();
+  choosePlannedPreset();
 }
 
 function showPreset() {
@@ -61,35 +64,6 @@ function showPreset() {
     : '';
 }
 
-function demoCard(demo, manifest) {
-  const media = mediaSlot(manifest, DEMO_MEDIA[demo.id]);
-  const counts = [
-    `${demo.datasets} ${demo.datasets === 1 ? 'table' : 'tables'}`,
-    `${demo.documents} ${demo.documents === 1 ? 'document' : 'documents'}`,
-    `${demo.publicTools} public tools`,
-  ].join(' · ');
-  return h(
-    'li',
-    { class: 'card' },
-    media &&
-      h('figure', { class: 'media' }, h('div', { class: 'media-frame' }, ...mediaElements(media))),
-    h('h3', null, demo.name),
-    h('p', null, demo.purpose),
-    h('p', { class: 'facts-line' }, counts),
-    urlRow(`${demo.name} public link`, demo.publicUrl, sayDemo),
-  );
-}
-
-async function loadDemos() {
-  const [{ demos }, manifest] = await Promise.all([
-    api('/api/demos', { signedIn: false }),
-    loadManifest(),
-  ]);
-  byId('demo-list').replaceChildren(
-    ...demos.filter((demo) => demo.publicUrl).map((demo) => demoCard(demo, manifest)),
-  );
-}
-
 async function withStatus(working, action) {
   say(working);
   try {
@@ -97,6 +71,18 @@ async function withStatus(working, action) {
   } catch (error) {
     say(errorText(error));
   }
+}
+
+/** After "Use this plan": go to the start section with the plan applied. */
+function usePlan(plan, saved) {
+  choosePlannedPreset();
+  const heading = byId('start-title');
+  heading.scrollIntoView({ block: 'start' });
+  heading.focus();
+  const sample = plan.recommendedPreset ? ' The closest sample business is selected.' : '';
+  if (!saved) say('Your browser did not let us keep the plan. You can still create a connector.');
+  else if (signedIn) say(`Plan kept for this tab.${sample} Create your connector below.`);
+  else say(`Plan kept for this tab. Sign in below to create your connector.${sample}`);
 }
 
 byId('google').addEventListener('click', () =>
@@ -118,7 +104,7 @@ byId('create-form').addEventListener('submit', (event) => {
 });
 
 onUserChange(async (user, reason) => {
-  const signedIn = Boolean(user);
+  signedIn = Boolean(user);
   byId('signin').hidden = signedIn;
   byId('account').hidden = !signedIn;
   byId('create').hidden = !signedIn;
@@ -140,5 +126,6 @@ onUserChange(async (user, reason) => {
   });
 }).catch((error) => say(errorText(error)));
 
+initConfigurator({ onUsePlan: usePlan });
+initDemos();
 loadManifest().then((manifest) => attachMedia(document, manifest));
-loadDemos().catch(() => sayDemo('Could not load the live demos. Refresh the page to try again.'));

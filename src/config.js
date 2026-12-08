@@ -96,7 +96,7 @@ const EnvSchema = z.object({
   RENDER_EXTERNAL_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/ }).optional()),
   KEY_PEPPER: optionalText.pipe(z.string().min(32).optional()),
   GEMINI_API_KEY: optionalText,
-  GEMINI_MODEL: optionalText.transform((value) => value ?? 'gemini-2.5-flash-lite'),
+  GEMINI_MODEL: optionalText.transform((value) => value ?? 'gemini-flash-lite-latest'),
   FIREBASE_PROJECT_ID: optionalText,
   FIREBASE_API_KEY: optionalText,
   FIREBASE_AUTH_DOMAIN: optionalText,

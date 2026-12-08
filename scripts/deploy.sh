@@ -26,6 +26,6 @@ gcloud run deploy agentcraft \
   --min-instances 0 \
   --max-instances 1 \
   --set-secrets "GEMINI_API_KEY=gemini-api-key:latest,KEY_PEPPER=key-pepper:latest" \
-  --set-env-vars "PUBLIC_BASE_URL=${PUBLIC_BASE_URL},FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID},FIREBASE_API_KEY=${FIREBASE_API_KEY},FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN},FIREBASE_APP_ID=${FIREBASE_APP_ID},GEMINI_MODEL=gemini-2.5-flash-lite"
+  --set-env-vars "PUBLIC_BASE_URL=${PUBLIC_BASE_URL},FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID},FIREBASE_API_KEY=${FIREBASE_API_KEY},FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN},FIREBASE_APP_ID=${FIREBASE_APP_ID},GEMINI_MODEL=gemini-flash-lite-latest"
 
 echo "Deployed. Check it with: node scripts/smoke.mjs ${PUBLIC_BASE_URL}"

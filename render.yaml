@@ -22,7 +22,7 @@ services:
       sizeGB: 10
     envVars:
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash-lite
+        value: gemini-flash-lite-latest
       - key: DATA_DIR
         value: /var/data
       - key: DUCKDB_MEMORY_LIMIT

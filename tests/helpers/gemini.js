@@ -4,9 +4,9 @@ import { createGemini } from '../../src/ai/gemini.js';
  * A Gemini client backed by a fake SDK: `respond(request)` returns the JSON value the model
  * "answers" (or throws, or never resolves). Every request is recorded in `calls`.
  * @param {(request: object) => unknown | Promise<unknown>} respond
- * @param {{ timeoutMs?: number }} [options]
+ * @param {{ timeoutMs?: number, model?: string }} [options]
  */
-export function fakeGemini(respond, { timeoutMs = 100 } = {}) {
+export function fakeGemini(respond, { timeoutMs = 100, model = 'gemini-test' } = {}) {
   const calls = [];
   const client = {
     models: {
@@ -19,7 +19,7 @@ export function fakeGemini(respond, { timeoutMs = 100 } = {}) {
   };
   return {
     calls,
-    gemini: createGemini({ apiKey: null, model: 'gemini-test' }, { client, timeoutMs }),
+    gemini: createGemini({ apiKey: null, model }, { client, timeoutMs }),
   };
 }
 

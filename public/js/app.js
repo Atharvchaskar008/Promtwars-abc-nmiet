@@ -57,6 +57,12 @@ const state = {
   drawerOpener: null,
 };
 
+// Settles once the saved sign-in (or its absence) is known, so a guest never replaces it.
+let authSettle;
+const authSettled = new Promise((resolve) => {
+  authSettle = resolve;
+});
+
 const input = () => byId('composer-input');
 const activeServer = () => state.servers.find((s) => s.id === state.activeServerId);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -596,6 +602,28 @@ async function continueSignedOut() {
   say('Sign in to continue. Your request is kept.');
 }
 
+/** One click, no typing or sign-up: a guest session if needed, then the Glow & Co. sample. */
+async function instantDemo() {
+  if (state.busy) return;
+  showError('');
+  setBusy(true);
+  try {
+    await authSettled;
+    if (!state.user) {
+      say('Starting a guest session…');
+      state.user = (await signInAsGuest()).user;
+    }
+    addUserMessage('Try instant demo: the Glow & Co. sample business', []);
+    say('Creating the sample MCP server…');
+    await finishCreate(await api('/api/servers/from-preset/glow', { method: 'POST' }));
+  } catch (err) {
+    say('');
+    showError(errorText(err));
+  } finally {
+    setBusy(false);
+  }
+}
+
 function renderSignInCard(google) {
   document.getElementById('signin-card')?.remove();
   const signIn = (fn) => () => fn().catch((err) => showError(errorText(err)));
@@ -847,6 +875,7 @@ function wireEvents() {
   byId('btn-google').addEventListener('click', signIn(signInWithGoogle));
   byId('btn-guest').addEventListener('click', signIn(signInAsGuest));
   byId('btn-signout').addEventListener('click', signIn(signOutUser));
+  byId('btn-instant-demo').addEventListener('click', instantDemo);
   byId('btn-new-connector').addEventListener('click', () => {
     closeMenus();
     startNew();
@@ -939,12 +968,13 @@ loadManifest().then((manifest) => attachMedia(document, manifest));
 onUserChange(async (user, reason) => {
   state.user = user;
   state.authReady = true;
+  authSettle();
   state.authAvailable = reason !== 'unavailable';
   byId('account-who').textContent = !state.authAvailable
     ? 'Sign-in unavailable'
     : user
       ? describeUser(user)
-      : 'Sign in';
+      : 'Guest mode';
   // Guests can still switch to Google for 1 GB files and team sharing.
   byId('btn-google').hidden = Boolean(user && !user.isAnonymous) || !state.authAvailable;
   byId('btn-guest').hidden = Boolean(user) || !state.authAvailable;
@@ -963,6 +993,7 @@ onUserChange(async (user, reason) => {
   }
 }).catch((err) => {
   state.authReady = true;
+  authSettle();
   state.authAvailable = false;
   showError(errorText(err));
   if (state.pending) continueSignedOut();

@@ -365,6 +365,16 @@ body.app {
   color: var(--ink);
 }
 
+.starters .primary {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.starters .primary:hover {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+
 /* ---- Messages ---- */
 
 .msg {

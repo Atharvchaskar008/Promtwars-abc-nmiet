@@ -9,10 +9,12 @@ VS Code and desktop AI apps can use. You decide who sees what.
 ## At a glance
 
 - **No login or signup pages.**
-  - The website (`/`) answers live MCP demos without any account.
-  - In the workspace (`/app.html`) you type a request and press Enter. The first request starts
-    an anonymous guest session in the background (Firebase Anonymous Auth), and the server is
-    built straight away.
+  - The website (`/`) answers live MCP demos without any account, and its main button reads
+    "Open workspace (no sign-up)".
+  - In the workspace (`/app.html`), **Try instant demo** creates a working MCP server from the
+    Glow & Co. sample in one click. Or type a request and press Enter. Either way, the first
+    action starts an anonymous guest session in the background (Firebase Anonymous Auth) and the
+    header shows "Guest mode".
   - Google sign-in is optional, in the header menu. It unlocks 1 GB files and team sharing by
     verified email.
   - The only other page is the OAuth consent step that an AI app opens when it connects to a
@@ -27,8 +29,8 @@ VS Code and desktop AI apps can use. You decide who sees what.
   have Indian-style personal fields, linked tables and a daily price series, so every tool can be
   tried with no upload ([details](#synthetic-sample-data)).
 - **Verified** on the current code:
-  - `npm test`: 454 of 454 tests pass, all offline.
-  - `npm run test:coverage`: 93.08 % lines, 94.29 % branches, 95.20 % functions
+  - `npm test`: 455 of 455 tests pass, all offline.
+  - `npm run test:coverage`: 93.08 % lines, 94.32 % branches, 95.20 % functions
     (thresholds 85 / 70 / 85).
   - `npm run lint`: no problems. `npm run smoke`: 11 of 11 checks pass.
 - **Readable server logs.** One JSON line per event: `server listening`, `server created`,
@@ -117,7 +119,7 @@ The deliverable is a live MCP server, not a chatbot: conversations happen in the
   There is no generic SQL tool, and tools make no outbound HTTP calls. In a 1 GB test on a laptop
   (17 million rows), a total took about 0.4 seconds.
 
-- **Gemini where it helps, never where it must be exact.** Gemini (`gemini-2.5-flash-lite`, JSON
+- **Gemini where it helps, never where it must be exact.** Gemini (`gemini-flash-lite-latest`, JSON
   schema output, 8-second timeout) turns a plain-English description into a setup plan, and a
   plain-English request into a proposed settings change. It sees only a profile (field names,
   types, counts), never rows. Its output is cleaned and validated, and rule-based templates take
@@ -173,8 +175,8 @@ AI app ──► /mcp/:serverId ──► OAuth token or access key ──► ro
 - **Website (`/`):** explains MCP in plain words and shows a diagram with a live answer from a
   sample airline's MCP server. It also has an owner roadmap, a plan suggester and live demos.
 - **Workspace (`/app.html`):** one composer. Describe and attach files to create an MCP server.
-  There is no sign-up step: the first request starts a guest session by itself. With a server
-  open, type a change request.
+  There is no sign-up step: the first request, or the **Try instant demo** button, starts a guest
+  session by itself. With a server open, type a change request.
   The result card shows:
   - the MCP server link
   - a "Create access key" button (the key is shown once)
@@ -296,7 +298,7 @@ computer must stay on.
   - Keys and tokens are stored only as keyed hashes.
   - Prompt-injection text in data is flagged and returned as data.
   - See [SECURITY.md](SECURITY.md) for the threat model and the tests behind each control.
-- **Testing:** 454 tests, all offline:
+- **Testing:** 455 tests, all offline:
   - unit tests (engine, ingest, masking, uploads, PostgreSQL snapshots)
   - REST integration tests
   - full OAuth flows
@@ -323,12 +325,12 @@ Output on this version of the code:
 
 ```
 $ npm test
-ℹ tests 454
-ℹ pass 454
+ℹ tests 455
+ℹ pass 455
 ℹ fail 0
 $ npm run test:coverage
 ℹ file                   | line % | branch % | funcs % | uncovered lines
-ℹ all files              |  93.08 |    94.29 |   95.20 |
+ℹ all files              |  93.08 |    94.32 |   95.20 |
 $ npm run lint
 > eslint .
 $ npm run smoke -- http://localhost:8080

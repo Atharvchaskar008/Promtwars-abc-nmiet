@@ -25,7 +25,21 @@ test('requests ask for JSON that matches the schema, with a system instruction',
   assert.deepEqual(request.config.responseJsonSchema, SCHEMA);
   assert.ok(request.config.abortSignal instanceof AbortSignal);
   assert.ok(request.config.maxOutputTokens > 0);
-  assert.deepEqual(request.config.thinkingConfig, { thinkingBudget: 0 });
+  assert.equal(request.config.thinkingConfig, undefined);
+});
+
+test('only Gemini 2.5 models get a zero thinking budget; newer models reject the setting', async () => {
+  for (const [model, expected] of [
+    ['gemini-2.5-flash-lite', { thinkingBudget: 0 }],
+    ['Gemini-2.5-Flash', { thinkingBudget: 0 }],
+    ['gemini-flash-lite-latest', undefined],
+    ['gemini-3.5-flash-lite', undefined],
+  ]) {
+    const { gemini, calls } = fakeGemini(() => ({ ok: true }), { model });
+    await gemini.generateJson({ system: '', prompt: 'x', schema: SCHEMA });
+    assert.equal(calls[0].model, model);
+    assert.deepEqual(calls[0].config.thinkingConfig, expected, model);
+  }
 });
 
 test('a slow model times out and a non-JSON answer throws', async () => {

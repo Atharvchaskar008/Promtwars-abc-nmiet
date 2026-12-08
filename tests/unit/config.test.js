@@ -8,7 +8,7 @@ test('loads defaults when optional values are empty', () => {
   assert.equal(config.port, 8080);
   assert.equal(config.publicBaseUrl, 'http://localhost:8080');
   assert.equal(config.gemini.apiKey, null);
-  assert.equal(config.gemini.model, 'gemini-2.5-flash-lite');
+  assert.equal(config.gemini.model, 'gemini-flash-lite-latest');
   assert.equal(config.firebase, null);
   assert.equal(config.pepperIsEphemeral, true);
   assert.ok(config.keyPepper.length >= 32);

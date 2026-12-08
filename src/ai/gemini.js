@@ -14,10 +14,13 @@ async function withTimeout(promise, ms) {
   }
 }
 
+/** Gemini 2.5 models think by default and accept a zero thinking budget; newer models reject it. */
+const THINKING_BUDGET_MODELS = /^gemini-2\.5-/i;
+
 /**
  * A small JSON-only Gemini client. Every answer must match a JSON schema and arrive within
- * the timeout; callers validate it again and fall back to templates on any error. Use a Flash
- * model that can answer without thinking (default `gemini-2.5-flash-lite`).
+ * the timeout; callers validate it again and fall back to templates on any error. Use a fast
+ * Flash-Lite model (default `gemini-flash-lite-latest`).
  * @param {{ apiKey: string | null, model: string }} settings config.gemini
  * @param {{ client?: { models: { generateContent(request: object): Promise<{ text?: string }> } }, timeoutMs?: number }} [options]
  *   `client` replaces the real SDK (tests).
@@ -40,8 +43,10 @@ export function createGemini(settings, { client, timeoutMs = LIMITS.geminiTimeou
             responseJsonSchema: schema,
             temperature: 0.2,
             maxOutputTokens,
-            // Short JSON answers don't need thinking, and it keeps replies well inside the timeout.
-            thinkingConfig: { thinkingBudget: 0 },
+            // Short JSON answers don't need thinking, and it keeps 2.5 replies inside the timeout.
+            ...(THINKING_BUDGET_MODELS.test(settings.model)
+              ? { thinkingConfig: { thinkingBudget: 0 } }
+              : {}),
             abortSignal: AbortSignal.timeout(timeoutMs),
           },
         }),

@@ -1,6 +1,16 @@
 // Manage drawer, Keys & apps tab: personal access keys and connected AI apps.
 import { h } from './dom.js';
 
+/**
+ * Keys & Apps tab: the owner's personal access keys and the AI apps connected through OAuth,
+ * each of which can be revoked.
+ * @param {object} options
+ * @param {HTMLElement} options.container the drawer panel to fill
+ * @param {string} options.serverId
+ * @param {(path: string, init?: object) => Promise<any>} options.api signed-in API client
+ * @param {(error: unknown) => string} options.errorText
+ * @returns {Promise<void>}
+ */
 export async function renderKeysAppsTab({ container, serverId, api, errorText }) {
   container.replaceChildren(h('p', { class: 'hint' }, 'Loading keys and connected apps…'));
   const render = async () => {

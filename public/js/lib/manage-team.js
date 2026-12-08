@@ -2,6 +2,15 @@
 import { parseDomainRulesText } from './connect-panel.js';
 import { h } from './dom.js';
 
+/**
+ * Team tab: members added by verified email (staff or editor) and sign-in domain rules.
+ * @param {object} options
+ * @param {HTMLElement} options.container the drawer panel to fill
+ * @param {string} options.serverId
+ * @param {(path: string, init?: object) => Promise<any>} options.api signed-in API client
+ * @param {(error: unknown) => string} options.errorText
+ * @returns {Promise<void>}
+ */
 export async function renderTeamTab({ container, serverId, api, errorText }) {
   container.replaceChildren(h('p', { class: 'hint' }, 'Loading team members…'));
   const statusEl = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite' });

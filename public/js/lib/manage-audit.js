@@ -15,6 +15,17 @@ export function formatAuditSummary(chain, retained, total) {
   return `${status} · ${retained} retained of ${total} total events`;
 }
 
+/**
+ * Audit & Undo tab: confirmed data changes (with undo) and the tamper-evident audit log with its
+ * hash-chain check.
+ * @param {object} options
+ * @param {HTMLElement} options.container the drawer panel to fill
+ * @param {string} options.serverId
+ * @param {(path: string, init?: object) => Promise<any>} options.api signed-in API client
+ * @param {(error: unknown) => string} options.errorText
+ * @param {() => Promise<void> | void} options.onUpdated called after a change is undone
+ * @returns {Promise<void>}
+ */
 export async function renderAuditTab({ container, serverId, api, errorText, onUpdated }) {
   container.replaceChildren(h('p', { class: 'hint' }, 'Loading change history and audit chain…'));
   const render = async () => {

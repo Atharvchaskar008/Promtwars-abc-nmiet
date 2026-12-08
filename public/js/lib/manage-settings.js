@@ -1,6 +1,18 @@
-// Manage drawer, Settings tab: mode, audiences, field levels, editable tables and tools.
+// Manage drawer, Settings tab: public or private mode, a per-role tool test, and deleting the server.
 import { h } from './dom.js';
 
+/**
+ * Settings tab: switch between public and private mode, test what each role sees by running a
+ * tool as that role, and delete the server after typing its name.
+ * @param {object} options
+ * @param {HTMLElement} options.container the drawer panel to fill
+ * @param {object} options.blueprint the server as the owner sees it
+ * @param {string} options.serverName
+ * @param {(path: string, init?: object) => Promise<any>} options.api signed-in API client
+ * @param {(error: unknown) => string} options.errorText
+ * @param {() => Promise<void> | void} options.onUpdated called after the mode is saved
+ * @param {() => Promise<void> | void} options.onDeleted called after the server is deleted
+ */
 export function renderSettingsTab({
   container,
   blueprint,

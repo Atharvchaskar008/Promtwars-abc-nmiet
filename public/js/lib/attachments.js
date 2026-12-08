@@ -1,11 +1,21 @@
 // File and pasted-data classification for the composer workspace. Enforces size and count
-// limits before upload; the server checks everything again.
+// limits before upload; the server checks everything again. Table files are never read whole:
+// only their first 64 KB is checked here, and the file itself is sent in chunks.
+
+const MB = 1024 * 1024;
 
 export const ATTACHMENT_LIMITS = Object.freeze({
   maxTables: 5,
-  maxTableBytes: 2 * 1024 * 1024,
+  /** Per table file with Google sign-in, and as a guest. */
+  maxTableBytes: 1024 * MB,
+  maxTableBytesGuest: 200 * MB,
+  /** Pasted rows. */
+  maxPastedBytes: 2 * MB,
   maxDocuments: 10,
   maxDocumentBytes: 200 * 1024,
+  /** How much of a table file is read to check it and sample rows. */
+  sniffBytes: 64 * 1024,
+  sampleRows: 200,
 });
 
 const TABLE_EXT = new Set(['csv', 'json']);
@@ -42,6 +52,139 @@ function docTitle(name, fallback) {
     .trim()
     .slice(0, 80);
   return cleaned || fallback;
+}
+
+const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+/** Splits one CSV line into fields, honouring double quotes. */
+function splitCsvLine(line, delimiter) {
+  const fields = [];
+  let field = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        field += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (!inQuotes && ch === delimiter) {
+      fields.push(field.trim());
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+  fields.push(field.trim());
+  return fields;
+}
+
+/** Objects from the start of a JSON file: one JSON value when complete, else one object per line. */
+function jsonSample(text, lines, complete) {
+  if (complete) {
+    try {
+      const parsed = JSON.parse(text);
+      return Array.isArray(parsed) ? parsed : [parsed];
+    } catch {
+      // Not a single JSON value: read it as one object per line.
+    }
+  }
+  return lines.flatMap((line) => {
+    const item = line
+      .trim()
+      .replace(/^\[/, '')
+      .replace(/[,\]]+$/, '');
+    if (!item.startsWith('{')) return [];
+    try {
+      return [JSON.parse(item)];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/**
+ * Header and up to `ATTACHMENT_LIMITS.sampleRows` rows from the start of a table file. When the
+ * text is only the start of the file (`complete` false), the last, possibly cut, line is dropped.
+ * Throws an Error with a clear message when the start does not look like a table.
+ * @param {string} head
+ * @param {'csv' | 'json'} format
+ * @param {boolean} complete
+ * @returns {{ columns: string[], rows: string[][] | object[] }}
+ */
+export function sampleRows(head, format, complete) {
+  const text = head.replace(/^\uFEFF/, '');
+  if (text.includes('\u0000')) throw new Error('looks like a binary file, not plain text');
+  const lines = text.split(/\r?\n/);
+  if (!complete) lines.pop();
+  if (format === 'json') {
+    const start = text.trimStart();
+    if (!start.startsWith('[') && !start.startsWith('{')) {
+      throw new Error('must be a JSON array of objects or one object per line');
+    }
+    let rows = jsonSample(text, lines, complete);
+    rows = rows.filter((r) => r && typeof r === 'object' && !Array.isArray(r));
+    if (complete && rows.length === 0) throw new Error('needs a non-empty JSON array of objects');
+    const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+    return { columns, rows: rows.slice(0, ATTACHMENT_LIMITS.sampleRows) };
+  }
+  const nonEmpty = lines.filter((line) => line.trim());
+  const header = nonEmpty[0]?.trim() ?? '';
+  const delimiter = DELIMITERS.find((d) => delimiterCount(header, d) > 0);
+  if (!delimiter) throw new Error('needs a header row with at least two columns');
+  const columns = splitCsvLine(header, delimiter);
+  const rows = nonEmpty
+    .slice(1, ATTACHMENT_LIMITS.sampleRows + 1)
+    .map((l) => splitCsvLine(l, delimiter));
+  const ragged = rows.findIndex((r) => r.length !== columns.length);
+  if (ragged >= 0) {
+    throw new Error(
+      `row ${ragged + 2} has ${rows[ragged].length} values for ${columns.length} columns`,
+    );
+  }
+  return { columns, rows };
+}
+
+/**
+ * Checks a table file from its size and first bytes (`head`, at most `sniffBytes` of text).
+ * The item keeps the `File` (`blob`) so it can be sent in chunks later.
+ * @param {{ name: string, size: number, head: string, blob: Blob, guest?: boolean }} file
+ * @returns {{ ok: true, item: object } | { ok: false, error: string }}
+ */
+export function classifyTableFile({ name, size, head, blob, guest = false }) {
+  const format = fileExt(name);
+  if (!TABLE_EXT.has(format)) return { ok: false, error: `${name} is not a CSV or JSON file.` };
+  const cap = guest ? ATTACHMENT_LIMITS.maxTableBytesGuest : ATTACHMENT_LIMITS.maxTableBytes;
+  if (size > cap) {
+    return {
+      ok: false,
+      error: guest
+        ? `${name} is over 200 MB. Sign in with Google to upload files up to 1 GB.`
+        : `${name} is over 1 GB.`,
+    };
+  }
+  if (size === 0) return { ok: false, error: `${name} is empty.` };
+  let sample;
+  try {
+    sample = sampleRows(head, format, size <= ATTACHMENT_LIMITS.sniffBytes);
+  } catch (error) {
+    return { ok: false, error: `${name} ${error.message}.` };
+  }
+  return {
+    ok: true,
+    item: {
+      id: newId(),
+      kind: 'table',
+      fileName: name,
+      name: baseName(name, 'table_data'),
+      format,
+      bytes: size,
+      columns: sample.columns.length,
+      blob,
+    },
+  };
 }
 
 function hasHeaderRow(content, format) {
@@ -99,7 +242,7 @@ export function looksLikeCsv(text) {
 }
 
 /**
- * Classifies one file (`{ name, content }`) as a table or document attachment.
+ * Classifies text (`{ name, content }`: pasted rows or a document) as a table or document.
  * Returns `{ ok: true, item }` or `{ ok: false, error }`.
  * @param {{ name: string, content: string }} file
  */
@@ -113,8 +256,8 @@ export function classifyFile({ name, content }) {
   const ext = fileExt(name);
   const bytes = byteLength(content);
   if (TABLE_EXT.has(ext)) {
-    if (bytes > ATTACHMENT_LIMITS.maxTableBytes) {
-      return { ok: false, error: `${name} is over 2 MB. Split it or keep under 20,000 rows.` };
+    if (bytes > ATTACHMENT_LIMITS.maxPastedBytes) {
+      return { ok: false, error: `${name} is over 2 MB. Attach it as a file instead.` };
     }
     if (!hasHeaderRow(content, ext)) {
       return {
@@ -125,13 +268,15 @@ export function classifyFile({ name, content }) {
     return {
       ok: true,
       item: {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        id: newId(),
         kind: 'table',
         fileName: name,
         name: baseName(name, 'table_data'),
         format: ext,
         bytes,
-        content,
+        blob: new globalThis.Blob([content], {
+          type: ext === 'json' ? 'application/json' : 'text/csv',
+        }),
       },
     };
   }
@@ -145,7 +290,7 @@ export function classifyFile({ name, content }) {
     return {
       ok: true,
       item: {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        id: newId(),
         kind: 'document',
         fileName: name,
         title: docTitle(name, 'Company note'),
@@ -190,7 +335,10 @@ export function addAttachment(current, item) {
   return { ok: true, items: [...current, item] };
 }
 
-/** Splits attachments into the exact payload arrays expected by `POST /api/servers`. */
+/**
+ * Splits attachments into tables to upload (each with its file as `blob`) and the documents
+ * payload for `POST /api/servers`.
+ */
 export function splitAttachmentsPayload(attachments) {
   const tables = [];
   const documents = [];
@@ -198,8 +346,10 @@ export function splitAttachmentsPayload(attachments) {
     if (item.kind === 'table') {
       tables.push({
         name: item.name,
+        fileName: item.fileName,
         format: item.format,
-        content: item.content,
+        bytes: item.bytes,
+        blob: item.blob,
         audience: 'internal',
       });
     } else if (item.kind === 'document') {
@@ -213,7 +363,7 @@ export function splitAttachmentsPayload(attachments) {
   return { tables, documents };
 }
 
-/** Reads a browser `File` via `FileReader` and returns its UTF-8 text. */
+/** Reads a small browser `File` (a document, never a table) and returns its UTF-8 text. */
 export function readFileText(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -226,6 +376,7 @@ export function readFileText(file) {
 /** Formats attachment byte size cleanly for chips. */
 export function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < MB) return `${Math.round(bytes / 1024)} KB`;
+  if (bytes < 1024 * MB) return `${(bytes / MB).toFixed(1)} MB`;
+  return `${(bytes / (1024 * MB)).toFixed(1)} GB`;
 }

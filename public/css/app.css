@@ -544,6 +544,25 @@ body.app {
   border-color: var(--accent);
 }
 
+.transfer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.transfer p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.transfer progress {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--accent);
+}
+
 @keyframes rise {
   from {
     opacity: 0;

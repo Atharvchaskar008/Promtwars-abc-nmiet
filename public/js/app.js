@@ -9,9 +9,11 @@ import {
   signOutUser,
 } from '/js/firebase-client.js';
 import {
+  ATTACHMENT_LIMITS,
   addAttachment,
   classifyFile,
   classifyPastedText,
+  classifyTableFile,
   formatBytes,
   readFileText,
   splitAttachmentsPayload,
@@ -27,6 +29,7 @@ import { renderManageDrawer } from '/js/lib/manage-drawer.js';
 import { attachMedia, loadManifest } from '/js/lib/media.js';
 import { checkDescription, normalizePlan, planRows, sourceText } from '/js/lib/plan.js';
 import { errorText, statusWriter, urlRow } from '/js/lib/ui.js';
+import { createTransfer } from '/js/lib/uploader.js';
 
 const say = statusWriter('composer-status');
 const FILES_ONLY_REQUEST = 'Create an MCP server from these files.';
@@ -460,16 +463,37 @@ function renderSampleCard(plan) {
   );
 }
 
+/** Live upload/build status inside the progress card: text, a bar and a Cancel button. */
+function transferStatus(onCancel) {
+  const text = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite' });
+  const bar = h('progress', { max: 100, value: 0, 'aria-label': 'Upload progress' });
+  const cancel = h('button', { type: 'button', on: { click: onCancel } }, 'Cancel');
+  const node = h('div', { class: 'transfer' }, text, bar, cancel);
+  return {
+    node,
+    update(label, fraction) {
+      text.textContent = label;
+      if (fraction === undefined) bar.removeAttribute('value');
+      else bar.value = Math.round(fraction * 100);
+    },
+    finish() {
+      cancel.disabled = true;
+    },
+  };
+}
+
 async function build({ text, attachments }) {
   const { tables, documents } = splitAttachmentsPayload(attachments);
   const steps = progress([
     'Understanding your business',
-    tables.length ? `Reading ${plural(attachments.length, 'file')}` : 'Looking for your tables',
+    tables.length ? `Uploading ${plural(tables.length, 'table')}` : 'Looking for your tables',
+    'Loading and profiling your data',
     'Designing tools and hiding personal details',
-    'Publishing your MCP server',
   ]);
   appendMessage(steps.node);
   setBusy(true);
+  let transfer = null;
+  let cancelled = false;
   try {
     say('Understanding your business…');
     const plan = normalizePlan(
@@ -483,27 +507,33 @@ async function build({ text, attachments }) {
       say('Attach a table, or start from a sample business.');
       return;
     }
-    steps.set(2);
-    say('Designing tools and hiding personal details…');
-    const created = await api('/api/servers', {
-      method: 'POST',
-      body: {
-        name: plan.suggestedName,
-        purpose: plan.purpose,
-        goals: plan.goals,
-        mode: plan.mode,
-        tables,
-        documents,
-      },
+    const status = transferStatus(() => {
+      cancelled = true;
+      status.update('Cancelling…');
+      transfer.cancel();
     });
-    steps.set(3);
+    transfer = createTransfer({
+      onStatus: (label, fraction) => status.update(label, fraction),
+      onStep: (step) => steps.set(step === 'designing' ? 3 : 2),
+    });
+    steps.node.append(status.node);
+    say('Uploading your tables…');
+    const created = await transfer.run(tables, {
+      name: plan.suggestedName,
+      purpose: plan.purpose,
+      goals: plan.goals,
+      mode: plan.mode,
+      documents,
+    });
+    status.finish();
     created.blueprint = await applyEditable(created, plan);
     steps.done();
     steps.node.remove();
     await finishCreate(created, plan);
   } catch (err) {
     steps.node.remove();
-    throw err;
+    if (!cancelled) throw err;
+    say('Cancelled. Nothing was kept.');
   } finally {
     setBusy(false);
   }
@@ -691,11 +721,28 @@ async function handleSend() {
   await run(job);
 }
 
+/** Checks one attached file. Tables are only sniffed (first 64 KB); documents are read whole. */
+async function classifyAttached(file) {
+  if (/\.(csv|json)$/i.test(file.name)) {
+    return classifyTableFile({
+      name: file.name,
+      size: file.size,
+      head: await file.slice(0, ATTACHMENT_LIMITS.sniffBytes).text(),
+      blob: file,
+      guest: Boolean(state.user?.isAnonymous),
+    });
+  }
+  if (file.size > ATTACHMENT_LIMITS.maxDocumentBytes) {
+    return { ok: false, error: `${file.name} is over 200 KB.` };
+  }
+  return classifyFile({ name: file.name, content: await readFileText(file) });
+}
+
 async function ingestFiles(fileList) {
   showError('');
   for (const file of Array.from(fileList ?? [])) {
     try {
-      const classified = classifyFile({ name: file.name, content: await readFileText(file) });
+      const classified = await classifyAttached(file);
       if (!classified.ok) {
         showError(classified.error);
         continue;

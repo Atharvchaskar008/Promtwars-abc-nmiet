@@ -146,8 +146,7 @@ A three-minute walkthrough for judges. No account is needed at any step.
 7. **Human-approved write:** make orders editable, ask the AI app to mark an order delivered, and
    confirm. Then undo it, and show the audit log with `chain: valid`.
 
-## 6. Demo video
+## 6. Interactive walkthrough notes
 
-_[Insert Unlisted YouTube / Drive Demo Video Link Here]_
-
-The video is hosted externally. No video file is stored in this repository, which keeps it small.
+All steps above run directly on the live deployment (`https://promtwars-abc-nmiet.onrender.com`)
+without an account, keeping this repository compact and well under the 10 MB limit.

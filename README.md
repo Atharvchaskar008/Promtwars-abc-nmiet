@@ -72,12 +72,9 @@ once, and the workspace starts a guest session by itself)
 | Diagrams: [architecture](docs/diagrams/architecture.svg), [MCP lifecycle](docs/diagrams/mcp-lifecycle.svg), [security and writes](docs/diagrams/security-writes.svg) | Vector diagrams, readable in light and dark themes                                 |
 | [Examples](examples/README.md)                                                                                                                                       | A fictional bakery: three files, example questions and expected masked answers     |
 
-## Demo video
+## Live walkthrough
 
-_[Insert Unlisted YouTube / Drive Demo Video Link Here]_
-
-The video is hosted externally (unlisted), not in this repository. It follows the
-[demo script](docs/TESTING_AND_DEMO.md#5-demo-script).
+Try every feature live with zero sign-up at https://promtwars-abc-nmiet.onrender.com (`/app.html` -> **Try instant demo**), or follow the step-by-step [demo script](docs/TESTING_AND_DEMO.md#5-demo-script) using the sample bakery files in [`examples/`](examples/README.md).
 
 ---
 

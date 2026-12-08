@@ -86,7 +86,7 @@ Every check below is read-only. No servers were created on production.
 
 ```
 Smoke test: https://promtwars-abc-nmiet.onrender.com
-PASS  health (first request, includes any cold start) (800 ms)
+PASS  health (first request, includes any cold start) (1065 ms)
 PASS  home page with a strict content security policy
 PASS  site icon is served (no missing-favicon error in the browser console)
 PASS  browser config names its public base URL (Google sign-in configured)
@@ -96,8 +96,8 @@ PASS  public tool call answers
 PASS  private MCP URL asks for sign-in (401 + WWW-Authenticate)
 PASS  protected resource metadata uses the public base URL
 PASS  authorization server metadata
-PASS  plan from a business description (source: template)
-All 11 checks passed in 2.9 s
+PASS  plan from a business description (source: gemini)
+All 11 checks passed in 5.1 s
 ```
 
 **Public MCP demos**, called with the MCP client SDK over `/mcp/<demo>/public`:
@@ -109,19 +109,21 @@ All 11 checks passed in 2.9 s
 | `demo-exchange` | 8            | `aggregate_daily_prices { metric: "avg", field: "close", group_by: "symbol" }` | "avg of close over 3600 daily_prices row(s) by symbol: overall 1392.54"                                                                                              |
 | `demo-glow`     | –            | `POST /mcp/demo-glow/public`                                                   | `404`, as designed: Glow & Co. is a **private** demo (customers 300, orders 1,500, products 40, leads 80) and is tried through **Try instant demo** in the workspace |
 
-**Planner** (`POST /api/plan`): `200` in about 0.6 s with `source: "template"`.
+**Planner** (`POST /api/plan`): `200` in 2.0 to 2.6 s with `source: "gemini"`, 3 of 3 calls at
+13:10 IST. Gemini named the servers "Pune Bakery Assistant", "Clinic Front Desk Assistant" and
+"Placement Tracker".
 
-- `/healthz` reports the reason:
-  `"ai":{"configured":true,"model":"gemini-flash-lite-latest","last":{"ok":false,"status":400,"reason":"FAILED_PRECONDITION"}}`.
+- `/healthz` reports the latest call:
+  `"ai":{"configured":true,"model":"gemini-flash-lite-latest","last":{"ok":true,"status":200,"reason":"OK"}}`.
 - The service runs in Render's Oregon region (its DNS name points at `gcp-us-west1`), where the
-  Gemini API is offered. Google still refuses calls from the host's network, before and after
-  billing was turned on for the key's project. Google's developer forum has many reports of this
-  check refusing cloud-host addresses in supported countries.
-- The planner answers from templates, as designed.
-- The same code and key answer with `source: "gemini"` from another network: 3 of 3 calls
-  succeeded locally, taking 1.2 to 9.1 s, and a call through a local copy of the relay took 1.0 s.
-- `GEMINI_BASE_URL` sends the calls through an HTTPS relay on another network
-  ([MAINTENANCE.md](MAINTENANCE.md#6-troubleshooting)). No other change is needed.
+  Gemini API is offered. Google still refused calls from the host's network with
+  `400 FAILED_PRECONDITION`, before and after billing was turned on for the key's project. Google's
+  developer forum has many reports of this check refusing cloud-host addresses in supported
+  countries.
+- `GEMINI_BASE_URL` now sends the calls through a small HTTPS relay on another network
+  ([MAINTENANCE.md](MAINTENANCE.md#6-troubleshooting)). The relay refuses any request without the
+  deployment's own key (`403`) and anything other than `generateContent`.
+- If Gemini is slow or fails, the planner still answers from templates, as designed.
 
 **Headless Chrome** (DevTools protocol, page load only):
 

@@ -382,7 +382,7 @@ $ npm run format:check
 All matched files use Prettier code style!
 $ npm run smoke -- https://promtwars-abc-nmiet.onrender.com
 Smoke test: https://promtwars-abc-nmiet.onrender.com
-PASS  health (first request, includes any cold start) (800 ms)
+PASS  health (first request, includes any cold start) (1065 ms)
 PASS  home page with a strict content security policy
 PASS  site icon is served (no missing-favicon error in the browser console)
 PASS  browser config names its public base URL (Google sign-in configured)
@@ -392,8 +392,8 @@ PASS  public tool call answers
 PASS  private MCP URL asks for sign-in (401 + WWW-Authenticate)
 PASS  protected resource metadata uses the public base URL
 PASS  authorization server metadata
-PASS  plan from a business description (source: template)
-All 11 checks passed in 2.9 s
+PASS  plan from a business description (source: gemini)
+All 11 checks passed in 5.1 s
 ```
 
 More output, including the live MCP calls and the headless browser check, is in

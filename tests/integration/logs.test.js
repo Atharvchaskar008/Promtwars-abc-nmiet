@@ -70,11 +70,15 @@ test('start-up summary names the engine, database and limits, never secrets', ()
     demos: 3,
     gemini: false,
     geminiModel: 'gemini-flash-lite-latest',
+    geminiKey: null,
     maxTableBytes: LIMITS.maxTableBytes,
     maxRows: LIMITS.maxRows,
   });
   assert.ok(!JSON.stringify(summary).includes('secret-pass'));
   assert.equal(startupSummary(testConfig(), 0).database, false);
+  const withKey = startupSummary(testConfig({ GEMINI_API_KEY: 'AQ.test-key-not-real-0123' }), 0);
+  assert.deepEqual([withKey.gemini, withKey.geminiKey], [true, 'AQ.… (25 chars)']);
+  assert.ok(!JSON.stringify(withKey).includes('test-key-not-real'), 'never the key itself');
 });
 
 test('creating and configuring servers logs ids and counts only', async () => {

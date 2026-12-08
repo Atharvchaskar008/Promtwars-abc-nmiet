@@ -55,7 +55,7 @@
   <text class="h" x="595" y="345" text-anchor="middle">Gemini (optional)</text>
   <text class="s" x="595" y="367" text-anchor="middle">sees the profile only</text>
   <text class="s" x="595" y="385" text-anchor="middle">never rows or masked values</text>
-  <text class="s" x="595" y="403" text-anchor="middle">8 s timeout → templates</text>
+  <text class="s" x="595" y="403" text-anchor="middle">12 s timeout → templates</text>
 
   <rect class="acc" x="720" y="318" width="210" height="104" rx="10"/>
   <text class="h" x="825" y="345" text-anchor="middle">MCP Streamable HTTP</text>

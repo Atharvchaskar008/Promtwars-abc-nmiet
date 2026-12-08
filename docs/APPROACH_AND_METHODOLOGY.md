@@ -69,7 +69,7 @@ AgentCraft does not ask the owner to configure tools. It reads the data and deci
 
 Gemini (`gemini-flash-lite-latest` by default) sees only a **profile**: table and field names,
 types, row counts and allowed category values. It never sees rows or masked values. Its output must
-match a JSON schema and is cleaned and validated. If it is slow (8-second timeout), unavailable
+match a JSON schema and is cleaned and validated. If it is slow (12-second timeout), unavailable
 or invalid, rule-based templates answer instead, and the response says which (`source: "gemini"`
 or `"template"` / `"rules"`). The product is fully usable without a Gemini key.
 

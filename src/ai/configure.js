@@ -6,6 +6,7 @@ import { looksLikeInjection } from '../engine/injection.js';
 import { SettingsSchema } from '../store/settings.js';
 import { AddMemberSchema } from '../store/team.js';
 import { plainText } from '../text.js';
+import { geminiErrorInfo } from './gemini.js';
 import { cleanList, cleanText } from './sanitize.js';
 
 /** Body of `POST /api/servers/:id/configure`. */
@@ -492,10 +493,9 @@ export function createConfigurator({
       const clean = sanitizeConfigureProposal(server, expanded);
       return { ...clean, source: 'gemini' };
     } catch (error) {
-      logger?.warn('gemini configure failed, using rules', {
-        reason: error.name,
-        status: error.status ?? null,
-      });
+      const { status, reason, message } = geminiErrorInfo(error);
+      // Google's message says why (bad key, location, quota); it never holds the request or key.
+      logger?.warn('gemini configure failed, using rules', { reason, status, detail: message });
       return rulesConfigure(server, instruction);
     }
   };

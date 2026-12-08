@@ -76,6 +76,10 @@ export const startupSummary = (config, demos) => ({
   // Whether AI plans are on, and with which model: the key itself is never logged.
   gemini: Boolean(config.gemini?.apiKey),
   geminiModel: config.gemini?.model ?? null,
+  // First 3 characters and the length only: shows a pasted key with quotes or extra text.
+  geminiKey: config.gemini?.apiKey
+    ? `${config.gemini.apiKey.slice(0, 3)}… (${config.gemini.apiKey.length} chars)`
+    : null,
   maxTableBytes: config.limits.maxTableBytes,
   maxRows: config.limits.maxRows,
 });
@@ -147,7 +151,7 @@ export function createApp(deps = {}) {
   );
   app.use(express.json({ limit: bodyLimits.default }));
 
-  app.use(healthRouter({ store, startedAt, clock }));
+  app.use(healthRouter({ store, startedAt, clock, gemini }));
   app.use('/api', createLimiter(rateLimits.publicApi));
   app.use(configRouter({ config }));
   app.use(meRouter({ store, limits: config.limits, auth }));

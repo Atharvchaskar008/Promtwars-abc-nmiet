@@ -10,7 +10,7 @@
 
 const DEMO = 'demo-exchange';
 const FIRST_TIMEOUT_MS = 90_000;
-const TIMEOUT_MS = 15_000;
+const TIMEOUT_MS = 20_000;
 const MCP_HEADERS = {
   'Content-Type': 'application/json',
   Accept: 'application/json, text/event-stream',

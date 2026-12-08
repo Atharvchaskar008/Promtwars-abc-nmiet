@@ -54,7 +54,7 @@ export const LIMITS = Object.freeze({
   oauthCodeTtlMs: 2 * MINUTE,
   accessTokenTtlMs: HOUR,
   refreshTokenTtlMs: 30 * 24 * HOUR,
-  geminiTimeoutMs: 8_000,
+  geminiTimeoutMs: 12_000,
   /** Gemini calls the anonymous configurator may make per minute, across all visitors. */
   planGeminiPerMinute: 20,
 });
@@ -89,13 +89,28 @@ const emptyToUndefined = (value) =>
 
 const optionalText = z.preprocess(emptyToUndefined, z.string().trim().optional());
 
+/**
+ * An API key as pasted into a hosting dashboard, cleaned: keys never hold spaces, quotes or
+ * invisible characters, so those are removed, and so is a copied `NAME=` prefix. Google answers
+ * a key with any of them "400 API key not valid".
+ * @param {string} name the variable name, as it may have been pasted along with the value
+ * @returns {(value: string | undefined) => string | undefined}
+ */
+export const cleanApiKey = (name) => (value) => {
+  if (value === undefined) return undefined;
+  const key = value
+    .replace(/[\s\u200B-\u200D\u2060\uFEFF"'`]/g, '')
+    .replace(new RegExp(`^(?:export)?${name}=`), '');
+  return key === '' ? undefined : key;
+};
+
 const EnvSchema = z.object({
   PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(65_535).default(8080)),
   PUBLIC_BASE_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/ }).optional()),
   // Render sets this to the service's own URL; PUBLIC_BASE_URL (e.g. a custom domain) wins.
   RENDER_EXTERNAL_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/ }).optional()),
   KEY_PEPPER: optionalText.pipe(z.string().min(32).optional()),
-  GEMINI_API_KEY: optionalText,
+  GEMINI_API_KEY: optionalText.transform(cleanApiKey('GEMINI_API_KEY')),
   GEMINI_MODEL: optionalText.transform((value) => value ?? 'gemini-flash-lite-latest'),
   FIREBASE_PROJECT_ID: optionalText,
   FIREBASE_API_KEY: optionalText,

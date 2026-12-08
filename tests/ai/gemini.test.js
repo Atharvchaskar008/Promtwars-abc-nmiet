@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGemini } from '../../src/ai/gemini.js';
+import { createGemini, geminiErrorInfo } from '../../src/ai/gemini.js';
 import { cleanList, cleanText, redactContacts } from '../../src/ai/sanitize.js';
 import { fakeGemini, never } from '../helpers/gemini.js';
 
@@ -85,6 +85,33 @@ test('a retired model (404) switches to the current alias for good; other errors
   );
   await assert.rejects(alias.gemini.generateJson({ system: '', prompt: 'x', schema: SCHEMA }));
   assert.equal(alias.calls.length, 1, 'the alias itself is not retried');
+});
+
+test("Google's error reason and message are read from the SDK error, short and on one line", () => {
+  const sdk = Object.assign(
+    new Error(
+      '{"error":{"code":400,"message":"User location is not supported\\n  for the API use.","status":"FAILED_PRECONDITION"}}',
+    ),
+    { status: 400, name: 'ApiError' },
+  );
+  assert.deepEqual(geminiErrorInfo(sdk), {
+    status: 400,
+    reason: 'FAILED_PRECONDITION',
+    message: 'User location is not supported for the API use.',
+  });
+  assert.deepEqual(geminiErrorInfo(new Error('Gemini timed out after 12000 ms')), {
+    status: null,
+    reason: 'TIMEOUT',
+    message: 'Gemini timed out after 12000 ms',
+  });
+  const aborted = Object.assign(new Error('This operation was aborted'), { name: 'AbortError' });
+  assert.equal(geminiErrorInfo(aborted).reason, 'TIMEOUT', 'the SDK abort signal is a timeout');
+  assert.equal(
+    geminiErrorInfo(new SyntaxError('Unexpected token { in JSON')).reason,
+    'SyntaxError',
+  );
+  assert.equal(geminiErrorInfo(null).reason, 'Error');
+  assert.equal(geminiErrorInfo(new Error('x'.repeat(500))).message.length, 200);
 });
 
 test('a slow model times out and a non-JSON answer throws', async () => {

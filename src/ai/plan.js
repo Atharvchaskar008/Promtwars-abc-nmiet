@@ -4,6 +4,7 @@ import { looksLikeInjection } from '../engine/injection.js';
 import { TEAMS } from '../publish/names.js';
 import { GOALS } from '../store/server-model.js';
 import { clipText, plainText } from '../text.js';
+import { geminiErrorInfo } from './gemini.js';
 import { cleanText, redactContacts } from './sanitize.js';
 
 const PRESETS = ['skyroute', 'glow', 'exchange'];
@@ -263,10 +264,9 @@ export function createPlanner({ gemini, clock, logger, perMinute = LIMITS.planGe
       });
       return sanitizePlan(raw);
     } catch (error) {
-      logger?.warn('gemini plan failed, using templates', {
-        reason: error.name,
-        status: error.status ?? null,
-      });
+      const { status, reason, message } = geminiErrorInfo(error);
+      // Google's message says why (bad key, location, quota); it never holds the request or key.
+      logger?.warn('gemini plan failed, using templates', { reason, status, detail: message });
       return templatePlan(description);
     }
   };

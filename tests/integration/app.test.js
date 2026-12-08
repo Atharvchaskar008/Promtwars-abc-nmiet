@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import { testApp } from '../helpers/setup.js';
+import { fakeGemini } from '../helpers/gemini.js';
 
 test('GET /healthz reports ok', async () => {
   const res = await request(testApp()).get('/healthz');
@@ -9,6 +10,29 @@ test('GET /healthz reports ok', async () => {
   assert.equal(res.body.status, 'ok');
   assert.equal(typeof res.body.uptimeS, 'number');
   assert.equal(res.headers['cache-control'], 'no-store');
+  assert.deepEqual(res.body.ai, { configured: false });
+});
+
+test('GET /healthz shows the Gemini model and its latest outcome, never the key', async () => {
+  const denied = Object.assign(
+    new Error(
+      '{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}',
+    ),
+    { status: 400 },
+  );
+  const { gemini } = fakeGemini(() => {
+    throw denied;
+  });
+  const app = testApp({ gemini });
+  assert.deepEqual((await request(app).get('/healthz')).body.ai, {
+    configured: true,
+    model: 'gemini-test',
+    last: null,
+  });
+  await request(app).post('/api/plan').send({ description: 'Bakery staff look up orders' });
+  const { ai } = (await request(app).get('/healthz')).body;
+  assert.deepEqual(ai.last, { ok: false, status: 400, reason: 'INVALID_ARGUMENT' });
+  assert.ok(!JSON.stringify(ai).includes('API key not valid'), 'no messages in public output');
 });
 
 test('unknown routes return a JSON 404', async () => {

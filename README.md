@@ -32,8 +32,8 @@ once, and the workspace starts a guest session by itself)
   have Indian-style personal fields, linked tables and a daily price series, so every tool can be
   tried with no upload ([details](#synthetic-sample-data)).
 - **Verified** on the current code:
-  - `npm test`: 460 of 460 tests pass, all offline.
-  - `npm run test:coverage`: 93.10 % lines, 94.32 % branches, 95.21 % functions
+  - `npm test`: 463 of 463 tests pass, all offline.
+  - `npm run test:coverage`: 93.13 % lines, 94.36 % branches, 95.23 % functions
     (thresholds 85 / 70 / 85).
   - `npm run lint`: no problems. `npm run format:check`: all files formatted.
   - `npm run smoke -- https://promtwars-abc-nmiet.onrender.com`: 11 of 11 checks pass on the live
@@ -56,7 +56,7 @@ once, and the workspace starts a guest session by itself)
 | Synthetic data              | Seeded generator (`npm run presets`) for three fictional businesses, plus the bakery files in [`examples/`](examples/README.md); no real personal data                                                                                                   |
 | No login wall               | The website demos need no account; the workspace starts an anonymous guest session on first use; Google sign-in is optional                                                                                                                              |
 | Live URL                    | https://promtwars-abc-nmiet.onrender.com                                                                                                                                                                                                                 |
-| Console and test proof      | 460 tests pass; coverage 93.10 / 94.32 / 95.21 % (lines / branches / functions); lint and format clean; axe-core 0 violations; live smoke 11/11; live pages load with no console errors and no HTTP errors ([proof](docs/TESTING_AND_DEMO.md))           |
+| Console and test proof      | 463 tests pass; coverage 93.13 / 94.36 / 95.23 % (lines / branches / functions); lint and format clean; axe-core 0 violations; live smoke 11/11; live pages load with no console errors and no HTTP errors ([proof](docs/TESTING_AND_DEMO.md))           |
 | Assumptions and limitations | File-based data (no live database connectors yet), one service instance, 1 GB per file; see [section 10](#10-assumptions-and-limitations)                                                                                                                |
 
 ## Documentation
@@ -159,7 +159,7 @@ The deliverable is a live MCP server, not a chatbot: conversations happen in the
   (17 million rows), a total took about 0.4 seconds.
 
 - **Gemini where it helps, never where it must be exact.** Gemini (`gemini-flash-lite-latest`, JSON
-  schema output, 8-second timeout) turns a plain-English description into a setup plan, and a
+  schema output, 12-second timeout) turns a plain-English description into a setup plan, and a
   plain-English request into a proposed settings change. It sees only a profile (field names,
   types, counts), never rows. Its output is cleaned and validated, and rule-based templates take
   over if it is slow or unavailable.
@@ -339,7 +339,7 @@ computer must stay on.
   - Keys and tokens are stored only as keyed hashes.
   - Prompt-injection text in data is flagged and returned as data.
   - See [SECURITY.md](SECURITY.md) for the threat model and the tests behind each control.
-- **Testing:** 460 tests, all offline:
+- **Testing:** 463 tests, all offline:
   - unit tests (engine, ingest, masking, uploads, PostgreSQL snapshots)
   - REST integration tests
   - full OAuth flows
@@ -369,12 +369,12 @@ Output on this version of the code:
 
 ```
 $ npm test
-ℹ tests 460
-ℹ pass 460
+ℹ tests 463
+ℹ pass 463
 ℹ fail 0
 $ npm run test:coverage
 ℹ file                   | line % | branch % | funcs % | uncovered lines
-ℹ all files              |  93.10 |    94.32 |   95.21 |
+ℹ all files              |  93.13 |    94.36 |   95.23 |
 $ npm run lint
 > eslint .
 $ npm run format:check

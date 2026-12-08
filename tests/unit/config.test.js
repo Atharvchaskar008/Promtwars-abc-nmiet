@@ -50,6 +50,25 @@ test('rejects invalid values and names the variable, not the value', () => {
   assert.throws(() => loadConfig({ PUBLIC_BASE_URL: 'ftp://example.com' }), /PUBLIC_BASE_URL/);
 });
 
+test('a pasted Gemini key is cleaned of quotes, spaces, invisible characters and its name', () => {
+  const key = 'AQ.Ab8-test_key.not-real-0123456789';
+  for (const pasted of [
+    key,
+    `"${key}"`,
+    `'${key}'`,
+    `  ${key}\r\n`,
+    `GEMINI_API_KEY=${key}`,
+    `GEMINI_API_KEY="${key}"`,
+    `export GEMINI_API_KEY=${key}`,
+    `\u200B${key}\uFEFF`,
+    `${key.slice(0, 10)}\u00A0${key.slice(10)}`,
+  ]) {
+    assert.equal(loadConfig({ GEMINI_API_KEY: pasted }).gemini.apiKey, key, JSON.stringify(pasted));
+  }
+  assert.equal(loadConfig({ GEMINI_API_KEY: '""' }).gemini.apiKey, null);
+  assert.equal(loadConfig({}).gemini.apiKey, null);
+});
+
 test('exposes frozen limits sized for large files', () => {
   const MIB = 1024 * 1024;
   assert.equal(LIMITS.maxRows, 50_000_000);

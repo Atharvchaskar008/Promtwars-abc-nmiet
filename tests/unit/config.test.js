@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadConfig, LIMITS } from '../../src/config.js';
+import { BODY_LIMITS, LIMITS, RATE_LIMITS, loadConfig } from '../../src/config.js';
 import { TEST_ENV } from '../helpers/setup.js';
 
 test('loads defaults when optional values are empty', () => {
@@ -50,8 +50,23 @@ test('rejects invalid values and names the variable, not the value', () => {
   assert.throws(() => loadConfig({ PUBLIC_BASE_URL: 'ftp://example.com' }), /PUBLIC_BASE_URL/);
 });
 
-test('exposes frozen limits', () => {
-  assert.equal(LIMITS.maxRows, 20_000);
+test('exposes frozen limits sized for large files', () => {
+  const MIB = 1024 * 1024;
+  assert.equal(LIMITS.maxRows, 50_000_000);
+  assert.equal(LIMITS.maxColumns, 100);
+  assert.equal(LIMITS.maxTables, 5);
+  assert.equal(LIMITS.maxTableBytes, 1024 * MIB);
+  assert.equal(LIMITS.maxTableBytesGuest, 200 * MIB);
+  assert.equal(LIMITS.maxUploadBytesPerUser, 2048 * MIB);
+  assert.equal(LIMITS.maxUploadBytesPerGuest, 300 * MIB);
+  assert.equal(LIMITS.maxDataBytesGlobal, 8192 * MIB);
+  assert.equal(LIMITS.uploadChunkBytes, 8 * MIB);
+  assert.ok(LIMITS.maxChunkBytes > LIMITS.uploadChunkBytes);
+  assert.equal(LIMITS.uploadTtlMs, 60 * 60_000);
+  assert.equal(LIMITS.maxInlineTableBytes, 2 * MIB);
+  assert.equal(BODY_LIMITS.chunk, '10mb');
+  assert.deepEqual(RATE_LIMITS.uploadChunk, { windowMs: 60_000, limit: 600 });
+  assert.deepEqual(RATE_LIMITS.uploadInit, { windowMs: 60_000, limit: 20 });
   assert.ok(Object.isFrozen(LIMITS));
 });
 

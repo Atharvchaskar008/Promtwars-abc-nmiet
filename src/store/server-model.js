@@ -41,7 +41,17 @@ const plain = (min, max) =>
     .pipe(z.string().min(min))
     .refine((v) => !looksLikeInjection(v), 'Use plain words, not instructions');
 
-/** Body of `POST /api/servers`. */
+/** Upload ids are 16 random bytes in hex (see uploads.js). */
+export const UPLOAD_ID = /^[0-9a-f]{32}$/;
+
+/** A finished upload to build a table from. */
+const UploadRefSchema = z.object({
+  uploadId: z.string().regex(UPLOAD_ID, 'Unknown upload'),
+  name: z.string().trim().min(1).max(60).optional(),
+  audience,
+});
+
+/** Body of `POST /api/servers`: small tables inline, or uploaded files (built in the background). */
 export const CreateServerSchema = z
   .object({
     name: plain(2, 60),
@@ -52,11 +62,24 @@ export const CreateServerSchema = z
       .default([])
       .transform((goals) => [...new Set(goals)]),
     mode: z.enum(['private', 'public']).default('private'),
-    tables: z.array(TableInputSchema.extend({ audience })).min(1, 'Upload at least one table'),
+    tables: z.array(TableInputSchema.extend({ audience })).default([]),
+    uploads: z.array(UploadRefSchema).max(LIMITS.maxTables).default([]),
     documents: z.array(DocumentInputSchema.extend({ audience })).default([]),
     editable: z.array(z.string().trim().min(1).max(60)).max(LIMITS.maxTables).default([]),
   })
-  .strict();
+  .strict()
+  .superRefine((input, ctx) => {
+    if (input.tables.length === 0 && input.uploads.length === 0) {
+      ctx.addIssue({ code: 'custom', path: ['tables'], message: 'Upload at least one table' });
+    }
+    if (input.tables.length > 0 && input.uploads.length > 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['uploads'],
+        message: 'Send tables or uploads, not both',
+      });
+    }
+  });
 
 /**
  * Validates a create request body.
@@ -82,21 +105,64 @@ export function redesign(server, limits = LIMITS) {
 }
 
 /**
- * Builds a server from validated input: ingest, load into the engine, profile, relations,
- * shapes, personal data, then tool design. Personal data fields start as `restricted` (see
- * fields.js). If anything fails, the server's data is removed again.
+ * A server with its settings, access state and audit log but no data yet. `status` is
+ * `building` until `loadServerData` finishes, then `ready` (or `failed`, set by the caller).
  * @param {z.infer<typeof CreateServerSchema>} input
- * @param {{ id: string, owner: { uid: string, email?: string | null, isGuest?: boolean }, now: number, limits?: object, system?: boolean, engine?: object }} options
- * @returns {Promise<object>} server
+ * @param {{ id: string, owner: { uid: string, email?: string | null, isGuest?: boolean }, now: number, limits?: object, system?: boolean }} options
+ * @returns {object} server
  */
-export async function buildServer(
+export function serverShell(input, { id, owner, now, limits = LIMITS, system = false }) {
+  const server = {
+    id,
+    name: input.name,
+    purpose: input.purpose,
+    goals: input.goals,
+    mode: input.mode,
+    ownerUid: owner.uid,
+    ownerEmail: owner.email ?? null,
+    ownerIsGuest: Boolean(owner.isGuest),
+    system,
+    createdAt: now,
+    lastActivityAt: now,
+    version: 1,
+    status: 'building',
+    progress: null,
+    error: null,
+    dataBytes: 0,
+    datasets: new Map(),
+    relations: [],
+    documents: [],
+    members: new Map(),
+    keys: new Map(),
+    oauth: createOAuthState(),
+    internalTokens: new Map(),
+    changes: createChangeState(),
+    audit: createAuditLog({ serverId: id, createdAt: now, size: limits.auditRingSize }),
+    settings: { disabledTools: [], domainRules: [] },
+    design: null,
+  };
+  return redesign(server, limits);
+}
+
+/**
+ * Loads a server's tables and documents: ingest, load into the engine, profile, relations,
+ * shapes, personal data, then tool design. Personal data fields start as `restricted` (see
+ * fields.js). If anything fails, the server's data is removed again and the error is thrown.
+ * @param {object} server from `serverShell`
+ * @param {{ tables: object[], documents: object[], editable: string[] }} input tables have `content` or `path`
+ * @param {{ now: number, limits?: object, engine?: object, onProgress?: Function }} options
+ * @returns {Promise<object>} the same server, now `ready`
+ */
+export async function loadServerData(
+  server,
   input,
-  { id, owner, now, limits = LIMITS, system = false, engine = defaultEngine() },
+  { now, limits = LIMITS, engine = defaultEngine(), onProgress },
 ) {
+  const id = server.id;
   const today = todayIn(now, APP.timeZone);
   let analysis;
   try {
-    analysis = await analyzeInput(input, { limits, today, engine, serverId: id });
+    analysis = await analyzeInput(input, { limits, today, engine, serverId: id, onProgress });
   } catch (error) {
     await engine.drop(id);
     throw error;
@@ -109,7 +175,7 @@ export async function buildServer(
       throw errors.validation(`Editable table "${name}" was not uploaded`);
     }
   }
-  const datasets = new Map(
+  server.datasets = new Map(
     analysis.datasets.map((d) => [
       d.name,
       attachTable(
@@ -124,35 +190,24 @@ export async function buildServer(
       ),
     ]),
   );
-  const server = {
-    id,
-    name: input.name,
-    purpose: input.purpose,
-    goals: input.goals,
-    mode: input.mode,
-    ownerUid: owner.uid,
-    ownerEmail: owner.email ?? null,
-    ownerIsGuest: Boolean(owner.isGuest),
-    system,
-    createdAt: now,
-    lastActivityAt: now,
-    version: 1,
-    datasets,
-    relations: analysis.relations,
-    documents: analysis.documents.map((doc, i) => ({
-      ...doc,
-      audience: input.documents[i].audience,
-    })),
-    members: new Map(),
-    keys: new Map(),
-    oauth: createOAuthState(),
-    internalTokens: new Map(),
-    changes: createChangeState(),
-    audit: createAuditLog({ serverId: id, createdAt: now, size: limits.auditRingSize }),
-    settings: { disabledTools: [], domainRules: [] },
-    design: null,
-  };
+  server.relations = analysis.relations;
+  server.documents = analysis.documents.map((doc, i) => ({
+    ...doc,
+    audience: input.documents[i].audience,
+  }));
+  server.status = 'ready';
+  server.progress = null;
   return redesign(server, limits);
+}
+
+/**
+ * Builds a server from validated input with inline tables, all at once.
+ * @param {z.infer<typeof CreateServerSchema>} input
+ * @param {{ id: string, owner: { uid: string, email?: string | null, isGuest?: boolean }, now: number, limits?: object, system?: boolean, engine?: object }} options
+ * @returns {Promise<object>} server
+ */
+export async function buildServer(input, options) {
+  return loadServerData(serverShell(input, options), input, options);
 }
 
 /**

@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const MIB = 1024 * 1024;
+const GIB = 1024 * MIB;
 
 /** Application identity and the business time zone used for "today". */
 export const APP = Object.freeze({
@@ -14,9 +16,21 @@ export const APP = Object.freeze({
 /** Product limits. One place for every number the app enforces. */
 export const LIMITS = Object.freeze({
   maxTables: 5,
-  maxTableBytes: 2 * 1024 * 1024,
-  maxRows: 20_000,
-  maxColumns: 60,
+  /** Per uploaded file: Google accounts, then guests. */
+  maxTableBytes: GIB,
+  maxTableBytesGuest: 200 * MIB,
+  /** A table sent inline in the create request (small files and presets). */
+  maxInlineTableBytes: 2 * MIB,
+  /** Data of one person's live servers and unfinished uploads together. */
+  maxUploadBytesPerUser: 2 * GIB,
+  maxUploadBytesPerGuest: 300 * MIB,
+  /** Data of every live server and upload on this instance. */
+  maxDataBytesGlobal: 8 * GIB,
+  uploadChunkBytes: 8 * MIB,
+  maxChunkBytes: 10 * MIB,
+  uploadTtlMs: HOUR,
+  maxRows: 50_000_000,
+  maxColumns: 100,
   maxDocuments: 10,
   maxDocumentBytes: 200 * 1024,
   chunkChars: 800,
@@ -50,6 +64,7 @@ export const BODY_LIMITS = Object.freeze({
   mcp: '100kb',
   oauth: '100kb',
   upload: '12mb',
+  chunk: '10mb',
   default: '1mb',
 });
 
@@ -61,6 +76,8 @@ export const RATE_LIMITS = Object.freeze({
   demo: { windowMs: MINUTE, limit: 30 },
   plan: { windowMs: MINUTE, limit: 10 },
   configure: { windowMs: MINUTE, limit: 20 },
+  uploadInit: { windowMs: MINUTE, limit: 20 },
+  uploadChunk: { windowMs: MINUTE, limit: 600 },
   oauthRegister: { windowMs: HOUR, limit: 20 },
   oauthAuthorize: { windowMs: 10 * MINUTE, limit: 60 },
   oauthToken: { windowMs: MINUTE, limit: 60 },

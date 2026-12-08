@@ -1,8 +1,9 @@
-import { createApp, systemClock } from './app.js';
+import { createApp, dataUsage, systemClock, uploadsDir } from './app.js';
 import { loadConfig } from './config.js';
 import { createDataEngine } from './engine/duckdb.js';
 import { createLogger } from './logger.js';
 import { createMemoryStore, seedDemoServers } from './store/memory-store.js';
+import { createUploadStore } from './store/uploads.js';
 
 const config = loadConfig();
 const logger = createLogger();
@@ -15,13 +16,23 @@ const store = createMemoryStore({ clock: systemClock, engine, logger });
 const demos = await seedDemoServers(store, { clock: systemClock });
 logger.info('demo servers ready', { ids: demos.map((s) => s.id) });
 
-const app = createApp({ config, logger, store });
+const uploads = createUploadStore({
+  dir: uploadsDir(config),
+  limits: config.limits,
+  clock: systemClock,
+  logger,
+  usage: dataUsage(store),
+});
+await uploads.sweep();
+uploads.start();
+const app = createApp({ config, logger, store, uploads });
 const server = app.listen(config.port, () => {
   logger.info('AgentCraft listening', { port: config.port, baseUrl: config.publicBaseUrl });
 });
 
 const shutdown = () => {
   logger.info('shutting down');
+  uploads.stop();
   server.close(() => {
     engine.close().finally(() => process.exit(0));
   });

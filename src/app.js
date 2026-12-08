@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createLimiter, keyByUser } from './access/ratelimit.js';
@@ -32,12 +34,32 @@ import { publishRouter } from './routes/publish.js';
 import { serversRouter } from './routes/servers.js';
 import { settingsRouter } from './routes/settings.js';
 import { testToolsRouter } from './routes/test-tools.js';
+import { uploadsRouter } from './routes/uploads.js';
 import { createMemoryStore } from './store/memory-store.js';
+import { createUploadStore } from './store/uploads.js';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url));
 
 /** The real clock; tests inject a fixed one. */
 export const systemClock = Object.freeze({ now: () => Date.now() });
+
+/** Data bytes held by live servers: one person's and everyone's. */
+export const dataUsage = (store) => (owner) => {
+  let mine = 0;
+  let all = 0;
+  for (const server of store.list()) {
+    const bytes = server.dataBytes ?? 0;
+    all += bytes;
+    if (server.ownerUid === owner.uid) mine += bytes;
+  }
+  return { mine, all };
+};
+
+/** Where unfinished uploads go: next to the table data, else the system temp folder. */
+export const uploadsDir = (config) =>
+  config.engine?.dataDir
+    ? join(config.engine.dataDir, '_uploads')
+    : join(tmpdir(), 'agentcraft-uploads');
 
 /**
  * Builds the Express application. Every external dependency is injected so tests stay offline
@@ -47,6 +69,7 @@ export const systemClock = Object.freeze({ now: () => Date.now() });
  * @param {object} [deps.logger] structured logger
  * @param {{ now(): number }} [deps.clock]
  * @param {object} [deps.store] server store (an empty in-memory store by default)
+ * @param {object} [deps.uploads] chunked upload store (default: files under DATA_DIR or temp)
  * @param {((idToken: string) => Promise<object>) | null} [deps.verifyIdToken] Firebase verifier
  * @param {Function} [deps.fetchImpl] fetcher for client metadata documents (default: guarded HTTPS)
  * @param {Function} [deps.resolveDns] DNS resolver for the SSRF guard (default: system)
@@ -60,6 +83,15 @@ export function createApp(deps = {}) {
   const logger = deps.logger ?? createLogger();
   const clock = deps.clock ?? systemClock;
   const store = deps.store ?? createMemoryStore({ clock });
+  const uploads =
+    deps.uploads ??
+    createUploadStore({
+      dir: uploadsDir(config),
+      limits: config.limits,
+      clock,
+      logger,
+      usage: dataUsage(store),
+    });
   const verifyIdToken =
     deps.verifyIdToken === undefined ? createFirebaseVerifier(config) : deps.verifyIdToken;
   const gemini = deps.gemini === undefined ? createGemini(config.gemini) : deps.gemini;
@@ -67,7 +99,8 @@ export function createApp(deps = {}) {
   const configure = deps.configure ?? createConfigurator({ gemini, clock, logger });
   const { rateLimits } = config;
   // Signed-in routes: verify the Firebase token, then limit per person.
-  const auth = [requireUser(verifyIdToken), createLimiter(rateLimits.api, { key: keyByUser })];
+  const signedIn = requireUser(verifyIdToken);
+  const auth = [signedIn, createLimiter(rateLimits.api, { key: keyByUser })];
   const startedAt = clock.now();
 
   const app = express();
@@ -75,11 +108,14 @@ export function createApp(deps = {}) {
   app.set('trust proxy', 1);
   app.locals.config = config;
   app.locals.store = store;
+  app.locals.uploads = uploads;
 
   app.use(securityHeaders(config));
   app.use(requestLogger(logger));
 
   const { bodyLimits } = config;
+  // Chunks are raw bytes with their own per-person limits; mounted before every JSON parser.
+  app.use(uploadsRouter({ uploads, config, signedIn }));
   app.use('/mcp', openCors, express.json({ limit: bodyLimits.mcp }));
   app.use(
     '/oauth',
@@ -96,7 +132,7 @@ export function createApp(deps = {}) {
   app.use('/api', createLimiter(rateLimits.publicApi));
   app.use(configRouter({ config }));
   app.use(meRouter({ store, limits: config.limits, auth }));
-  app.use(serversRouter({ store, config, clock, auth }));
+  app.use(serversRouter({ store, uploads, config, clock, logger, auth }));
   app.use(membersRouter({ store, clock, auth, limits: config.limits }));
   app.use(keysRouter({ store, clock, auth, config }));
   app.use(settingsRouter({ store, clock, auth, config }));

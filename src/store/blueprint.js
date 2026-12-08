@@ -33,6 +33,16 @@ export function serverSummary(server, role, { baseUrl, expiresAt }) {
     datasets: server.datasets.size,
     tools: toolsForScope(server.design, scopeForRole(role)).length,
     mcp: mcpUrls(server, baseUrl),
+    ...buildState(server),
+  };
+}
+
+/** Build status for the app: `ready`, or `building` with a progress step, or `failed`. */
+export function buildState(server) {
+  return {
+    status: server.status ?? 'ready',
+    progress: server.progress ?? null,
+    error: server.error ?? null,
   };
 }
 
@@ -125,6 +135,7 @@ export function blueprint(server, role, options) {
     expiresAt: iso(options.expiresAt),
     mcp: mcpUrls(server, options.baseUrl),
     manifestHash: server.design.manifestHash,
+    ...buildState(server),
     ...(role === 'owner' ? ownerBlueprint(server) : memberBlueprint(server, scope)),
   };
 }

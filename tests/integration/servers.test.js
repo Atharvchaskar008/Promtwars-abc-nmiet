@@ -35,6 +35,8 @@ test('create from upload returns 201 with the owner blueprint', async () => {
   assert.equal(server.mcp.url, `http://localhost:8080/mcp/${server.id}`);
   assert.equal(server.mcp.publicUrl, null, 'private by default');
   assert.equal(blueprint.scope, 'editor');
+  assert.equal(server.status, 'ready', 'small inline tables build at once');
+  assert.deepEqual([blueprint.status, blueprint.progress, blueprint.error], ['ready', null, null]);
   assert.equal(blueprint.datasets[0].columns.find((c) => c.name === 'amount').type, 'currency');
   assert.ok(blueprint.tools.some((t) => t.name === 'aggregate_orders' && t.reason));
   assert.ok(blueprint.decisions.length >= blueprint.tools.length);

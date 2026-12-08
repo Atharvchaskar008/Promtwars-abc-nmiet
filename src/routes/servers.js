@@ -3,14 +3,17 @@ import { actorFromUser } from '../access/audit.js';
 import { loadServer, requireOwner, roleFor } from '../auth/roles.js';
 import { listPresets } from '../presets/index.js';
 import { blueprint, serverSummary } from '../store/blueprint.js';
+import { buildFromUploads } from '../store/build-job.js';
 import { buildServer, parseCreateInput, serverFromPreset } from '../store/server-model.js';
 
 /**
- * Server lifecycle: presets, create (upload or preset copy), list mine, read blueprint, delete.
- * @param {{ store: object, config: object, clock: { now(): number }, auth: import('express').RequestHandler[] }} deps
+ * Server lifecycle: presets, create (inline tables, uploaded files or a preset copy), list
+ * mine, read blueprint, delete. Servers from uploaded files build in the background: the
+ * create call answers `202` and the app polls `GET /api/servers/:id` for `status`/`progress`.
+ * @param {{ store: object, uploads: object, config: object, clock: { now(): number }, logger: object, auth: import('express').RequestHandler[] }} deps
  * @returns {import('express').Router}
  */
-export function serversRouter({ store, config, clock, auth }) {
+export function serversRouter({ store, uploads, config, clock, logger, auth }) {
   const router = Router();
   const view = (server) => ({ baseUrl: config.publicBaseUrl, expiresAt: store.expiresAt(server) });
   const created = (req, res, server) => {
@@ -52,7 +55,28 @@ export function serversRouter({ store, config, clock, auth }) {
   router.post('/api/servers', auth, async (req, res) => {
     const input = parseCreateInput(req.body);
     store.assertCapacity(req.user);
-    created(req, res, store.add(await buildServer(input, options(req))));
+    if (input.uploads.length === 0) {
+      created(req, res, store.add(await buildServer(input, options(req))));
+      return;
+    }
+    const files = uploads.claim(
+      req.user,
+      input.uploads.map((u) => u.uploadId),
+    );
+    const { server } = buildFromUploads(
+      { store, uploads, clock, logger },
+      input,
+      files,
+      options(req),
+    );
+    res
+      .status(202)
+      .location(`/api/servers/${server.id}`)
+      .json({
+        id: server.id,
+        status: server.status,
+        server: serverSummary(server, 'owner', view(server)),
+      });
   });
 
   router.post('/api/servers/from-preset/:presetId', auth, async (req, res) => {

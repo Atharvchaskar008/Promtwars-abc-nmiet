@@ -25,6 +25,7 @@ export const errors = Object.freeze({
     new AppError(403, 'FORBIDDEN', message),
   notFound: (message = 'Not found') => new AppError(404, 'NOT_FOUND', message),
   limitReached: (message) => new AppError(409, 'LIMIT_REACHED', message),
+  conflict: (message) => new AppError(409, 'CONFLICT', message),
   tooLarge: (message = 'Request is too large') => new AppError(413, 'PAYLOAD_TOO_LARGE', message),
   rateLimited: (message = 'Too many requests, slow down') =>
     new AppError(429, 'RATE_LIMITED', message),

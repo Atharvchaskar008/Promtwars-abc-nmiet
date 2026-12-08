@@ -122,6 +122,23 @@ const describeIssues = (issues) =>
     .join('; ');
 
 /**
+ * Why a server cannot answer yet (its data is still loading, or loading failed), or null.
+ * @param {{ status?: string, progress?: { step: string, table?: string } | null, error?: string | null }} server
+ * @returns {string | null}
+ */
+export function notReady(server) {
+  const status = server.status ?? 'ready';
+  if (status === 'ready') return null;
+  if (status === 'building') {
+    const step = server.progress?.table
+      ? ` (${server.progress.step} ${server.progress.table})`
+      : '';
+    return `This server is still loading its data${step}. Try again in a minute.`;
+  }
+  return `This server's data is not available: ${server.error ?? 'it could not be loaded'}. Upload the files again to rebuild it.`;
+}
+
+/**
  * Validates arguments, runs a tool and returns an MCP tool result. Never throws: tool errors
  * become safe messages, and unexpected errors are reported to `ctx.onError` and hidden.
  * @param {object} server
@@ -131,6 +148,8 @@ const describeIssues = (issues) =>
  * @returns {Promise<object>}
  */
 export async function runTool(server, tool, args, ctx) {
+  const waiting = notReady(server);
+  if (waiting) return toErrorResult(waiting);
   const parsed = tool.inputSchema.safeParse(args ?? {});
   if (!parsed.success) {
     return toErrorResult(

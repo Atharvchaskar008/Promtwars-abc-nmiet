@@ -304,6 +304,13 @@ function testButton(serverId, out) {
   return button;
 }
 
+/** Why a server cannot answer yet: still loading, or its data needs uploading again. */
+function statusNote(blueprint) {
+  if (blueprint.status === 'building')
+    return 'Still loading its data. Tools answer once it is ready.';
+  return blueprint.error ?? 'Its data is not available. Upload the files again to rebuild it.';
+}
+
 /** The answer card: link, access key, test, connect guide, tools, and Manage for owners. */
 function renderServerCard(blueprint, { fresh = false, plan = null } = {}) {
   state.activeBlueprint = blueprint;
@@ -324,6 +331,13 @@ function renderServerCard(blueprint, { fresh = false, plan = null } = {}) {
       { class: 'msg msg-result' },
       h('p', { class: 'eyebrow' }, fresh ? 'Your MCP server is ready' : 'MCP server'),
       h('h2', null, blueprint.name),
+      blueprint.status &&
+        blueprint.status !== 'ready' &&
+        h(
+          'p',
+          { class: blueprint.status === 'building' ? 'hint' : 'problem' },
+          statusNote(blueprint),
+        ),
       h(
         'p',
         { class: 'mono meta' },

@@ -112,6 +112,8 @@ const EnvSchema = z.object({
     )
     .transform((value) => value ?? '256MB'),
   DUCKDB_THREADS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(16).default(2)),
+  // Optional Postgres for server settings, keys and audit (never table data). Unset: memory only.
+  DATABASE_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^postgres(ql)?$/ }).optional()),
 });
 
 /**
@@ -156,6 +158,7 @@ export function loadConfig(env = process.env) {
       memoryLimit: e.DUCKDB_MEMORY_LIMIT,
       threads: e.DUCKDB_THREADS,
     }),
+    databaseUrl: e.DATABASE_URL ?? null,
     limits: LIMITS,
     bodyLimits: BODY_LIMITS,
     rateLimits: RATE_LIMITS,

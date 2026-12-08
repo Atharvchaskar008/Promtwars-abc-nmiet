@@ -31,13 +31,14 @@ const entryHash = (prevHash, entry) =>
 /**
  * A per-server, hash-chained audit log kept in a ring buffer. Each entry's hash covers the
  * previous hash, so editing, removing or reordering any retained entry breaks the chain.
- * @param {{ serverId: string, createdAt: number, size?: number }} options
+ * `saved` (from `snapshot()`) continues a log after a restart; `verify()` then checks it again.
+ * @param {{ serverId: string, createdAt: number, size?: number, saved?: { anchor: string, seq: number, entries: object[] } }} options
  */
-export function createAuditLog({ serverId, createdAt, size = LIMITS.auditRingSize }) {
-  const entries = [];
-  let anchor = sha256(`agentcraft-audit:${serverId}:${createdAt}`);
-  let seq = 0;
-  let last = anchor;
+export function createAuditLog({ serverId, createdAt, size = LIMITS.auditRingSize, saved }) {
+  const entries = saved ? saved.entries.map((e) => ({ ...e })) : [];
+  let anchor = saved?.anchor ?? sha256(`agentcraft-audit:${serverId}:${createdAt}`);
+  let seq = saved?.seq ?? 0;
+  let last = entries.at(-1)?.hash ?? anchor;
   return {
     /**
      * Appends an event and returns the stored entry.
@@ -58,6 +59,9 @@ export function createAuditLog({ serverId, createdAt, size = LIMITS.auditRingSiz
 
     /** Total events ever recorded (including ones that left the ring). */
     total: () => seq,
+
+    /** Everything needed to continue this log elsewhere (JSON-safe). */
+    snapshot: () => ({ anchor, seq, entries: entries.map((e) => ({ ...e })) }),
 
     /**
      * Recomputes the chain from the oldest retained entry.

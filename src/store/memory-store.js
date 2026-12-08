@@ -15,7 +15,8 @@ export const randomServerId = () => `s-${randomBytes(10).toString('hex')}`;
  * In-memory server store. User servers expire `serverTtlMs` after their last activity;
  * system (demo) servers never expire. Expired servers are removed lazily, and a removed
  * server's tables are dropped from the engine in the background.
- * @param {{ clock: { now(): number }, limits?: object, newId?: () => string, engine?: object, logger?: { warn: Function } }} deps
+ * `onRemove(id)` runs when a server is deleted or expires (the control plane forgets it).
+ * @param {{ clock: { now(): number }, limits?: object, newId?: () => string, engine?: object, logger?: { warn: Function }, onRemove?: (id: string) => void }} deps
  */
 export function createMemoryStore({
   clock,
@@ -23,12 +24,14 @@ export function createMemoryStore({
   newId = randomServerId,
   engine = defaultEngine(),
   logger = null,
+  onRemove = () => {},
 }) {
   const servers = new Map();
   const dropping = new Set();
   const expired = (s) => !s.system && clock.now() - s.lastActivityAt > limits.serverTtlMs;
   const remove = (id) => {
     servers.delete(id);
+    onRemove(id);
     const drop = engine
       .drop(id)
       .catch((error) => {

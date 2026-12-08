@@ -4,6 +4,22 @@ import { logFields } from './blueprint.js';
 import { loadServerData, serverShell } from './server-model.js';
 
 /**
+ * Marks a build as failed with a message that is safe to show; unexpected errors are logged.
+ * @param {object} server
+ * @param {unknown} error
+ * @param {{ error: Function }} logger
+ */
+function markFailed(server, error, logger) {
+  const known = error instanceof AppError;
+  server.status = 'failed';
+  server.progress = null;
+  server.error = known
+    ? error.message
+    : 'The data could not be loaded. Check the files and try again.';
+  if (!known) logger.error('server build failed', { serverId: server.id, message: error.message });
+}
+
+/**
  * Starts building a server from claimed uploads. The server is in the store at once with
  * `status: 'building'` and a `progress` step, so the app can poll it; it becomes `ready`, or
  * `failed` with a message that is safe to show. Upload files are deleted when the build ends.
@@ -26,6 +42,7 @@ export function buildFromUploads({ store, uploads, clock, logger }, input, files
   }));
   const started = clock.now();
   const done = (async () => {
+    let failure = null;
     try {
       await loadServerData(
         server,
@@ -56,18 +73,12 @@ export function buildFromUploads({ store, uploads, clock, logger }, input, files
         ms: clock.now() - started,
       });
     } catch (error) {
-      server.status = 'failed';
-      server.progress = null;
-      server.error =
-        error instanceof AppError
-          ? error.message
-          : 'The data could not be loaded. Check the files and try again.';
-      if (!(error instanceof AppError)) {
-        logger.error('server build failed', { serverId: server.id, message: error.message });
-      }
+      failure = error;
     } finally {
       await uploads.release(files.map((f) => f.id));
     }
+    // Reported only after the uploads are gone, so a failed server has nothing left on disk.
+    if (failure) markFailed(server, failure, logger);
   })();
   return { server, done };
 }

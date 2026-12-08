@@ -1,0 +1,161 @@
+order_id,customer_id,order_date,item,quantity,amount,status,channel
+ORD-1026,C-011,2026-09-02,Whole wheat bread,5,350,pending,website
+ORD-1105,C-018,2026-09-02,Eggless fruit cake,1,520,pending,whatsapp
+ORD-1012,C-024,2026-09-04,Masala bun,2,80,delivered,walk-in
+ORD-1033,C-020,2026-09-04,Butter croissant,1,90,pending,walk-in
+ORD-1077,C-024,2026-09-04,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1114,C-019,2026-09-04,Cinnamon roll,4,440,delivered,website
+ORD-1064,C-022,2026-09-05,Cinnamon roll,5,550,delivered,whatsapp
+ORD-1067,C-008,2026-09-06,Butter croissant,3,270,pending,walk-in
+ORD-1092,C-040,2026-09-06,Eggless fruit cake,1,520,delivered,website
+ORD-1120,C-002,2026-09-06,Butter croissant,5,450,delivered,website
+ORD-1037,C-002,2026-09-07,Masala bun,6,240,delivered,website
+ORD-1138,C-022,2026-09-07,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1047,C-001,2026-09-08,Eggless fruit cake,1,520,pending,walk-in
+ORD-1142,C-003,2026-09-08,Eggless fruit cake,1,520,delivered,walk-in
+ORD-1066,C-001,2026-09-10,Masala bun,6,240,delivered,website
+ORD-1084,C-001,2026-09-11,Butter croissant,3,270,delivered,whatsapp
+ORD-1024,C-012,2026-09-12,Cinnamon roll,6,660,delivered,website
+ORD-1052,C-019,2026-09-13,Butter croissant,3,270,delivered,walk-in
+ORD-1063,C-017,2026-09-14,Cinnamon roll,4,440,delivered,whatsapp
+ORD-1118,C-003,2026-09-14,Cinnamon roll,2,220,delivered,website
+ORD-1039,C-011,2026-09-15,Eggless fruit cake,1,520,delivered,walk-in
+ORD-1156,C-031,2026-09-15,Masala bun,4,160,delivered,whatsapp
+ORD-1017,C-022,2026-09-17,Butter croissant,1,90,delivered,walk-in
+ORD-1050,C-019,2026-09-17,Celebration cake (1 kg),1,1200,delivered,website
+ORD-1103,C-024,2026-09-17,Masala bun,5,200,delivered,website
+ORD-1036,C-006,2026-09-20,Celebration cake (1 kg),1,1200,delivered,whatsapp
+ORD-1086,C-012,2026-09-20,Masala bun,5,200,delivered,walk-in
+ORD-1062,C-031,2026-09-22,Sourdough loaf,6,1080,refunded,whatsapp
+ORD-1071,C-004,2026-09-22,Butter croissant,1,90,delivered,website
+ORD-1143,C-002,2026-09-22,Sourdough loaf,1,180,delivered,walk-in
+ORD-1158,C-026,2026-09-22,Chocolate truffle cake,1,650,delivered,walk-in
+ORD-1043,C-013,2026-09-23,Celebration cake (1 kg),1,1200,delivered,whatsapp
+ORD-1091,C-018,2026-09-23,Cinnamon roll,2,220,delivered,whatsapp
+ORD-1006,C-031,2026-09-24,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1021,C-001,2026-09-24,Cinnamon roll,6,660,delivered,whatsapp
+ORD-1083,C-001,2026-09-24,Eggless fruit cake,1,520,pending,walk-in
+ORD-1140,C-018,2026-09-24,Sourdough loaf,2,360,pending,website
+ORD-1019,C-036,2026-09-25,Butter croissant,1,90,cancelled,website
+ORD-1051,C-019,2026-09-27,Celebration cake (1 kg),1,1200,delivered,whatsapp
+ORD-1038,C-028,2026-09-28,Sourdough loaf,6,1080,delivered,walk-in
+ORD-1040,C-015,2026-09-28,Cinnamon roll,4,440,delivered,walk-in
+ORD-1096,C-006,2026-09-28,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1088,C-003,2026-09-29,Cinnamon roll,6,660,delivered,whatsapp
+ORD-1157,C-009,2026-09-29,Eggless fruit cake,1,520,delivered,walk-in
+ORD-1041,C-001,2026-09-30,Butter croissant,5,450,delivered,whatsapp
+ORD-1072,C-006,2026-09-30,Butter croissant,2,180,delivered,whatsapp
+ORD-1081,C-025,2026-09-30,Butter croissant,5,450,pending,website
+ORD-1128,C-024,2026-09-30,Eggless fruit cake,1,520,delivered,walk-in
+ORD-1028,C-020,2026-10-01,Whole wheat bread,6,420,delivered,walk-in
+ORD-1126,C-001,2026-10-01,Sourdough loaf,1,180,delivered,website
+ORD-1154,C-006,2026-10-03,Eggless fruit cake,1,520,delivered,website
+ORD-1010,C-031,2026-10-04,Chocolate truffle cake,1,650,delivered,whatsapp
+ORD-1054,C-007,2026-10-04,Chocolate truffle cake,1,650,pending,whatsapp
+ORD-1079,C-004,2026-10-04,Butter croissant,4,360,pending,whatsapp
+ORD-1151,C-001,2026-10-04,Butter croissant,2,180,delivered,website
+ORD-1094,C-022,2026-10-05,Butter croissant,6,540,delivered,walk-in
+ORD-1131,C-030,2026-10-05,Eggless fruit cake,1,520,delivered,walk-in
+ORD-1009,C-015,2026-10-07,Whole wheat bread,2,140,delivered,website
+ORD-1065,C-032,2026-10-07,Cinnamon roll,6,660,delivered,walk-in
+ORD-1074,C-038,2026-10-07,Cinnamon roll,4,440,refunded,whatsapp
+ORD-1112,C-034,2026-10-07,Chocolate truffle cake,1,650,delivered,walk-in
+ORD-1056,C-004,2026-10-10,Sourdough loaf,2,360,delivered,website
+ORD-1087,C-005,2026-10-10,Chocolate truffle cake,1,650,pending,whatsapp
+ORD-1031,C-032,2026-10-11,Cinnamon roll,6,660,pending,whatsapp
+ORD-1121,C-009,2026-10-11,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1124,C-007,2026-10-11,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1042,C-006,2026-10-12,Whole wheat bread,2,140,delivered,whatsapp
+ORD-1123,C-016,2026-10-12,Masala bun,1,40,pending,whatsapp
+ORD-1129,C-002,2026-10-12,Chocolate truffle cake,1,650,delivered,walk-in
+ORD-1029,C-015,2026-10-14,Sourdough loaf,4,720,delivered,whatsapp
+ORD-1109,C-010,2026-10-14,Cinnamon roll,3,330,refunded,website
+ORD-1027,C-034,2026-10-15,Chocolate truffle cake,1,650,delivered,walk-in
+ORD-1107,C-006,2026-10-16,Chocolate truffle cake,1,650,delivered,walk-in
+ORD-1078,C-001,2026-10-17,Whole wheat bread,6,420,delivered,website
+ORD-1104,C-040,2026-10-17,Masala bun,1,40,delivered,walk-in
+ORD-1016,C-012,2026-10-18,Eggless fruit cake,1,520,delivered,website
+ORD-1057,C-009,2026-10-18,Sourdough loaf,6,1080,delivered,walk-in
+ORD-1153,C-032,2026-10-18,Masala bun,2,80,delivered,website
+ORD-1046,C-027,2026-10-19,Butter croissant,2,180,delivered,walk-in
+ORD-1055,C-010,2026-10-20,Eggless fruit cake,1,520,refunded,walk-in
+ORD-1110,C-010,2026-10-20,Masala bun,2,80,delivered,walk-in
+ORD-1095,C-010,2026-10-21,Whole wheat bread,1,70,delivered,walk-in
+ORD-1125,C-035,2026-10-21,Chocolate truffle cake,1,650,pending,whatsapp
+ORD-1144,C-018,2026-10-21,Whole wheat bread,3,210,delivered,website
+ORD-1014,C-007,2026-10-22,Cinnamon roll,5,550,delivered,whatsapp
+ORD-1068,C-003,2026-10-23,Cinnamon roll,3,330,delivered,website
+ORD-1005,C-012,2026-10-24,Chocolate truffle cake,1,650,pending,walk-in
+ORD-1130,C-011,2026-10-24,Butter croissant,5,450,delivered,walk-in
+ORD-1022,C-031,2026-10-25,Butter croissant,1,90,delivered,walk-in
+ORD-1160,C-021,2026-10-25,Cinnamon roll,5,550,delivered,walk-in
+ORD-1101,C-007,2026-10-26,Cinnamon roll,6,660,delivered,walk-in
+ORD-1159,C-037,2026-10-27,Cinnamon roll,4,440,delivered,walk-in
+ORD-1116,C-038,2026-10-28,Masala bun,3,120,cancelled,whatsapp
+ORD-1002,C-012,2026-10-29,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1015,C-001,2026-10-29,Celebration cake (1 kg),1,1200,delivered,whatsapp
+ORD-1004,C-034,2026-10-31,Sourdough loaf,2,360,delivered,whatsapp
+ORD-1069,C-014,2026-10-31,Celebration cake (1 kg),1,1200,delivered,website
+ORD-1119,C-002,2026-10-31,Whole wheat bread,4,280,pending,whatsapp
+ORD-1135,C-035,2026-10-31,Celebration cake (1 kg),1,1200,pending,walk-in
+ORD-1018,C-002,2026-11-02,Whole wheat bread,4,280,delivered,website
+ORD-1025,C-002,2026-11-02,Masala bun,2,80,delivered,walk-in
+ORD-1082,C-033,2026-11-02,Butter croissant,6,540,delivered,walk-in
+ORD-1045,C-016,2026-11-03,Cinnamon roll,4,440,delivered,whatsapp
+ORD-1049,C-015,2026-11-03,Eggless fruit cake,1,520,delivered,walk-in
+ORD-1020,C-006,2026-11-04,Chocolate truffle cake,1,650,delivered,walk-in
+ORD-1106,C-029,2026-11-04,Sourdough loaf,3,540,delivered,walk-in
+ORD-1137,C-005,2026-11-04,Celebration cake (1 kg),1,1200,delivered,whatsapp
+ORD-1100,C-029,2026-11-05,Sourdough loaf,5,900,pending,walk-in
+ORD-1102,C-025,2026-11-05,Sourdough loaf,5,900,delivered,website
+ORD-1001,C-003,2026-11-06,Celebration cake (1 kg),1,1200,delivered,website
+ORD-1032,C-009,2026-11-06,Masala bun,3,120,delivered,whatsapp
+ORD-1034,C-011,2026-11-06,Masala bun,3,120,refunded,walk-in
+ORD-1148,C-030,2026-11-06,Masala bun,4,160,delivered,website
+ORD-1146,C-037,2026-11-07,Butter croissant,1,90,pending,whatsapp
+ORD-1113,C-009,2026-11-08,Butter croissant,1,90,pending,walk-in
+ORD-1117,C-005,2026-11-08,Masala bun,5,200,delivered,website
+ORD-1150,C-007,2026-11-08,Sourdough loaf,5,900,delivered,walk-in
+ORD-1007,C-025,2026-11-09,Eggless fruit cake,1,520,delivered,walk-in
+ORD-1011,C-004,2026-11-09,Butter croissant,6,540,pending,website
+ORD-1070,C-018,2026-11-09,Chocolate truffle cake,1,650,delivered,walk-in
+ORD-1075,C-002,2026-11-09,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1023,C-004,2026-11-10,Cinnamon roll,2,220,delivered,walk-in
+ORD-1030,C-001,2026-11-10,Butter croissant,6,540,cancelled,website
+ORD-1098,C-022,2026-11-10,Celebration cake (1 kg),1,1200,cancelled,walk-in
+ORD-1115,C-009,2026-11-10,Celebration cake (1 kg),1,1200,delivered,whatsapp
+ORD-1093,C-003,2026-11-11,Chocolate truffle cake,1,650,delivered,walk-in
+ORD-1136,C-038,2026-11-11,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1139,C-017,2026-11-11,Eggless fruit cake,1,520,delivered,walk-in
+ORD-1013,C-002,2026-11-13,Masala bun,3,120,delivered,whatsapp
+ORD-1147,C-004,2026-11-13,Celebration cake (1 kg),1,1200,delivered,website
+ORD-1044,C-006,2026-11-14,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1080,C-029,2026-11-14,Cinnamon roll,4,440,delivered,whatsapp
+ORD-1141,C-021,2026-11-15,Chocolate truffle cake,1,650,refunded,walk-in
+ORD-1099,C-021,2026-11-17,Cinnamon roll,3,330,pending,walk-in
+ORD-1132,C-026,2026-11-17,Cinnamon roll,5,550,pending,walk-in
+ORD-1053,C-016,2026-11-18,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1108,C-004,2026-11-18,Masala bun,2,80,delivered,walk-in
+ORD-1134,C-012,2026-11-18,Sourdough loaf,3,540,delivered,website
+ORD-1122,C-005,2026-11-20,Celebration cake (1 kg),1,1200,delivered,website
+ORD-1058,C-029,2026-11-21,Butter croissant,6,540,delivered,walk-in
+ORD-1035,C-040,2026-11-22,Chocolate truffle cake,1,650,delivered,walk-in
+ORD-1152,C-005,2026-11-22,Chocolate truffle cake,1,650,delivered,walk-in
+ORD-1127,C-029,2026-11-23,Eggless fruit cake,1,520,delivered,walk-in
+ORD-1059,C-033,2026-11-24,Masala bun,1,40,delivered,website
+ORD-1145,C-030,2026-11-24,Cinnamon roll,4,440,delivered,walk-in
+ORD-1008,C-006,2026-11-25,Masala bun,3,120,delivered,walk-in
+ORD-1073,C-030,2026-11-25,Chocolate truffle cake,1,650,delivered,walk-in
+ORD-1133,C-002,2026-11-25,Eggless fruit cake,1,520,delivered,walk-in
+ORD-1155,C-008,2026-11-25,Whole wheat bread,3,210,delivered,whatsapp
+ORD-1048,C-001,2026-11-26,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1076,C-040,2026-11-26,Cinnamon roll,6,660,refunded,walk-in
+ORD-1097,C-001,2026-11-26,Whole wheat bread,3,210,delivered,website
+ORD-1089,C-004,2026-11-27,Chocolate truffle cake,1,650,delivered,walk-in
+ORD-1090,C-031,2026-11-27,Eggless fruit cake,1,520,cancelled,walk-in
+ORD-1060,C-033,2026-11-28,Chocolate truffle cake,1,650,delivered,whatsapp
+ORD-1061,C-003,2026-11-28,Eggless fruit cake,1,520,delivered,whatsapp
+ORD-1003,C-033,2026-11-30,Eggless fruit cake,1,520,delivered,walk-in
+ORD-1085,C-004,2026-11-30,Masala bun,2,80,pending,walk-in
+ORD-1111,C-011,2026-11-30,Celebration cake (1 kg),1,1200,delivered,walk-in
+ORD-1149,C-006,2026-11-30,Cinnamon roll,1,110,delivered,whatsapp

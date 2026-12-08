@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="t d">
+  <title id="t">AgentCraft system architecture</title>
+  <desc id="d">A browser sends files through an 8 MiB chunk uploader to an Express 5 API with Helmet and rate limits. The server build profiles data, detects personal data and designs tools. Table data lives in DuckDB, settings in PostgreSQL, Gemini sees only the profile, and AI apps connect over MCP Streamable HTTP with OAuth 2.1 or an access key.</desc>
+  <style>
+    .bg{fill:#ffffff}.box{fill:#f3f6fc;stroke:#3b4a6b;stroke-width:1.5}.acc{fill:#e7efff;stroke:#2f5bd3;stroke-width:1.5}
+    .h{fill:#0f172a;font:600 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    .s{fill:#374151;font:12.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    .ttl{fill:#0f172a;font:700 20px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    .a{stroke:#3b4a6b;stroke-width:1.6;fill:none}.dash{stroke-dasharray:5 4}.m{fill:#3b4a6b}
+    .lbl{fill:#2f5bd3;font:600 11.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    @media (prefers-color-scheme:dark){.bg{fill:#0b1220}.box{fill:#172036;stroke:#94a3b8}.acc{fill:#13284f;stroke:#7aa2ff}
+      .h,.ttl{fill:#f1f5f9}.s{fill:#cbd5e1}.a{stroke:#94a3b8}.m{fill:#94a3b8}.lbl{fill:#9dbaff}}
+  </style>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="m" d="M0 0L10 5L0 10z"/></marker></defs>
+  <rect class="bg" width="960" height="560" rx="14"/>
+  <text class="ttl" x="30" y="40">AgentCraft system architecture</text>
+
+  <rect class="box" x="30" y="66" width="200" height="84" rx="10"/>
+  <text class="h" x="130" y="94" text-anchor="middle">Browser</text>
+  <text class="s" x="130" y="115" text-anchor="middle">website (/) and workspace</text>
+  <text class="s" x="130" y="133" text-anchor="middle">automatic guest, no sign-up</text>
+
+  <rect class="box" x="290" y="66" width="200" height="84" rx="10"/>
+  <text class="h" x="390" y="94" text-anchor="middle">Chunk uploader</text>
+  <text class="s" x="390" y="115" text-anchor="middle">8 MiB pieces, quotas</text>
+  <text class="s" x="390" y="133" text-anchor="middle">1 GiB a file, disk check</text>
+
+  <rect class="acc" x="550" y="66" width="380" height="84" rx="10"/>
+  <text class="h" x="740" y="94" text-anchor="middle">Express 5 API</text>
+  <text class="s" x="740" y="115" text-anchor="middle">Helmet strict CSP · rate limiter · zod validation</text>
+  <text class="s" x="740" y="133" text-anchor="middle">/api/* · /oauth/* · /mcp/* · /healthz</text>
+
+  <path class="a" d="M230 108H286" marker-end="url(#ar)"/>
+  <path class="a" d="M490 108H546" marker-end="url(#ar)"/>
+
+  <rect class="box" x="30" y="190" width="900" height="76" rx="10"/>
+  <text class="h" x="480" y="216" text-anchor="middle">Server build (a background job for uploads)</text>
+  <text class="s" x="480" y="237" text-anchor="middle">profiler (types, keys, shapes) · personal-data detector · relation finder</text>
+  <text class="s" x="480" y="255" text-anchor="middle">tool designer: up to 20 tools, each with a reason the owner can read</text>
+  <path class="a" d="M740 150V186" marker-end="url(#ar)"/>
+
+  <rect class="box" x="30" y="318" width="210" height="104" rx="10"/>
+  <text class="h" x="135" y="345" text-anchor="middle">DuckDB tables</text>
+  <text class="s" x="135" y="367" text-anchor="middle">DATA_DIR/&lt;id&gt;/data.duckdb</text>
+  <text class="s" x="135" y="385" text-anchor="middle">or :memory: when unset</text>
+  <text class="s" x="135" y="403" text-anchor="middle">bound-parameter SQL</text>
+
+  <rect class="box" x="260" y="318" width="210" height="104" rx="10"/>
+  <text class="h" x="365" y="345" text-anchor="middle">PostgreSQL</text>
+  <text class="s" x="365" y="367" text-anchor="middle">DATABASE_URL (e.g. Neon)</text>
+  <text class="s" x="365" y="385" text-anchor="middle">servers, members, keys, audit</text>
+  <text class="s" x="365" y="403" text-anchor="middle">snapshot every 5 s, no rows</text>
+
+  <rect class="box" x="490" y="318" width="210" height="104" rx="10"/>
+  <text class="h" x="595" y="345" text-anchor="middle">Gemini (optional)</text>
+  <text class="s" x="595" y="367" text-anchor="middle">sees the profile only</text>
+  <text class="s" x="595" y="385" text-anchor="middle">never rows or masked values</text>
+  <text class="s" x="595" y="403" text-anchor="middle">8 s timeout → templates</text>
+
+  <rect class="acc" x="720" y="318" width="210" height="104" rx="10"/>
+  <text class="h" x="825" y="345" text-anchor="middle">MCP Streamable HTTP</text>
+  <text class="s" x="825" y="367" text-anchor="middle">/mcp/:id · /mcp/:id/public</text>
+  <text class="s" x="825" y="385" text-anchor="middle">OAuth 2.1 + PKCE</text>
+  <text class="s" x="825" y="403" text-anchor="middle">or ack_ access key</text>
+
+  <path class="a" d="M135 266V314" marker-end="url(#ar)"/>
+  <path class="a dash" d="M365 266V314" marker-end="url(#ar)"/>
+  <path class="a dash" d="M595 266V314" marker-end="url(#ar)"/>
+  <path class="a" d="M825 266V314" marker-end="url(#ar)"/>
+  <text class="lbl" x="143" y="294">tables</text>
+  <text class="lbl" x="373" y="294">write-behind</text>
+  <text class="lbl" x="603" y="294">profile only</text>
+  <text class="lbl" x="833" y="294">tools</text>
+
+  <rect class="box" x="490" y="462" width="440" height="70" rx="10"/>
+  <text class="h" x="710" y="488" text-anchor="middle">AI apps</text>
+  <text class="s" x="710" y="510" text-anchor="middle">ChatGPT, Gemini CLI, VS Code, and desktop/web AI apps</text>
+  <text class="s" x="710" y="525" text-anchor="middle">with custom MCP connectors</text>
+  <path class="a" d="M825 426V458" marker-start="url(#ar)" marker-end="url(#ar)"/>
+
+  <text class="s" x="30" y="482">Masked answers with sources leave the host;</text>
+  <text class="s" x="30" y="500">raw rows never do. Every answer and change</text>
+  <text class="s" x="30" y="518">is written to a SHA-256 hash-chained audit log.</text>
+</svg>

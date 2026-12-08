@@ -2,9 +2,12 @@
 
 **MCP servers for small businesses, no code.** Describe your business, attach your spreadsheets
 (up to 1 GB per file) and documents, and get a secure MCP server link that ChatGPT, Gemini CLI,
-VS Code and desktop AI apps can use. You decide who sees what.
+VS Code, and desktop/web AI apps with custom MCP connectors can use. You decide who sees what.
 
-**Live app:** _to be added after deployment_
+**Live app:** https://promtwars-abc-nmiet.onrender.com (no sign-up: the home page demos answer at
+once, and the workspace starts a guest session by itself)
+
+<img src="docs/diagrams/architecture.svg" alt="AgentCraft System Architecture">
 
 ## At a glance
 
@@ -29,14 +32,52 @@ VS Code and desktop AI apps can use. You decide who sees what.
   have Indian-style personal fields, linked tables and a daily price series, so every tool can be
   tried with no upload ([details](#synthetic-sample-data)).
 - **Verified** on the current code:
-  - `npm test`: 457 of 457 tests pass, all offline.
-  - `npm run test:coverage`: 93.09 % lines, 94.30 % branches, 95.20 % functions
+  - `npm test`: 459 of 459 tests pass, all offline.
+  - `npm run test:coverage`: 93.09 % lines, 94.31 % branches, 95.20 % functions
     (thresholds 85 / 70 / 85).
-  - `npm run lint`: no problems. `npm run smoke`: 11 of 11 checks pass.
+  - `npm run lint`: no problems. `npm run format:check`: all files formatted.
+  - `npm run smoke -- https://promtwars-abc-nmiet.onrender.com`: 11 of 11 checks pass on the live
+    deployment.
 - **Readable server logs.** One JSON line per event: `server listening`, `server created`,
   `upload complete`, `server built from uploads`, `configure proposal` and one per request. They
   hold ids and counts only. Tokens, keys, database passwords and email addresses are redacted
   ([example](#logs)).
+
+## Hack2Skill evaluation summary
+
+| Item                        | Answer                                                                                                                                                                                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vertical                    | **Industries**: MSMEs and small businesses (workflow automation, business analytics, intelligent decision-making)                                                                                                                                        |
+| Problem                     | Small teams want AI apps on their own business data, but uploading spreadsheets leaks customer data and goes stale, and building an MCP server needs code, OAuth, masking and hosting                                                                    |
+| Solution                    | A no-code builder that turns spreadsheets and documents into a hosted, secured MCP server for ChatGPT, Gemini CLI, VS Code, and desktop/web AI apps with custom MCP connectors                                                                           |
+| Approach and logic          | Profile the data (types, keys, personal data, relations, shapes), design up to 20 tools from the owner's goals, answer with bound-parameter SQL, mask personal data, and let a person confirm every change ([details](docs/APPROACH_AND_METHODOLOGY.md)) |
+| Tech stack                  | Node.js 24, Express 5, MCP TypeScript SDK v2, zod 4, DuckDB, PostgreSQL (Neon), Gemini, Firebase Authentication, plain HTML/CSS/ES modules, Docker on Render                                                                                             |
+| Working methodology         | Injected dependencies and offline tests; security behaviour written test-first; CI runs format, lint and coverage thresholds; size and latency budgets enforced by tests                                                                                 |
+| Synthetic data              | Seeded generator (`npm run presets`) for three fictional businesses, plus the bakery files in [`examples/`](examples/README.md); no real personal data                                                                                                   |
+| No login wall               | The website demos need no account; the workspace starts an anonymous guest session on first use; Google sign-in is optional                                                                                                                              |
+| Live URL                    | https://promtwars-abc-nmiet.onrender.com                                                                                                                                                                                                                 |
+| Console and test proof      | 459 tests pass; coverage 93.09 / 94.31 / 95.20 % (lines / branches / functions); lint and format clean; live smoke 11/11; live pages load with no console errors and no HTTP errors ([proof](docs/TESTING_AND_DEMO.md))                                  |
+| Assumptions and limitations | File-based data (no live database connectors yet), one service instance, 1 GB per file; see [section 10](#10-assumptions-and-limitations)                                                                                                                |
+
+## Documentation
+
+| Document                                                                                                                                                             | What it covers                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Approach and methodology](docs/APPROACH_AND_METHODOLOGY.md)                                                                                                         | Requirements, method, where AI is used, and the criteria-to-code-and-tests mapping |
+| [Architecture](docs/ARCHITECTURE.md)                                                                                                                                 | Components, storage, request flows, protocol handling, limits, deployment          |
+| [API and MCP reference](docs/API_AND_MCP.md)                                                                                                                         | REST routes, MCP endpoints, tool families, answer envelope, OAuth, rate limits     |
+| [Testing and demo](docs/TESTING_AND_DEMO.md)                                                                                                                         | Test suites, verification output, live checks, a demo script                       |
+| [Maintenance](docs/MAINTENANCE.md)                                                                                                                                   | Setup, deployment, operations, logs and troubleshooting                            |
+| [Security](SECURITY.md)                                                                                                                                              | Threat model, mitigations and the tests behind each                                |
+| Diagrams: [architecture](docs/diagrams/architecture.svg), [MCP lifecycle](docs/diagrams/mcp-lifecycle.svg), [security and writes](docs/diagrams/security-writes.svg) | Vector diagrams, readable in light and dark themes                                 |
+| [Examples](examples/README.md)                                                                                                                                       | A fictional bakery: three files, example questions and expected masked answers     |
+
+## Demo video
+
+_[Insert Unlisted YouTube / Drive Demo Video Link Here]_
+
+The video is hosted externally (unlisted), not in this repository. It follows the
+[demo script](docs/TESTING_AND_DEMO.md#5-demo-script).
 
 ---
 
@@ -92,8 +133,8 @@ AgentCraft turns the files a business already keeps into a **hosted, secured MCP
    each with a reason, such as `search_orders` or `inactive_customers`. Phone numbers, emails,
    PAN, GSTIN, Aadhaar-like and card numbers are found and masked.
 3. **Connect.** The owner gets one MCP server link and, if needed, an access key: a password for
-   one AI app. The page also gives step-by-step setup for ChatGPT, Gemini CLI, VS Code and desktop
-   AI apps.
+   one AI app. The page also gives step-by-step setup for ChatGPT, Gemini CLI, VS Code, and
+   desktop/web AI apps with custom MCP connectors.
 4. **Ask.** The team asks in plain words inside the AI app they already use. Answers come from the
    business's own data, with the source and date.
 5. **Change by asking.** In the same box, the owner can type "hide phone numbers" or "add
@@ -223,7 +264,9 @@ src/
   writes/     propose / confirm / undo changes
 public/       website, workspace, CSS and browser modules
 scripts/      synthetic data generator, smoke test, Cloud Run deploy
-tests/        unit, integration, MCP, OAuth, security and frontend tests
+tests/        unit, integration, MCP, OAuth, security, frontend and rubric scenario tests
+docs/         approach, architecture, API and MCP, testing and demo, maintenance; SVG diagrams
+examples/     fictional bakery files with example questions and expected answers
 ```
 
 ## 8. Run locally
@@ -298,7 +341,7 @@ computer must stay on.
   - Keys and tokens are stored only as keyed hashes.
   - Prompt-injection text in data is flagged and returned as data.
   - See [SECURITY.md](SECURITY.md) for the threat model and the tests behind each control.
-- **Testing:** 457 tests, all offline:
+- **Testing:** 459 tests, all offline:
   - unit tests (engine, ingest, masking, uploads, PostgreSQL snapshots)
   - REST integration tests
   - full OAuth flows
@@ -306,6 +349,8 @@ computer must stay on.
   - security headers, invalid input and SQL injection
   - a 540,000-row upload in 8 MB pieces, and a 300,000-row total checked exactly
   - frontend modules and static page checks (labels, heading order, contrast, size budget)
+  - rubric scenarios over the bakery examples: linked tables, masking, hidden fields, exact
+    totals, plain-English settings, and propose → confirm → undo with a valid audit chain
 - **Accessibility:** WCAG 2.2 AA:
   - colour contrast is checked by a test
   - skip links, labelled fields and visible focus
@@ -325,17 +370,34 @@ Output on this version of the code:
 
 ```
 $ npm test
-ℹ tests 457
-ℹ pass 457
+ℹ tests 459
+ℹ pass 459
 ℹ fail 0
 $ npm run test:coverage
 ℹ file                   | line % | branch % | funcs % | uncovered lines
-ℹ all files              |  93.09 |    94.30 |   95.20 |
+ℹ all files              |  93.09 |    94.31 |   95.20 |
 $ npm run lint
 > eslint .
-$ npm run smoke -- http://localhost:8080
-All 11 checks passed in 0.5 s
+$ npm run format:check
+All matched files use Prettier code style!
+$ npm run smoke -- https://promtwars-abc-nmiet.onrender.com
+Smoke test: https://promtwars-abc-nmiet.onrender.com
+PASS  health (first request, includes any cold start) (875 ms)
+PASS  home page with a strict content security policy
+PASS  site icon is served (no missing-favicon error in the browser console)
+PASS  browser config names its public base URL (Google sign-in configured)
+PASS  demo servers include demo-exchange (3 demos)
+PASS  public MCP URL lists tools without sign-in (8 tools)
+PASS  public tool call answers
+PASS  private MCP URL asks for sign-in (401 + WWW-Authenticate)
+PASS  protected resource metadata uses the public base URL
+PASS  authorization server metadata
+PASS  plan from a business description (source: template)
+All 11 checks passed in 3.2 s
 ```
+
+More output, including the live MCP calls and the headless browser check, is in
+[docs/TESTING_AND_DEMO.md](docs/TESTING_AND_DEMO.md).
 
 ### Logs
 
@@ -381,5 +443,11 @@ a 50,000-row CSV, asked to "add ravi@acme.in as editor" and copied a sample:
 
 ## 11. Live link
 
-**Live app:** _to be added after deployment_. The sample businesses on the home page answer
-without sign-in.
+**Live app:** https://promtwars-abc-nmiet.onrender.com
+
+- The sample businesses on the home page answer without sign-in.
+- The public MCP links work in any MCP client with no account:
+  `https://promtwars-abc-nmiet.onrender.com/mcp/demo-skyroute/public` and
+  `https://promtwars-abc-nmiet.onrender.com/mcp/demo-exchange/public`.
+- In the workspace (`/app.html`), **Try instant demo** creates a private server of your own in one
+  click.

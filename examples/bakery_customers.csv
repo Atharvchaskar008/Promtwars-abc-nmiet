@@ -1,0 +1,41 @@
+customer_id,customer_name,phone,email,area,segment,joined_on,staff_note
+C-001,Neel Placeholder,9800001373,neel.placeholder1@example.com,Aundh,retail,2025-10-19,collects in person
+C-002,Myra Dummy,9800002746,myra.dummy2@example.com,Viman Nagar,retail,2025-02-21,orders every Friday
+C-003,Meera Mockwala,9800004119,meera.mockwala3@example.com,Wakad,cafe,2025-02-05,likes eggless options
+C-004,Kabir Testkar,9800005492,kabir.testkar4@example.com,Viman Nagar,cafe,2025-06-20,
+C-005,Zoya Sample,9800006865,zoya.sample5@example.com,Kothrud,cafe,2025-01-10,pays by UPI
+C-006,Kabir Demo,9800008238,kabir.demo6@example.com,Baner,retail,2025-03-01,collects in person
+C-007,Diya Dummy,9800009611,diya.dummy7@example.com,Kothrud,corporate,2025-02-25,pays by UPI
+C-008,Myra Placeholder,9800010984,myra.placeholder8@example.com,Aundh,retail,2025-02-16,likes eggless options
+C-009,Om Demo,9800012357,om.demo9@example.com,Baner,cafe,2025-12-23,pays by UPI
+C-010,Kiara Placeholder,9800013730,kiara.placeholder10@example.com,Hadapsar,retail,2025-10-19,prefers morning pickup
+C-011,Aarav Demo,9800015103,aarav.demo11@example.com,Aundh,retail,2025-12-28,likes eggless options
+C-012,Om Placeholder,9800016476,om.placeholder12@example.com,Viman Nagar,cafe,2025-07-20,prefers morning pickup
+C-013,Yash Exempli,9800017849,yash.exempli13@example.com,Aundh,cafe,2025-03-12,likes eggless options
+C-014,Ira Testkar,9800019222,ira.testkar14@example.com,Wakad,corporate,2025-10-01,pays by UPI
+C-015,Ira Testkar,9800020595,ira.testkar15@example.com,Kothrud,retail,2025-09-22,
+C-016,Riya Placeholder,9800021968,riya.placeholder16@example.com,Aundh,retail,2025-02-14,orders every Friday
+C-017,Zoya Testkar,9800023341,zoya.testkar17@example.com,Aundh,cafe,2025-03-19,likes eggless options
+C-018,Diya Demo,9800024714,diya.demo18@example.com,Wakad,corporate,2025-02-27,collects in person
+C-019,Aarav Demo,9800026087,aarav.demo19@example.com,Wakad,corporate,2025-04-24,
+C-020,Meera Testkar,9800027460,meera.testkar20@example.com,Baner,retail,2025-06-07,pays by UPI
+C-021,Aarav Exempli,9800028833,aarav.exempli21@example.com,Viman Nagar,retail,2025-06-15,prefers morning pickup
+C-022,Diya Mockwala,9800030206,diya.mockwala22@example.com,Aundh,corporate,2025-03-03,pays by UPI
+C-023,Aarav Placeholder,9800031579,aarav.placeholder23@example.com,Kothrud,retail,2025-12-24,prefers morning pickup
+C-024,Meera Fictor,9800032952,meera.fictor24@example.com,Aundh,retail,2025-11-21,orders every Friday
+C-025,Kabir Exempli,9800034325,kabir.exempli25@example.com,Viman Nagar,retail,2025-03-15,pays by UPI
+C-026,Kiara Mockwala,9800035698,kiara.mockwala26@example.com,Wakad,retail,2025-12-26,likes eggless options
+C-027,Om Placeholder,9800037071,om.placeholder27@example.com,Kothrud,cafe,2025-04-19,likes eggless options
+C-028,Zoya Testkar,9800038444,zoya.testkar28@example.com,Hadapsar,retail,2025-06-08,prefers morning pickup
+C-029,Om Mockwala,9800039817,om.mockwala29@example.com,Kothrud,cafe,2025-06-19,collects in person
+C-030,Myra Demo,9800041190,myra.demo30@example.com,Aundh,retail,2025-07-25,orders every Friday
+C-031,Dev Placeholder,9800042563,dev.placeholder31@example.com,Kothrud,retail,2025-06-28,
+C-032,Riya Exempli,9800043936,riya.exempli32@example.com,Aundh,retail,2025-06-09,pays by UPI
+C-033,Diya Sample,9800045309,diya.sample33@example.com,Baner,corporate,2025-02-21,collects in person
+C-034,Tara Placeholder,9800046682,tara.placeholder34@example.com,Viman Nagar,cafe,2025-07-25,pays by UPI
+C-035,Dev Fictor,9800048055,dev.fictor35@example.com,Viman Nagar,corporate,2025-05-17,orders every Friday
+C-036,Yash Fictor,9800049428,yash.fictor36@example.com,Wakad,retail,2025-05-08,likes eggless options
+C-037,Riya Placeholder,9800050801,riya.placeholder37@example.com,Hadapsar,corporate,2025-02-24,
+C-038,Myra Mockwala,9800052174,myra.mockwala38@example.com,Viman Nagar,retail,2025-02-08,likes eggless options
+C-039,Saanvi Testkar,9800053547,saanvi.testkar39@example.com,Hadapsar,retail,2025-12-11,collects in person
+C-040,Rohan Dummy,9800054920,rohan.dummy40@example.com,Kothrud,retail,2025-06-02,likes eggless options

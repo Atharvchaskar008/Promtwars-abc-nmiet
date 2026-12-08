@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="t d">
+  <title id="t">AgentCraft access control and human-approved writes</title>
+  <desc id="d">Every request is capped by role (public, staff, editor). Reads strip hidden columns and mask restricted ones. Writes are proposed as a preview, confirmed by a person within 10 minutes and can be undone for 24 hours. Everything is recorded in a SHA-256 hash-chained audit log.</desc>
+  <style>
+    .bg{fill:#ffffff}.box{fill:#f3f6fc;stroke:#3b4a6b;stroke-width:1.5}.acc{fill:#e7efff;stroke:#2f5bd3;stroke-width:1.5}
+    .wr{fill:#fff6e6;stroke:#a15c00;stroke-width:1.5}
+    .h{fill:#0f172a;font:600 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    .s{fill:#374151;font:12.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    .ttl{fill:#0f172a;font:700 20px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    .n{fill:#2f5bd3}.nt{fill:#ffffff;font:700 13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    .a{stroke:#3b4a6b;stroke-width:1.6;fill:none}.m{fill:#3b4a6b}
+    .lbl{fill:#2f5bd3;font:600 12px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.wl{fill:#8a4d00}
+    @media (prefers-color-scheme:dark){.bg{fill:#0b1220}.box{fill:#172036;stroke:#94a3b8}.acc{fill:#13284f;stroke:#7aa2ff}
+      .wr{fill:#2e2210;stroke:#f0b45a}.h,.ttl{fill:#f1f5f9}.s{fill:#cbd5e1}.n{fill:#7aa2ff}.nt{fill:#0b1220}
+      .a{stroke:#94a3b8}.m{fill:#94a3b8}.lbl{fill:#9dbaff}.wl{fill:#f0b45a}}
+  </style>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="m" d="M0 0L10 5L0 10z"/></marker></defs>
+  <rect class="bg" width="960" height="540" rx="14"/>
+  <text class="ttl" x="30" y="40">Access control and human-approved writes</text>
+
+  <rect class="acc" x="30" y="70" width="200" height="300" rx="10"/>
+  <circle class="n" cx="56" cy="96" r="13"/><text class="nt" x="56" y="101" text-anchor="middle">1</text>
+  <text class="h" x="78" y="101">Role cap</text>
+  <text class="s" x="46" y="132">public &lt; staff &lt; editor</text>
+  <text class="s" x="46" y="160">scope = min(credential</text>
+  <text class="s" x="46" y="178">scope, current role)</text>
+  <text class="s" x="46" y="206">re-checked on every</text>
+  <text class="s" x="46" y="224">request; removing a</text>
+  <text class="s" x="46" y="242">member ends access</text>
+  <text class="s" x="46" y="270">tools above the scope</text>
+  <text class="s" x="46" y="288">are not even listed</text>
+  <text class="s" x="46" y="316">other servers answer</text>
+  <text class="s" x="46" y="334">404, like unknown ones</text>
+
+  <text class="lbl" x="260" y="82">READS: every tool answer</text>
+  <rect class="box" x="260" y="94" width="210" height="104" rx="10"/>
+  <circle class="n" cx="286" cy="120" r="13"/><text class="nt" x="286" y="125" text-anchor="middle">2</text>
+  <text class="h" x="308" y="125">Hidden stripped</text>
+  <text class="s" x="276" y="154">never selected, listed,</text>
+  <text class="s" x="276" y="172">searched or filtered</text>
+
+  <rect class="box" x="490" y="94" width="210" height="104" rx="10"/>
+  <circle class="n" cx="516" cy="120" r="13"/><text class="nt" x="516" y="125" text-anchor="middle">3</text>
+  <text class="h" x="538" y="125">Restricted masked</text>
+  <text class="s" x="506" y="154">98******38</text>
+  <text class="s" x="506" y="172">ka***@example.com · K***</text>
+
+  <rect class="box" x="720" y="94" width="210" height="104" rx="10"/>
+  <text class="h" x="736" y="125">Answer</text>
+  <text class="s" x="736" y="154">masked_fields, sources,</text>
+  <text class="s" x="736" y="172">version and as-of date</text>
+
+  <path class="a" d="M230 146H256" marker-end="url(#ar)"/>
+  <path class="a" d="M470 146H486" marker-end="url(#ar)"/>
+  <path class="a" d="M700 146H716" marker-end="url(#ar)"/>
+
+  <text class="lbl wl" x="260" y="240">WRITES: editors only, on tables the owner made editable</text>
+  <rect class="wr" x="260" y="252" width="210" height="118" rx="10"/>
+  <circle class="n" cx="286" cy="278" r="13"/><text class="nt" x="286" y="283" text-anchor="middle">4</text>
+  <text class="h" x="308" y="283">Propose</text>
+  <text class="s" x="276" y="312">validated preview with</text>
+  <text class="s" x="276" y="330">warnings; nothing changes</text>
+  <text class="s" x="276" y="348">yet (max 200 pending)</text>
+
+  <rect class="wr" x="490" y="252" width="210" height="118" rx="10"/>
+  <circle class="n" cx="516" cy="278" r="13"/><text class="nt" x="516" y="283" text-anchor="middle">5</text>
+  <text class="h" x="538" y="283">Confirm in 10 min</text>
+  <text class="s" x="506" y="312">a person confirms; refused</text>
+  <text class="s" x="506" y="330">if the record changed or</text>
+  <text class="s" x="506" y="348">another connection asks</text>
+
+  <rect class="wr" x="720" y="252" width="210" height="118" rx="10"/>
+  <circle class="n" cx="746" cy="278" r="13"/><text class="nt" x="746" y="283" text-anchor="middle">6</text>
+  <text class="h" x="768" y="283">Undo for 24 h</text>
+  <text class="s" x="736" y="312">people undo their own</text>
+  <text class="s" x="736" y="330">changes; the owner can</text>
+  <text class="s" x="736" y="348">undo any change</text>
+
+  <path class="a" d="M230 311H256" marker-end="url(#ar)"/>
+  <path class="a" d="M470 311H486" marker-end="url(#ar)"/>
+  <path class="a" d="M700 311H716" marker-end="url(#ar)"/>
+
+  <path class="a" d="M365 370V406" marker-end="url(#ar)"/>
+  <path class="a" d="M595 370V406" marker-end="url(#ar)"/>
+  <path class="a" d="M825 370V406" marker-end="url(#ar)"/>
+  <path class="a" d="M930 146H942V430H934" marker-end="url(#ar)"/>
+
+  <rect class="acc" x="30" y="410" width="900" height="100" rx="10"/>
+  <circle class="n" cx="56" cy="436" r="13"/><text class="nt" x="56" y="441" text-anchor="middle">7</text>
+  <text class="h" x="78" y="441">SHA-256 hash-chained audit log</text>
+  <text class="s" x="46" y="468">Each entry's hash covers the previous hash, from a per-server genesis. Editing, removing or reordering an entry is</text>
+  <text class="s" x="46" y="487">detected at that entry: audit.verify() returns { valid: true } only for an intact chain. Emails and phones are masked</text>
+  <text class="s" x="46" y="503">in entries, and applied changes are recorded as field names only.</text>
+</svg>

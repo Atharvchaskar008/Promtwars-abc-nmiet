@@ -9,12 +9,16 @@ import { addClient } from './store.js';
 
 const GRANT_TYPES = ['authorization_code', 'refresh_token'];
 
-/** RFC 7591 client metadata we act on. Other fields (logo_uri, scope…) are ignored. */
+/**
+ * RFC 7591 client metadata we act on. Other fields (logo_uri, scope…) are ignored. Apps often
+ * list grant and response types this server does not offer (for example `client_credentials`);
+ * RFC 7591 lets the server drop those, so only the supported values are kept.
+ */
 const RegistrationSchema = z.object({
   redirect_uris: z.array(z.string()).min(1).max(5),
   client_name: z.string().max(500).optional(),
-  grant_types: z.array(z.enum(GRANT_TYPES)).min(1).optional(),
-  response_types: z.array(z.literal('code')).min(1).optional(),
+  grant_types: z.array(z.string().max(200)).min(1).max(20).optional(),
+  response_types: z.array(z.string().max(100)).min(1).max(10).optional(),
   token_endpoint_auth_method: z.string().max(100).optional(),
 });
 
@@ -35,7 +39,22 @@ export function parseRegistration(body) {
       description: `${field}: ${issue.message}`,
     };
   }
-  const { redirect_uris, client_name, grant_types } = parsed.data;
+  const { redirect_uris, client_name, grant_types, response_types } = parsed.data;
+  const grants = grant_types ? GRANT_TYPES.filter((g) => grant_types.includes(g)) : GRANT_TYPES;
+  if (grants.length === 0) {
+    return {
+      ok: false,
+      error: 'invalid_client_metadata',
+      description: `grant_types: none of them is supported; use ${GRANT_TYPES.join(' or ')}`,
+    };
+  }
+  if (response_types && !response_types.includes('code')) {
+    return {
+      ok: false,
+      error: 'invalid_client_metadata',
+      description: 'response_types: only "code" is supported',
+    };
+  }
   for (const [i, uri] of redirect_uris.entries()) {
     const problem = redirectUriProblem(uri);
     if (problem) {
@@ -51,7 +70,7 @@ export function parseRegistration(body) {
     metadata: {
       client_name: plainText(client_name, 64) || 'Unnamed app',
       redirect_uris: [...new Set(redirect_uris)],
-      grant_types: grant_types ? [...new Set(grant_types)] : [...GRANT_TYPES],
+      grant_types: [...grants],
       response_types: ['code'],
     },
   };

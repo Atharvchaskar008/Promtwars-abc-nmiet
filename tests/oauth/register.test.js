@@ -44,6 +44,25 @@ test('registers a public client and returns its metadata once', async () => {
   assert.equal(store.get(id).oauth.clients.size, 1);
 });
 
+test('grant and response types the server does not offer are dropped, not refused', async () => {
+  const { register } = await setup();
+  const res = await register({
+    redirect_uris: ['https://a.example/cb'],
+    client_name: 'Hosted AI app',
+    grant_types: [
+      'authorization_code',
+      'refresh_token',
+      'client_credentials',
+      'authorization_code',
+    ],
+    response_types: ['code', 'token'],
+    token_endpoint_auth_method: 'none',
+  });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  assert.deepEqual(res.body.grant_types, ['authorization_code', 'refresh_token']);
+  assert.deepEqual(res.body.response_types, ['code']);
+});
+
 test('bad registrations get OAuth errors', async () => {
   const { register } = await setup();
   const cases = [

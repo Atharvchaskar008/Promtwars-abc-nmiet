@@ -57,6 +57,25 @@ test('a valid document becomes client metadata; the fetch never follows redirect
   assert.equal(calls[0].options.timeoutMs, 5_000);
 });
 
+test('a metadata document listing extra grant types is accepted with the supported ones', async () => {
+  const { fetchImpl } = serving({
+    ...DOC,
+    grant_types: [
+      'authorization_code',
+      'refresh_token',
+      'urn:ietf:params:oauth:grant-type:jwt-bearer',
+    ],
+    response_types: ['code'],
+  });
+  const result = await fetchClientMetadata(DOC_URL, { fetchImpl, resolveDns: publicDns });
+  assert.equal(result.ok, true, result.reason);
+  assert.deepEqual(result.metadata.grant_types, ['authorization_code', 'refresh_token']);
+  const { fetchImpl: noCodes } = serving({ ...DOC, grant_types: ['client_credentials'] });
+  const refused = await fetchClientMetadata(DOC_URL, { fetchImpl: noCodes, resolveDns: publicDns });
+  assert.equal(refused.ok, false);
+  assert.match(refused.reason, /grant_types: none of them is supported/);
+});
+
 test('bad documents are refused with a reason', async () => {
   const cases = [
     [serving({ ...DOC, client_id: 'https://other.example/c.json' }), /different client_id/],

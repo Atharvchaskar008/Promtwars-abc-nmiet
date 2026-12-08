@@ -29,8 +29,8 @@ VS Code and desktop AI apps can use. You decide who sees what.
   have Indian-style personal fields, linked tables and a daily price series, so every tool can be
   tried with no upload ([details](#synthetic-sample-data)).
 - **Verified** on the current code:
-  - `npm test`: 455 of 455 tests pass, all offline.
-  - `npm run test:coverage`: 93.08 % lines, 94.32 % branches, 95.20 % functions
+  - `npm test`: 457 of 457 tests pass, all offline.
+  - `npm run test:coverage`: 93.09 % lines, 94.30 % branches, 95.20 % functions
     (thresholds 85 / 70 / 85).
   - `npm run lint`: no problems. `npm run smoke`: 11 of 11 checks pass.
 - **Readable server logs.** One JSON line per event: `server listening`, `server created`,
@@ -298,7 +298,7 @@ computer must stay on.
   - Keys and tokens are stored only as keyed hashes.
   - Prompt-injection text in data is flagged and returned as data.
   - See [SECURITY.md](SECURITY.md) for the threat model and the tests behind each control.
-- **Testing:** 455 tests, all offline:
+- **Testing:** 457 tests, all offline:
   - unit tests (engine, ingest, masking, uploads, PostgreSQL snapshots)
   - REST integration tests
   - full OAuth flows
@@ -325,12 +325,12 @@ Output on this version of the code:
 
 ```
 $ npm test
-ℹ tests 455
-ℹ pass 455
+ℹ tests 457
+ℹ pass 457
 ℹ fail 0
 $ npm run test:coverage
 ℹ file                   | line % | branch % | funcs % | uncovered lines
-ℹ all files              |  93.08 |    94.32 |   95.20 |
+ℹ all files              |  93.09 |    94.30 |   95.20 |
 $ npm run lint
 > eslint .
 $ npm run smoke -- http://localhost:8080

@@ -6,6 +6,36 @@ VS Code and desktop AI apps can use. You decide who sees what.
 
 **Live app:** _to be added after deployment_
 
+## At a glance
+
+- **No login or signup pages.**
+  - The website (`/`) answers live MCP demos without any account.
+  - In the workspace (`/app.html`) you type a request and press Enter. The first request starts
+    an anonymous guest session in the background (Firebase Anonymous Auth), and the server is
+    built straight away.
+  - Google sign-in is optional, in the header menu. It unlocks 1 GB files and team sharing by
+    verified email.
+  - The only other page is the OAuth consent step that an AI app opens when it connects to a
+    private server.
+- **Two databases, each for one job.**
+  - **DuckDB** holds the table data: one database file per MCP server under `DATA_DIR`, or in
+    memory when `DATA_DIR` is not set. Every tool answer is SQL with bound parameters.
+  - **PostgreSQL** (`DATABASE_URL`, for example Neon) keeps servers, members, keys and the audit
+    log across restarts. Without it, the app falls back to memory automatically.
+- **Synthetic data for instant evaluation.** `npm run presets` (`scripts/generate-presets.js`)
+  generates three fictional businesses: SkyRoute Airways, Glow & Co. and Demo Exchange Data. They
+  have Indian-style personal fields, linked tables and a daily price series, so every tool can be
+  tried with no upload ([details](#synthetic-sample-data)).
+- **Verified** on the current code:
+  - `npm test`: 454 of 454 tests pass, all offline.
+  - `npm run test:coverage`: 93.08 % lines, 94.29 % branches, 95.20 % functions
+    (thresholds 85 / 70 / 85).
+  - `npm run lint`: no problems. `npm run smoke`: 11 of 11 checks pass.
+- **Readable server logs.** One JSON line per event: `server listening`, `server created`,
+  `upload complete`, `server built from uploads`, `configure proposal` and one per request. They
+  hold ids and counts only. Tokens, keys, database passwords and email addresses are redacted
+  ([example](#logs)).
+
 ---
 
 ## 1. Vertical
@@ -93,7 +123,9 @@ The deliverable is a live MCP server, not a chatbot: conversations happen in the
   types, counts), never rows. Its output is cleaned and validated, and rule-based templates take
   over if it is slow or unavailable.
 - **Access model.**
-  - People sign in with Firebase (Google, or a one-click guest account).
+  - Nobody has to sign up. The first request in the workspace starts an anonymous Firebase guest
+    session in the background. Google sign-in is optional and unlocks 1 GB files and team sharing
+    by verified email.
   - AI apps sign in through OAuth 2.1 with PKCE, or use a personal `ack_` access key that is stored
     only as a keyed hash.
   - Every credential is bound to one server.
@@ -105,20 +137,20 @@ The deliverable is a live MCP server, not a chatbot: conversations happen in the
 
 ## 6. Tech stack
 
-| Layer      | Choice                                                                  |
-| ---------- | ----------------------------------------------------------------------- |
-| Runtime    | Node.js 24, ES modules                                                  |
-| HTTP       | Express 5, Helmet (strict CSP), express-rate-limit                      |
-| MCP        | Official MCP TypeScript SDK v2 (`@modelcontextprotocol/server`, `node`) |
-| Validation | zod 4                                                                   |
-| Tables     | DuckDB (`@duckdb/node-api`), one database file per MCP server           |
-| Settings   | PostgreSQL (`pg`, for example Neon) for servers, members, keys, audit   |
-| AI         | Google Gemini via `@google/genai`                                       |
-| Identity   | Firebase Authentication (Google + anonymous), `firebase-admin`          |
-| Frontend   | Plain HTML, CSS and ES modules; no framework, no build step             |
-| Media      | Optional images and captioned videos from Cloudinary                    |
-| Tests      | `node:test`, supertest, the MCP client SDK for end-to-end MCP tests     |
-| Hosting    | Docker image for Render with a 10 GB disk (`render.yaml`) or Cloud Run  |
+| Layer      | Choice                                                                              |
+| ---------- | ----------------------------------------------------------------------------------- |
+| Runtime    | Node.js 24, ES modules                                                              |
+| HTTP       | Express 5, Helmet (strict CSP), express-rate-limit                                  |
+| MCP        | Official MCP TypeScript SDK v2 (`@modelcontextprotocol/server`, `node`)             |
+| Validation | zod 4                                                                               |
+| Tables     | DuckDB (`@duckdb/node-api`): one file per MCP server, or in memory                  |
+| Settings   | PostgreSQL (`pg`, for example Neon): servers, members, keys, audit; memory fallback |
+| AI         | Google Gemini via `@google/genai`                                                   |
+| Identity   | Firebase Authentication: automatic guest session, optional Google; `firebase-admin` |
+| Frontend   | Plain HTML, CSS and ES modules; no framework, no build step                         |
+| Media      | Optional images and captioned videos from Cloudinary                                |
+| Tests      | `node:test`, supertest, the MCP client SDK for end-to-end MCP tests                 |
+| Hosting    | Docker image for Render with a 10 GB disk (`render.yaml`) or Cloud Run              |
 
 ## 7. How it works
 
@@ -141,7 +173,8 @@ AI app ──► /mcp/:serverId ──► OAuth token or access key ──► ro
 - **Website (`/`):** explains MCP in plain words and shows a diagram with a live answer from a
   sample airline's MCP server. It also has an owner roadmap, a plan suggester and live demos.
 - **Workspace (`/app.html`):** one composer. Describe and attach files to create an MCP server.
-  With a server open, type a change request.
+  There is no sign-up step: the first request starts a guest session by itself. With a server
+  open, type a change request.
   The result card shows:
   - the MCP server link
   - a "Create access key" button (the key is shown once)
@@ -152,10 +185,24 @@ AI app ──► /mcp/:serverId ──► OAuth token or access key ──► ro
 - **MCP endpoints:**
   - `/mcp/:serverId`: always needs sign-in or a key.
   - `/mcp/:serverId/public`: public tools only, and only in public mode.
-- **Sample businesses**, rebuilt at start-up, are fictional:
-  - SkyRoute Airways
-  - Glow & Co. (D2C skincare)
-  - Demo Exchange Data
+- **Sample businesses**, rebuilt at start-up from synthetic data (below).
+
+### Synthetic sample data
+
+`scripts/generate-presets.js` (`npm run presets`) writes the three sample businesses to
+`src/presets/<id>/`. It uses a seeded random generator (mulberry32, seed 2026) and a fixed date
+(7 Dec 2026), so every run produces the same files and tests can check exact answers. The data is
+fictional but shaped like Indian small-business records: Indian names and cities, 10-digit mobile
+numbers, `example.com` emails and amounts in rupees, so the personal-data masking shows.
+
+| Sample                    | Tables (rows) and documents                                                                  | What it lets you try                                                                                                  |
+| ------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| SkyRoute Airways          | flights (120, public), customers (200), bookings (600), complaints (150); 3 policy documents | linked tables (bookings → customers and flights), overdue complaints, a planted prompt-injection text that is flagged |
+| Glow & Co. (D2C skincare) | customers (300), orders (1,500), products (40), leads (80); 2 documents                      | customer segments, inactive customers, order totals, lead follow-ups                                                  |
+| Demo Exchange Data        | daily prices (3,600: 20 fictional symbols × 180 days, open/high/low/close/volume, public)    | time series: `price_trend`, `top_movers`, `compare_symbols`                                                           |
+
+They are loaded at start-up as demo servers, so the home page and the public MCP links
+(`/mcp/demo-skyroute/public`, `/mcp/demo-exchange/public`) answer with no upload and no account.
 
 ### Project layout
 
@@ -173,6 +220,7 @@ src/
   store/      server records, chunked uploads, background builds, PostgreSQL snapshots
   writes/     propose / confirm / undo changes
 public/       website, workspace, CSS and browser modules
+scripts/      synthetic data generator, smoke test, Cloud Run deploy
 tests/        unit, integration, MCP, OAuth, security and frontend tests
 ```
 
@@ -248,7 +296,7 @@ computer must stay on.
   - Keys and tokens are stored only as keyed hashes.
   - Prompt-injection text in data is flagged and returned as data.
   - See [SECURITY.md](SECURITY.md) for the threat model and the tests behind each control.
-- **Testing:** about 450 tests, all offline:
+- **Testing:** 454 tests, all offline:
   - unit tests (engine, ingest, masking, uploads, PostgreSQL snapshots)
   - REST integration tests
   - full OAuth flows
@@ -268,6 +316,41 @@ computer must stay on.
   - no framework or build step
   - the whole site is under 250 KB, with a test enforcing the budget
   - decorative canvas animation only while visible
+
+### Verification
+
+Output on this version of the code:
+
+```
+$ npm test
+ℹ tests 454
+ℹ pass 454
+ℹ fail 0
+$ npm run test:coverage
+ℹ file                   | line % | branch % | funcs % | uncovered lines
+ℹ all files              |  93.08 |    94.29 |   95.20 |
+$ npm run lint
+> eslint .
+$ npm run smoke -- http://localhost:8080
+All 11 checks passed in 0.5 s
+```
+
+### Logs
+
+`src/logger.js` writes one JSON line per event to the console. Every line is redacted: bearer
+tokens, `ack_` keys, OAuth codes, API keys, database passwords and email addresses never appear.
+Milestone lines hold ids and counts only. Real lines from a run (timestamps removed) that uploaded
+a 50,000-row CSV, asked to "add ravi@acme.in as editor" and copied a sample:
+
+```json
+{"level":"info","msg":"server listening","port":8080,"baseUrl":"http://localhost:8080","engine":"duckdb","database":true,"dataDir":true,"demos":3,"maxTableBytes":1073741824,"maxRows":50000000}
+{"level":"info","msg":"upload started","kind":"csv","bytes":3054903,"chunks":12}
+{"level":"info","msg":"upload complete","chunks":12}
+{"level":"info","msg":"server build started","id":"s-e8a7f74957db64ddc287","files":1,"bytes":3054903}
+{"level":"info","msg":"server built from uploads","id":"s-e8a7f74957db64ddc287","mode":"private","datasets":1,"tools":6,"rows":50000,"bytes":3054903,"ms":1152}
+{"level":"info","msg":"configure proposal","id":"s-e8a7f74957db64ddc287","mode":"private","datasets":1,"tools":6,"source":"rules","settings":0,"members":1}
+{"level":"info","msg":"server created","id":"s-05d69710f36d91d6734b","mode":"public","datasets":4,"tools":20,"source":"preset"}
+```
 
 ## 10. Assumptions and limitations
 

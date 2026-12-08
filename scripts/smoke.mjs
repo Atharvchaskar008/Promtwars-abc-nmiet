@@ -80,6 +80,14 @@ const checks = [
     },
   ],
   [
+    'site icon is served (no missing-favicon error in the browser console)',
+    async () => {
+      const { res } = await call('/favicon.svg');
+      expect(res.status === 200, `status ${res.status}`);
+      expect(/svg/.test(res.headers.get('content-type') ?? ''), 'not an SVG');
+    },
+  ],
+  [
     'browser config names its public base URL',
     async () => {
       const { res, text } = await call('/api/config');
@@ -187,6 +195,7 @@ const checks = [
 ];
 
 console.log(`Smoke test: ${base}`);
+const startedAt = performance.now();
 let failed = 0;
 for (const [name, run] of checks) {
   try {
@@ -197,5 +206,10 @@ for (const [name, run] of checks) {
     console.log(`FAIL  ${name}: ${error.message}`);
   }
 }
-console.log(failed ? `${failed} of ${checks.length} checks failed` : `All ${checks.length} passed`);
+const seconds = ((performance.now() - startedAt) / 1000).toFixed(1);
+console.log(
+  failed
+    ? `${failed} of ${checks.length} checks failed (${seconds} s)`
+    : `All ${checks.length} checks passed in ${seconds} s`,
+);
 process.exitCode = failed ? 1 : 0;

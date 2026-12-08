@@ -45,6 +45,7 @@ const PLACEHOLDER = {
 
 const state = {
   user: null,
+  authReady: false,
   authAvailable: true,
   servers: [],
   presets: [],
@@ -158,7 +159,7 @@ function renderServerMenu() {
   const hint = byId('servers-hint');
   if (!state.user) {
     hint.textContent = state.authAvailable
-      ? 'Sign in to see your MCP servers.'
+      ? 'Your MCP servers appear here after your first request. No sign-up needed.'
       : 'Sign-in is not set up on this server.';
     hint.hidden = false;
     list.replaceChildren();
@@ -567,7 +568,35 @@ async function run(job) {
   }
 }
 
-function renderSignInCard() {
+/** Tables over the guest limit need a Google account; anything else can start as a guest. */
+const needsGoogle = (job) =>
+  job.attachments.some((a) => a.kind === 'table' && a.bytes > ATTACHMENT_LIMITS.maxTableBytesGuest);
+
+/**
+ * A request is waiting and nobody is signed in. There is no sign-up step: a guest session starts
+ * in the background and onUserChange runs the request. The sign-in card is only a fallback: when
+ * sign-in is not set up, a file needs a Google account, or the guest session could not start.
+ */
+async function continueSignedOut() {
+  if (!state.authReady) {
+    say('Getting ready…'); // onUserChange continues once a saved sign-in is known.
+    return;
+  }
+  const google = needsGoogle(state.pending);
+  if (state.authAvailable && !google) {
+    say('Starting a guest session…');
+    try {
+      await signInAsGuest();
+      return;
+    } catch (err) {
+      showError(errorText(err)); // For example, guest sign-in is turned off in Firebase.
+    }
+  }
+  renderSignInCard(google);
+  say('Sign in to continue. Your request is kept.');
+}
+
+function renderSignInCard(google) {
   document.getElementById('signin-card')?.remove();
   const signIn = (fn) => () => fn().catch((err) => showError(errorText(err)));
   appendMessage(
@@ -579,9 +608,11 @@ function renderSignInCard() {
       h(
         'p',
         { class: 'hint' },
-        state.authAvailable
-          ? 'Your sign-in decides who can open the server. Your request is kept and runs right after.'
-          : 'Sign-in is not set up on this server yet.',
+        !state.authAvailable
+          ? 'Sign-in is not set up on this server yet.'
+          : google
+            ? 'Files over 200 MB need a Google account. Your request is kept and runs right after.'
+            : 'A guest session could not start. Your request is kept and runs right after.',
       ),
       state.authAvailable &&
         h(
@@ -592,11 +623,12 @@ function renderSignInCard() {
             { type: 'button', class: 'primary', on: { click: signIn(signInWithGoogle) } },
             'Sign in with Google',
           ),
-          h(
-            'button',
-            { type: 'button', on: { click: signIn(signInAsGuest) } },
-            'Continue as guest',
-          ),
+          !google &&
+            h(
+              'button',
+              { type: 'button', on: { click: signIn(signInAsGuest) } },
+              'Continue as guest',
+            ),
         ),
     ),
   );
@@ -728,8 +760,7 @@ async function handleSend() {
   addUserMessage(text, job.attachments);
   if (!state.user) {
     state.pending = job;
-    renderSignInCard();
-    say('Sign in to continue. Your request is kept.');
+    await continueSignedOut();
     return;
   }
   await run(job);
@@ -907,22 +938,32 @@ loadManifest().then((manifest) => attachMedia(document, manifest));
 
 onUserChange(async (user, reason) => {
   state.user = user;
+  state.authReady = true;
   state.authAvailable = reason !== 'unavailable';
   byId('account-who').textContent = !state.authAvailable
     ? 'Sign-in unavailable'
     : user
       ? describeUser(user)
       : 'Sign in';
-  byId('btn-google').hidden = Boolean(user) || !state.authAvailable;
+  // Guests can still switch to Google for 1 GB files and team sharing.
+  byId('btn-google').hidden = Boolean(user && !user.isAnonymous) || !state.authAvailable;
   byId('btn-guest').hidden = Boolean(user) || !state.authAvailable;
   byId('btn-signout').hidden = !user;
   closeMenus();
   if (!user && state.activeServerId) startNew();
   await refreshServers().catch((err) => showError(errorText(err)));
-  if (user && state.pending) {
+  if (!state.pending) return;
+  if (user) {
     const job = state.pending;
     state.pending = null;
     document.getElementById('signin-card')?.remove();
     await run(job);
+  } else if (!document.getElementById('signin-card')) {
+    await continueSignedOut();
   }
-}).catch((err) => showError(errorText(err)));
+}).catch((err) => {
+  state.authReady = true;
+  state.authAvailable = false;
+  showError(errorText(err));
+  if (state.pending) continueSignedOut();
+});

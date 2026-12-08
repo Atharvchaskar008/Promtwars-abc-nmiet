@@ -263,7 +263,10 @@ export function createPlanner({ gemini, clock, logger, perMinute = LIMITS.planGe
       });
       return sanitizePlan(raw);
     } catch (error) {
-      logger?.warn('gemini plan failed, using templates', { reason: error.name });
+      logger?.warn('gemini plan failed, using templates', {
+        reason: error.name,
+        status: error.status ?? null,
+      });
       return templatePlan(description);
     }
   };

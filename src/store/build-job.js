@@ -1,12 +1,13 @@
 import { actorFromUser } from '../access/audit.js';
 import { AppError } from '../errors.js';
+import { logFields } from './blueprint.js';
 import { loadServerData, serverShell } from './server-model.js';
 
 /**
  * Starts building a server from claimed uploads. The server is in the store at once with
  * `status: 'building'` and a `progress` step, so the app can poll it; it becomes `ready`, or
  * `failed` with a message that is safe to show. Upload files are deleted when the build ends.
- * @param {{ store: object, uploads: object, clock: { now(): number }, logger: { error: Function } }} deps
+ * @param {{ store: object, uploads: object, clock: { now(): number }, logger: { info: Function, error: Function } }} deps
  * @param {object} input validated create input (with `uploads`)
  * @param {{ id: string, name: string, kind: 'csv' | 'json', size: number, path: string }[]} files claimed uploads, in input order
  * @param {{ id: string, owner: object, now: number, limits: object, engine: object }} options
@@ -23,6 +24,7 @@ export function buildFromUploads({ store, uploads, clock, logger }, input, files
     path: file.path,
     audience: input.uploads[i].audience,
   }));
+  const started = clock.now();
   const done = (async () => {
     try {
       await loadServerData(
@@ -45,6 +47,13 @@ export function buildFromUploads({ store, uploads, clock, logger }, input, files
         type: 'server_created',
         actor: actorFromUser(options.owner, 'owner'),
         details: { datasets: server.datasets.size, tools: server.design.tools.length },
+      });
+      const rows = [...server.datasets.values()].reduce((sum, d) => sum + d.profile.rowCount, 0);
+      logger.info('server built from uploads', {
+        ...logFields(server),
+        rows,
+        bytes: server.dataBytes,
+        ms: clock.now() - started,
       });
     } catch (error) {
       server.status = 'failed';

@@ -492,7 +492,10 @@ export function createConfigurator({
       const clean = sanitizeConfigureProposal(server, expanded);
       return { ...clean, source: 'gemini' };
     } catch (error) {
-      logger?.warn('gemini configure failed, using rules', { reason: error.name });
+      logger?.warn('gemini configure failed, using rules', {
+        reason: error.name,
+        status: error.status ?? null,
+      });
       return rulesConfigure(server, instruction);
     }
   };

@@ -62,6 +62,22 @@ export const uploadsDir = (config) =>
     : join(tmpdir(), 'agentcraft-uploads');
 
 /**
+ * What a start-up log line says about this instance: settings and counts only, no secrets.
+ * @param {object} config loaded config
+ * @param {number} demos number of demo servers ready
+ */
+export const startupSummary = (config, demos) => ({
+  port: config.port,
+  baseUrl: config.publicBaseUrl,
+  engine: 'duckdb',
+  database: Boolean(config.databaseUrl),
+  dataDir: Boolean(config.engine?.dataDir),
+  demos,
+  maxTableBytes: config.limits.maxTableBytes,
+  maxRows: config.limits.maxRows,
+});
+
+/**
  * Builds the Express application. Every external dependency is injected so tests stay offline
  * and deterministic.
  * @param {object} [deps]
@@ -115,7 +131,7 @@ export function createApp(deps = {}) {
 
   const { bodyLimits } = config;
   // Chunks are raw bytes with their own per-person limits; mounted before every JSON parser.
-  app.use(uploadsRouter({ uploads, config, signedIn }));
+  app.use(uploadsRouter({ uploads, config, logger, signedIn }));
   app.use('/mcp', openCors, express.json({ limit: bodyLimits.mcp }));
   app.use(
     '/oauth',
@@ -136,7 +152,7 @@ export function createApp(deps = {}) {
   app.use(membersRouter({ store, clock, auth, limits: config.limits }));
   app.use(keysRouter({ store, clock, auth, config }));
   app.use(settingsRouter({ store, clock, auth, config }));
-  app.use(configureRouter({ store, config, auth, configure }));
+  app.use(configureRouter({ store, config, logger, auth, configure }));
   app.use(testToolsRouter({ store, config, clock, auth }));
   app.use(changesRouter({ store, clock, auth }));
   app.use(publishRouter({ store, config, auth }));
@@ -160,6 +176,8 @@ export function createApp(deps = {}) {
   app.use(revokeRouter({ store, config, clock }));
   app.use(mcpRouter({ store, config, clock, logger }));
 
+  // Browsers ask for /favicon.ico on every page, including ones that don't link the icon.
+  app.get('/favicon.ico', (_req, res) => res.redirect(301, '/favicon.svg'));
   app.use(
     express.static(PUBLIC_DIR, {
       maxAge: '10m',

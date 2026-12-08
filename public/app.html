@@ -9,6 +9,7 @@
       content="Describe your business, attach your files and get a secure MCP server link for ChatGPT, Gemini and other AI apps."
     />
     <meta name="theme-color" content="#f5f5f4" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/app.css" />
     <script type="module" src="/js/app.js"></script>
@@ -30,7 +31,9 @@
         <details id="servers-menu" class="menu">
           <summary>My MCP servers</summary>
           <div class="menu-panel">
-            <p id="servers-hint" class="hint">Sign in to see your MCP servers.</p>
+            <p id="servers-hint" class="hint">
+              Your MCP servers appear here after your first request. No sign-up needed.
+            </p>
             <ul id="connector-list" class="menu-list"></ul>
             <button type="button" id="btn-new-connector">New MCP server</button>
           </div>
@@ -39,8 +42,9 @@
           <summary id="account-who">Sign in</summary>
           <div class="menu-panel">
             <p id="account-note" class="hint">
-              Your sign-in decides which MCP servers you can open. Guests keep two servers for 24
-              hours.
+              No sign-up needed: your first request starts a guest session in this browser (two
+              servers, files up to 200 MB, kept 24 hours). Sign in with Google for files up to 1 GB
+              and team sharing; servers made as a guest stay with the guest session.
             </p>
             <button type="button" id="btn-google" class="primary">Sign in with Google</button>
             <button type="button" id="btn-guest">Continue as guest</button>

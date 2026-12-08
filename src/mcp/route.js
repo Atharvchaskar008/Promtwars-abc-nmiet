@@ -9,6 +9,7 @@ import { createLimiter, keyByCredential, keyByIp } from '../access/ratelimit.js'
 import { resolveCredential } from '../access/resolve.js';
 import { publicEndpointScope } from '../access/scopes.js';
 import { APP } from '../config.js';
+import { captureNotices } from '../logger.js';
 import { OAUTH_SCOPES, oauthUrls } from '../oauth/metadata.js';
 import { SERVER_ID } from '../store/memory-store.js';
 import { todayIn } from '../time.js';
@@ -81,11 +82,14 @@ export function mcpRouter({ store, config, clock, logger }) {
   const mcpClock = { now: () => clock.now(), today: () => todayIn(clock.now(), APP.timeZone) };
   const onError = (error, tool) => logger.error('tool failed', { tool, message: error.message });
   const factory = ({ authInfo }) => buildMcpServer({ ...authInfo.extra, clock: mcpClock, onError });
-  const modern = createMcpHandler(factory, {
-    legacy: 'reject',
-    responseMode: 'json',
-    onerror: (error) => logger.warn('mcp request rejected', { message: error.message }),
-  });
+  // The SDK notes once that JSON answers drop mid-call notifications; that is the intent here.
+  const modern = captureNotices(logger, () =>
+    createMcpHandler(factory, {
+      legacy: 'reject',
+      responseMode: 'json',
+      onerror: (error) => logger.warn('mcp request rejected', { message: error.message }),
+    }),
+  );
   const legacy = jsonLegacyHandler(factory);
   const handler = {
     fetch: async (request, options) =>

@@ -1,4 +1,4 @@
-import { createApp, dataUsage, systemClock, uploadsDir } from './app.js';
+import { createApp, dataUsage, startupSummary, systemClock, uploadsDir } from './app.js';
 import { loadConfig } from './config.js';
 import { createDataEngine } from './engine/duckdb.js';
 import { createLogger } from './logger.js';
@@ -39,7 +39,7 @@ await uploads.sweep();
 uploads.start();
 const app = createApp({ config, logger, store, uploads });
 const server = app.listen(config.port, () => {
-  logger.info('AgentCraft listening', { port: config.port, baseUrl: config.publicBaseUrl });
+  logger.info('server listening', startupSummary(config, demos.length));
 });
 
 const shutdown = () => {

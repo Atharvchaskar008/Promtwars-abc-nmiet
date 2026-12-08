@@ -21,10 +21,10 @@ const INDEX = /^\d{1,6}$/;
  *   writes one chunk at its offset, so retries and any order are safe.
  * - `DELETE /api/uploads/:uploadId` cancels.
  * Mounted before the JSON parser: only this router reads chunk bodies, as raw bytes.
- * @param {{ uploads: object, config: object, signedIn: import('express').RequestHandler }} deps
+ * @param {{ uploads: object, config: object, logger: { info: Function }, signedIn: import('express').RequestHandler }} deps
  * @returns {import('express').Router}
  */
-export function uploadsRouter({ uploads, config, signedIn }) {
+export function uploadsRouter({ uploads, config, logger, signedIn }) {
   const router = Router();
   const { rateLimits, bodyLimits } = config;
   const initLimit = createLimiter(rateLimits.uploadInit, { key: keyByUser });
@@ -34,7 +34,9 @@ export function uploadsRouter({ uploads, config, signedIn }) {
 
   router.post('/api/uploads', signedIn, initLimit, json, async (req, res) => {
     const file = parseOrThrow(InitSchema, req.body);
-    res.status(201).json(await uploads.init(req.user, file));
+    const reserved = await uploads.init(req.user, file);
+    logger.info('upload started', { kind: file.kind, bytes: file.size, chunks: reserved.chunks });
+    res.status(201).json(reserved);
   });
 
   router.put(
@@ -48,7 +50,11 @@ export function uploadsRouter({ uploads, config, signedIn }) {
       }
       if (!INDEX.test(req.params.index)) throw errors.validation('Chunk index must be a number');
       const index = Number(req.params.index);
-      res.json(await uploads.writeChunk(req.user, req.params.uploadId, index, req.body));
+      const progress = await uploads.writeChunk(req.user, req.params.uploadId, index, req.body);
+      if (progress.received === progress.chunks) {
+        logger.info('upload complete', { chunks: progress.chunks });
+      }
+      res.json(progress);
     },
   );
 

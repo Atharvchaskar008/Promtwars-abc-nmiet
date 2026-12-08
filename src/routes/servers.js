@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { actorFromUser } from '../access/audit.js';
 import { loadServer, requireOwner, roleFor } from '../auth/roles.js';
 import { listPresets } from '../presets/index.js';
-import { blueprint, serverSummary } from '../store/blueprint.js';
+import { blueprint, logFields, serverSummary } from '../store/blueprint.js';
 import { buildFromUploads } from '../store/build-job.js';
 import { buildServer, parseCreateInput, serverFromPreset } from '../store/server-model.js';
 
@@ -16,7 +16,8 @@ import { buildServer, parseCreateInput, serverFromPreset } from '../store/server
 export function serversRouter({ store, uploads, config, clock, logger, auth }) {
   const router = Router();
   const view = (server) => ({ baseUrl: config.publicBaseUrl, expiresAt: store.expiresAt(server) });
-  const created = (req, res, server) => {
+  const created = (req, res, server, source) => {
+    logger.info('server created', { ...logFields(server), source });
     server.audit.append({
       at: clock.now(),
       type: 'server_created',
@@ -56,7 +57,7 @@ export function serversRouter({ store, uploads, config, clock, logger, auth }) {
     const input = parseCreateInput(req.body);
     store.assertCapacity(req.user);
     if (input.uploads.length === 0) {
-      created(req, res, store.add(await buildServer(input, options(req))));
+      created(req, res, store.add(await buildServer(input, options(req))), 'tables');
       return;
     }
     const files = uploads.claim(
@@ -69,6 +70,11 @@ export function serversRouter({ store, uploads, config, clock, logger, auth }) {
       files,
       options(req),
     );
+    logger.info('server build started', {
+      id: server.id,
+      files: files.length,
+      bytes: server.dataBytes,
+    });
     res
       .status(202)
       .location(`/api/servers/${server.id}`)
@@ -81,7 +87,8 @@ export function serversRouter({ store, uploads, config, clock, logger, auth }) {
 
   router.post('/api/servers/from-preset/:presetId', auth, async (req, res) => {
     store.assertCapacity(req.user);
-    created(req, res, store.add(await serverFromPreset(req.params.presetId, options(req))));
+    const server = await serverFromPreset(req.params.presetId, options(req));
+    created(req, res, store.add(server), 'preset');
   });
 
   router.get('/api/servers/:id', auth, loadServer(store), (req, res) => {

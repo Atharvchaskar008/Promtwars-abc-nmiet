@@ -37,6 +37,20 @@ export function serverSummary(server, role, { baseUrl, expiresAt }) {
   };
 }
 
+/**
+ * What a milestone log line says about a server: its id, mode and counts. Never names, cell
+ * values, owners or text the owner wrote.
+ * @param {object} server
+ */
+export function logFields(server) {
+  return {
+    id: server.id,
+    mode: server.mode,
+    datasets: server.datasets.size,
+    tools: server.design.tools.length,
+  };
+}
+
 /** Build status for the app: `ready`, or `building` with a progress step, or `failed`. */
 export function buildState(server) {
   return {

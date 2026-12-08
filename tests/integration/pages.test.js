@@ -49,3 +49,17 @@ test('page scripts never write HTML', async () => {
     );
   }
 });
+
+test('the icon is served, so no page logs a missing favicon', async () => {
+  const app = testApp();
+  const icon = await request(app).get('/favicon.svg');
+  assert.equal(icon.status, 200);
+  assert.match(icon.headers['content-type'], /image\/svg\+xml/);
+  const legacy = await request(app).get('/favicon.ico');
+  assert.equal(legacy.status, 301);
+  assert.equal(legacy.headers.location, '/favicon.svg');
+  for (const page of ['index.html', 'app.html']) {
+    const html = await readFile(new URL(page, PUBLIC), 'utf8');
+    assert.match(html, /<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml" \/>/, page);
+  }
+});

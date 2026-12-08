@@ -62,7 +62,7 @@ function linkedChecks(server, dataset, linked, scope) {
 }
 
 /** `WHERE` fragments for a dataset's own filters plus linked filters (semi-joins). */
-function whereFor(db, dataset, view, filters, checks) {
+function whereFor(db, dataset, { view, filters, checks }) {
   const where = filterSql(filters, view);
   for (const { relation, target, filter, view: targetView } of checks) {
     const inner = filterSql(filter, targetView);
@@ -136,7 +136,7 @@ export async function statusBreakdown(server, dataset, args, ctx) {
   const checks = linkedChecks(server, dataset, args.linked, ctx.scope);
   const asOf = fields.due ? (args.as_of ?? ctx.today ?? dataset.profile.asOf ?? null) : null;
   const groups = await useTable(dataset, async (db) => {
-    const where = whereFor(db, dataset, view, args.filters, checks);
+    const where = whereFor(db, dataset, { view, filters: args.filters, checks });
     const group = args.group_by ? quoteIdent(args.group_by) : 'NULL';
     const due = asOf ? daySql(quoteIdent(fields.due)) : 'NULL';
     return db.all(
@@ -197,7 +197,7 @@ export async function overdueItems(server, dataset, args, ctx) {
   const statusColumn = view.byName.get(fields.status);
   const limit = args.limit ?? 20;
   const rows = await useTable(dataset, async (db) => {
-    const where = whereFor(db, dataset, view, args.filters, checks);
+    const where = whereFor(db, dataset, { view, filters: args.filters, checks });
     const openValues = fields.openValues.map((v) => v.toLowerCase());
     const isOpenSql =
       storageType(statusColumn.type) === 'VARCHAR'

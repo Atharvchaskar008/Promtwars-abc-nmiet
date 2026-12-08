@@ -234,7 +234,7 @@ async function fullStats(db, name, profile, rowCount) {
 }
 
 /** Profiles a staged table: exactly over every row when small, else sample plus SQL stats. */
-async function profileStaged(db, name, columns, rowCount, today) {
+async function profileStaged(db, { name, columns, rowCount, today }) {
   if (rowCount <= FULL_PROFILE_ROWS) {
     const table = { name, columns, rows: await stagedRows(db, name, columns) };
     return applyPersonalData(profileDataset(table, { today }), detectPersonalData(name, table));
@@ -275,7 +275,7 @@ async function profileStaged(db, name, columns, rowCount, today) {
 export async function materializeTable(db, name, columns, { today, rowCount } = {}) {
   const count =
     rowCount ?? (await db.all(`SELECT count(*) AS n FROM ${db.table(stageName(name))}`))[0].n;
-  const profile = await profileStaged(db, name, columns, count, today);
+  const profile = await profileStaged(db, { name, columns, rowCount: count, today });
   const select = profile.columns.map(
     (c) =>
       `CAST(${coerceSql(c.type, quoteIdent(c.name))} AS ${storageType(c.type)}) AS ${quoteIdent(c.name)}`,

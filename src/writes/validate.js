@@ -323,7 +323,7 @@ async function duplicateWarnings(db, dataset, columns, values) {
   return warnings;
 }
 
-function convertAll(columns, input, today, errors, notes) {
+function convertAll(columns, input, { today, errors, notes }) {
   const values = {};
   for (const [name, raw] of Object.entries(input)) {
     if (!columns.has(name)) {
@@ -355,15 +355,15 @@ function convertAll(columns, input, today, errors, notes) {
  * @returns {Promise<{ row: Record<string, unknown>, key: string | number, errors: string[], warnings: string[] }>}
  */
 export function validateNewRecord(server, dataset, record, { today }) {
-  return useTable(dataset, (db) => checkNewRecord(db, server, dataset, record, today));
+  return useTable(dataset, (db) => checkNewRecord(db, { server, dataset, record, today }));
 }
 
-async function checkNewRecord(db, server, dataset, record, today) {
+async function checkNewRecord(db, { server, dataset, record, today }) {
   const pk = dataset.profile.primaryKey;
   const columns = writableColumns(dataset);
   const errors = [];
   const warnings = [];
-  const values = convertAll(columns, record, today, errors, warnings);
+  const values = convertAll(columns, record, { today, errors, notes: warnings });
   if (isNil(values[pk])) {
     const generated = await nextKey(db, dataset);
     if (generated === null) {
@@ -408,10 +408,10 @@ async function checkNewRecord(db, server, dataset, record, today) {
  * @returns {Promise<{ record: object | null, changes: Record<string, unknown>, before: Record<string, unknown>, errors: string[], warnings: string[] }>}
  */
 export function validateChanges(server, dataset, key, changes, { today }) {
-  return useTable(dataset, (db) => checkChanges(db, server, dataset, key, changes, today));
+  return useTable(dataset, (db) => checkChanges(db, { server, dataset, key, changes, today }));
 }
 
-async function checkChanges(db, server, dataset, key, changes, today) {
+async function checkChanges(db, { server, dataset, key, changes, today }) {
   const pk = dataset.profile.primaryKey;
   const errors = [];
   const warnings = [];
@@ -422,7 +422,7 @@ async function checkChanges(db, server, dataset, key, changes, today) {
     return { record, changes: {}, before: {}, errors, warnings };
   }
   const columns = writableColumns(dataset);
-  const values = convertAll(columns, changes, today, errors, warnings);
+  const values = convertAll(columns, changes, { today, errors, notes: warnings });
   const effective = {};
   const before = {};
   for (const [name, value] of Object.entries(values)) {

@@ -60,7 +60,7 @@ async function seriesKeys(db, from, symbols) {
 const changePct = (from, to) => (from ? round2(((to - from) / from) * 100) : null);
 
 /** Summary statistics of one series between two days (either may be open), or null. */
-async function rangeStats(db, from, key, range, fields) {
+async function rangeStats(db, { from, key, range, fields }) {
   const where = rangeWhere(range);
   const [row] = await db.all(
     `SELECT count(*) AS n, min(day) AS first_day, max(day) AS last_day, first(value ORDER BY day, __row) AS start_value, last(value ORDER BY day, __row) AS end_value, max(value) AS high, min(value) AS low, sum(coalesce(volume, 0)) AS volume FROM ${from} WHERE series = ?${where.sql}`,
@@ -159,7 +159,7 @@ export async function trend(dataset, fields, args, ctx) {
           [key, key, to],
         )
       )[0]?.day;
-    const stats = await rangeStats(db, from, key, { from: start, to }, fields);
+    const stats = await rangeStats(db, { from, key, range: { from: start, to }, fields });
     if (!stats) return { summary: null };
     const where = rangeWhere({ from: start, to });
     const [{ n }] = await db.all(`SELECT count(*) AS n FROM ${from} WHERE series = ?${where.sql}`, [
@@ -200,7 +200,12 @@ export async function compareSeries(dataset, fields, args, ctx) {
     const out = [];
     for (const [index, symbol] of args.symbols.entries()) {
       const key = keys[index];
-      const stats = await rangeStats(db, from, key, { from: args.from, to: args.to }, fields);
+      const stats = await rangeStats(db, {
+        from,
+        key,
+        range: { from: args.from, to: args.to },
+        fields,
+      });
       if (!stats) throw new ToolError(`No data for ${symbol} in that date range`);
       out.push({ [fields.series]: symbol, ...stats });
     }

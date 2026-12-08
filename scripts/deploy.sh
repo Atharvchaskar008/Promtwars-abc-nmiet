@@ -17,7 +17,8 @@ set -eu
 : "${FIREBASE_AUTH_DOMAIN:?Export FIREBASE_AUTH_DOMAIN}"
 : "${FIREBASE_APP_ID:?Export FIREBASE_APP_ID}"
 
-# One instance only: servers, keys and connections live in memory.
+# One instance only. Cloud Run has no disk, so tables live in the container's memory; set
+# DATABASE_URL as well to keep servers and keys across restarts.
 gcloud run deploy agentcraft \
   --source . \
   --region asia-south1 \

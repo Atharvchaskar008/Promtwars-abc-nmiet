@@ -8,16 +8,30 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     region: singapore
-    # The free plan sleeps after 15 idle minutes and forgets in-memory servers (demos rebuild
-    # at boot). Warm it before a demo, or pick a paid plan that stays awake.
-    plan: free
-    # Servers, keys and connections live in memory: never run more than one instance.
+    # Starter keeps the service awake and allows the disk below. Free also works, but it has no
+    # disk and sleeps after 15 idle minutes: uploaded data is lost on spin-down (servers then
+    # show "upload the files again"; demos rebuild by themselves).
+    plan: starter
+    # Servers are served from memory and the tables are DuckDB files on one disk: one instance.
     numInstances: 1
     healthCheckPath: /healthz
     autoDeploy: false
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 10
     envVars:
       - key: GEMINI_MODEL
         value: gemini-2.5-flash-lite
+      - key: DATA_DIR
+        value: /var/data
+      - key: DUCKDB_MEMORY_LIMIT
+        value: 256MB
+      - key: DUCKDB_THREADS
+        value: '2'
+      # Neon (or any Postgres) keeps servers, members, keys and audit across deploys.
+      - key: DATABASE_URL
+        sync: false
       - key: KEY_PEPPER
         sync: false
       - key: GEMINI_API_KEY

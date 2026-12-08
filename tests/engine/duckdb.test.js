@@ -115,6 +115,13 @@ test('on disk: databases persist, idle ones are detached, drop deletes the files
   // 'one' was detached to stay within maxAttached; using it again re-attaches the file.
   const rows = await engine.use('one', (db) => db.all(`SELECT v FROM ${db.table('t')}`));
   assert.deepEqual(rows, [{ v: 'kept' }]);
+  const [limits] = await engine.use('one', (db) =>
+    db.all(
+      "SELECT current_setting('max_temp_directory_size') AS temp, current_setting('temp_directory') AS dir",
+    ),
+  );
+  assert.equal(limits.temp, '3.7 GiB'); // 4 GB keeps spills from filling the data disk
+  assert.match(limits.dir, /_tmp$/);
   assert.equal(await engine.exists('one'), true);
   await engine.close();
   assert.deepEqual(logs, ['table engine closed']);

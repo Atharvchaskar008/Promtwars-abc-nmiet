@@ -1,8 +1,8 @@
 # AgentCraft
 
 **MCP servers for small businesses, no code.** Describe your business, attach your spreadsheets
-and documents, and get a secure MCP server link that ChatGPT, Gemini CLI, VS Code and desktop AI
-apps can use. You decide who sees what.
+(up to 1 GB per file) and documents, and get a secure MCP server link that ChatGPT, Gemini CLI,
+VS Code and desktop AI apps can use. You decide who sees what.
 
 **Live app:** _to be added after deployment_
 
@@ -52,8 +52,11 @@ AgentCraft turns the files a business already keeps into a **hosted, secured MCP
 
 1. **Describe and attach.** In one box, the owner writes what the business needs ("Staff should
    check stock and today's orders") and attaches CSV, JSON, Markdown or text files. Pasting rows
-   also works.
-2. **AgentCraft builds the server.** It reads the tables and designs up to 20 business tools,
+   also works. Tables can be up to 1 GB per file (200 MB as a guest), for example a full Kaggle
+   dataset; the browser sends them in 8 MB pieces and shows progress, and Cancel removes
+   everything.
+2. **AgentCraft builds the server.** It loads the tables into its own database, profiles every
+   column and designs up to 20 business tools,
    each with a reason, such as `search_orders` or `inactive_customers`. Phone numbers, emails,
    PAN, GSTIN, Aadhaar-like and card numbers are found and masked.
 3. **Connect.** The owner gets one MCP server link and, if needed, an access key: a password for
@@ -74,9 +77,16 @@ The deliverable is a live MCP server, not a chatbot: conversations happen in the
   operations, support) to tool families: search, aggregate, overdue, segments, status breakdowns,
   knowledge search over documents, and propose/confirm edits. Tools that the data can't support
   are not made.
-- **Deterministic answers.** Totals, filters and lists run in AgentCraft's own engine: enum-limited
-  arguments, at most 50 rows and 32 KB per answer, and BM25 search for documents. There is no
-  generic SQL tool, and tools make no outbound HTTP calls.
+- **Deterministic answers.** Each table lives in an embedded DuckDB database on the server's disk.
+  Totals, filters and lists are SQL written by AgentCraft, never by the AI app:
+  - every value is a bound parameter, never part of the SQL text
+  - table and column names come only from the table's own profile (an allowlist)
+  - arguments are enum-limited, and each answer has at most 50 rows and 32 KB
+  - documents use BM25 search
+
+  There is no generic SQL tool, and tools make no outbound HTTP calls. In a 1 GB test on a laptop
+  (17 million rows), a total took about 0.4 seconds.
+
 - **Gemini where it helps, never where it must be exact.** Gemini (`gemini-2.5-flash-lite`, JSON
   schema output, 8-second timeout) turns a plain-English description into a setup plan, and a
   plain-English request into a proposed settings change. It sees only a profile (field names,
@@ -101,22 +111,32 @@ The deliverable is a live MCP server, not a chatbot: conversations happen in the
 | HTTP       | Express 5, Helmet (strict CSP), express-rate-limit                      |
 | MCP        | Official MCP TypeScript SDK v2 (`@modelcontextprotocol/server`, `node`) |
 | Validation | zod 4                                                                   |
+| Tables     | DuckDB (`@duckdb/node-api`), one database file per MCP server           |
+| Settings   | PostgreSQL (`pg`, for example Neon) for servers, members, keys, audit   |
 | AI         | Google Gemini via `@google/genai`                                       |
 | Identity   | Firebase Authentication (Google + anonymous), `firebase-admin`          |
 | Frontend   | Plain HTML, CSS and ES modules; no framework, no build step             |
 | Media      | Optional images and captioned videos from Cloudinary                    |
 | Tests      | `node:test`, supertest, the MCP client SDK for end-to-end MCP tests     |
-| Hosting    | Docker image for Google Cloud Run (`scripts/deploy.sh`) or Render       |
+| Hosting    | Docker image for Render with a 10 GB disk (`render.yaml`) or Cloud Run  |
 
 ## 7. How it works
 
 ```
-Owner's files ──► ingest (CSV / JSON / MD / TXT, size limits)
+Owner's files ──► chunked upload (8 MB pieces, quotas) ──► DuckDB table (typed columns)
                  └► profile (types, keys, personal data) ──► design tools from goals
                                                               └► blueprint + masking rules
-AI app ──► /mcp/:serverId ──► OAuth token or access key ──► role check ──► tool ──► masked answer
-                                                                       └► audit log
+AI app ──► /mcp/:serverId ──► OAuth token or access key ──► role check ──► SQL tool
+          ──► masked answer ──► audit log
+          ──► propose change ──► owner confirms ──► row updated (undo for 24 hours)
 ```
+
+- **Uploads:** `POST /api/uploads` reserves space, `PUT /api/uploads/:id/chunks/:n` writes each
+  piece, and creating the server answers at once while the data loads in the background. The
+  server card shows the progress.
+- **Storage:** table data stays in `DATA_DIR/<server id>/data.duckdb`. Servers, members, keys and
+  the audit log are saved to PostgreSQL every 5 seconds when `DATABASE_URL` is set, and restored
+  at start-up.
 
 - **Website (`/`):** explains MCP in plain words and shows a diagram with a live answer from a
   sample airline's MCP server. It also has an owner roadmap, a plan suggester and live demos.
@@ -144,12 +164,13 @@ src/
   ai/         Gemini client, plan and configure assistants, output cleaning
   access/     keys, scopes, masking, audit log, rate limits
   auth/       Firebase verification, server roles
-  engine/     profiler, tool designer, executors, personal-data and injection detection
+  engine/     DuckDB tables, profiler, tool designer, SQL executors, personal-data checks
   ingest/     CSV, JSON and document parsing with limits
   mcp/        per-request MCP server, instructions, HTTP route
   oauth/      OAuth 2.1 authorization server (PKCE, client metadata, SSRF guard)
   publish/    connection kit per AI app, MCP registry entry
   routes/     REST API for the website and workspace
+  store/      server records, chunked uploads, background builds, PostgreSQL snapshots
   writes/     propose / confirm / undo changes
 public/       website, workspace, CSS and browser modules
 tests/        unit, integration, MCP, OAuth, security and frontend tests
@@ -165,12 +186,15 @@ cp .env.example .env      # then fill in the values below
 npm start                 # http://localhost:8080
 ```
 
-| Variable          | Needed for                              | Notes                                                                                              |
-| ----------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `KEY_PEPPER`      | access keys and OAuth tokens            | 32+ random bytes: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
-| `FIREBASE_*`      | sign-in                                 | Firebase web app config; enable the Google and Anonymous providers                                 |
-| `GEMINI_API_KEY`  | AI plans and change requests (optional) | Without it, rule-based templates are used                                                          |
-| `PUBLIC_BASE_URL` | links shown to AI apps                  | Your public https URL when deployed                                                                |
+| Variable                                | Needed for                              | Notes                                                                                              |
+| --------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `KEY_PEPPER`                            | access keys and OAuth tokens            | 32+ random bytes: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
+| `FIREBASE_*`                            | sign-in                                 | Firebase web app config; enable the Google and Anonymous providers                                 |
+| `GEMINI_API_KEY`                        | AI plans and change requests (optional) | Without it, rule-based templates are used                                                          |
+| `PUBLIC_BASE_URL`                       | links shown to AI apps                  | Your public https URL when deployed                                                                |
+| `DATA_DIR`                              | keeping uploaded tables on disk         | Without it, tables live in memory and uploads go to the system temp folder                         |
+| `DUCKDB_MEMORY_LIMIT`, `DUCKDB_THREADS` | database memory and CPU                 | Defaults `256MB` and `2`, which suit a 512 MB host                                                 |
+| `DATABASE_URL`                          | keeping servers across restarts         | PostgreSQL URL; without it, servers, keys and members live in memory                               |
 
 Checks:
 
@@ -182,14 +206,32 @@ npm run format:check
 npm run smoke -- http://localhost:8080   # end-to-end checks against a running server
 ```
 
+### Test from another device
+
+A quick tunnel gives your local server a temporary public https address, so a phone or a hosted
+MCP client can reach it. It is for testing only: the address changes on every restart and your
+computer must stay on.
+
+1. Install `cloudflared` (on Windows: `winget install --id Cloudflare.cloudflared -e`).
+2. Run `npm start`, then in a second terminal `cloudflared tunnel --url http://localhost:8080`.
+3. Put the printed `https://<words>.trycloudflare.com` address in `.env` as `PUBLIC_BASE_URL` and
+   restart `npm start`.
+4. Add `<words>.trycloudflare.com` to Firebase → Authentication → Settings → Authorized domains.
+5. Open the address on the other device, create a server and connect any MCP client to its link.
+
 ### Deploy
 
-- **Cloud Run:** first store `GEMINI_API_KEY` and `KEY_PEPPER` in Secret Manager. Then export the
-  public settings and run `sh scripts/deploy.sh`.
-- **Render:** `render.yaml` describes a Docker web service with a health check on `/healthz`. Set
-  the secret values in the dashboard.
+- **Render (recommended):** `render.yaml` describes a Docker web service on the Starter plan with
+  a 10 GB disk at `/var/data`, one instance, and a health check on `/healthz`. Create it as a
+  Blueprint and fill in the secret values (`KEY_PEPPER`, `GEMINI_API_KEY`, `FIREBASE_*`,
+  `DATABASE_URL`) in the dashboard. The Free plan also works, but it has no disk, so uploaded
+  tables are cleared when it sleeps; their servers then ask for the files again.
+- **PostgreSQL:** any managed PostgreSQL works, for example a free Neon project. Use its pooled
+  connection string with `sslmode=require`. The table is created on first start.
+- **Cloud Run:** store `GEMINI_API_KEY` and `KEY_PEPPER` in Secret Manager, export the public
+  settings and run `sh scripts/deploy.sh`. Cloud Run has no disk, so tables stay in memory.
 - **Firebase:** add the deployed domain to Authentication → Settings → Authorized domains.
-- **One instance only:** servers and keys live in memory.
+- **One instance only:** live MCP sessions and uploads in progress belong to one process.
 
 ## 9. Security, testing and accessibility
 
@@ -200,15 +242,19 @@ npm run smoke -- http://localhost:8080   # end-to-end checks against a running s
   - Input size limits on every route.
   - An SSRF guard on OAuth client-metadata fetches, the only requests sent to an address a user
     supplies.
+  - SQL with bound parameters and allowlisted names only; tests send hostile text to every tool.
+  - Upload quotas per person and for the whole service, a free-disk check, and a sweeper that
+    deletes unfinished uploads after an hour.
   - Keys and tokens are stored only as keyed hashes.
   - Prompt-injection text in data is flagged and returned as data.
   - See [SECURITY.md](SECURITY.md) for the threat model and the tests behind each control.
-- **Testing:** about 390 tests:
-  - unit tests (engine, ingest, masking)
+- **Testing:** about 450 tests, all offline:
+  - unit tests (engine, ingest, masking, uploads, PostgreSQL snapshots)
   - REST integration tests
   - full OAuth flows
   - real MCP client sessions
-  - security headers and invalid input
+  - security headers, invalid input and SQL injection
+  - a 540,000-row upload in 8 MB pieces, and a 300,000-row total checked exactly
   - frontend modules and static page checks (labels, heading order, contrast, size budget)
 - **Accessibility:** WCAG 2.2 AA:
   - colour contrast is checked by a test
@@ -225,18 +271,24 @@ npm run smoke -- http://localhost:8080   # end-to-end checks against a running s
 
 ## 10. Assumptions and limitations
 
-- **In-memory storage.** Servers, keys and connections live in memory for 24 hours after last use
-  and are lost on restart; the samples are rebuilt at start-up. This is why the service runs as a
-  single instance.
+- **Storage.** Table data stays on the host's disk, and server settings in PostgreSQL. Without
+  `DATABASE_URL`, servers, keys and connections live only in memory and are lost on restart. A
+  user's server is removed 24 hours after its last use; the samples are rebuilt at start-up.
+- **One instance.** Uploads in progress and live MCP sessions belong to one process, so the
+  service runs as a single instance.
+- **Free hosting plans** have no disk: uploaded tables are lost when the service sleeps, and their
+  servers show "data not available" until the files are uploaded again.
 - **Accepted inputs:**
-  - Tables: up to 5 per server, each up to 2 MB, 20,000 rows and 60 columns.
+  - Tables: up to 5 per server, each up to 1 GB (200 MB for guests), 50 million rows and 100
+    columns. Pasted tables up to 2 MB.
+  - Uploads: 2 GB in total per Google account (300 MB per guest) and 8 GB for the whole service.
   - Documents: up to 10, each up to 200 KB.
   - No live database or API connections yet.
+- **Quick tunnels** (see "Test from another device") are for testing only, not for real users.
 - **Guests** keep two servers each and can't be added as members; membership uses verified email.
 - **AI apps** must support MCP with OAuth or custom headers. Hosted apps need the public https
   address, not `localhost`.
 - **Roadmap:**
-  - Firestore persistence.
   - Re-upload with a schema diff.
   - Google Sheets sync.
   - An Android companion app for one-tap approval of AI-proposed changes.

@@ -40,13 +40,14 @@ export function csvDelimiter(delimiter) {
 
 /**
  * Creates the engine. DuckDB starts on first use, so creating it is synchronous.
- * @param {{ dataDir?: string | null, memoryLimit?: string, threads?: number, maxAttached?: number, logger?: { warn: Function } }} [options]
+ * @param {{ dataDir?: string | null, memoryLimit?: string, threads?: number, maxAttached?: number, maxTempSize?: string, logger?: { warn: Function } }} [options]
  */
 export function createDataEngine({
   dataDir = null,
   memoryLimit = '256MB',
   threads = 2,
   maxAttached = 32,
+  maxTempSize = '4GB',
   logger = null,
 } = {}) {
   let instancePromise = null;
@@ -63,8 +64,10 @@ export function createDataEngine({
         autoinstall_known_extensions: 'false',
       };
       if (dataDir) {
+        // Big loads spill to disk; the cap keeps uploads and databases room on the data disk.
         await mkdir(join(dataDir, '_tmp'), { recursive: true });
         options.temp_directory = toPath(join(dataDir, '_tmp'));
+        options.max_temp_directory_size = maxTempSize;
       }
       return DuckDBInstance.create(':memory:', options);
     })();

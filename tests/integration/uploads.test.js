@@ -41,7 +41,7 @@ function setup(limits = {}) {
 }
 
 const init = (app, token, file) => as(app, token).post('/api/uploads').send(file);
-const putChunk = (app, token, id, index, bytes) =>
+const putChunk = (app, token, { id, index, bytes }) =>
   request(app)
     .put(`/api/uploads/${id}/chunks/${index}`)
     .set('Authorization', bearer(token))
@@ -49,13 +49,13 @@ const putChunk = (app, token, id, index, bytes) =>
     .send(bytes);
 
 /** Uploads a whole buffer in the server's chunk size, in the given order of chunk indexes. */
-async function upload(app, token, name, bytes, order) {
+async function upload(app, token, { name, bytes, order }) {
   const started = await init(app, token, { name, size: bytes.length, kind: 'csv' });
   assert.equal(started.status, 201, JSON.stringify(started.body));
   const { uploadId, chunkBytes, chunks } = started.body;
   for (const index of order ?? [...Array(chunks).keys()]) {
     const part = bytes.subarray(index * chunkBytes, (index + 1) * chunkBytes);
-    const res = await putChunk(app, token, uploadId, index, part);
+    const res = await putChunk(app, token, { id: uploadId, index, bytes: part });
     assert.equal(res.status, 200, JSON.stringify(res.body));
   }
   return { uploadId, chunks };
@@ -85,7 +85,11 @@ function ordersCsv(rows) {
 test('chunks in any order build a server in the background that answers over MCP', async () => {
   const { app } = setup({ uploadChunkBytes: 64 * 1024 });
   const bytes = ordersCsv(4_000);
-  const { uploadId, chunks } = await upload(app, 'tok-owner', 'orders.csv', bytes, [2, 0, 1]);
+  const { uploadId, chunks } = await upload(app, 'tok-owner', {
+    name: 'orders.csv',
+    bytes,
+    order: [2, 0, 1],
+  });
   assert.equal(chunks, 3);
   const created = await as(app, 'tok-owner')
     .post('/api/servers')
@@ -138,25 +142,46 @@ test('uploads belong to their owner and are checked chunk by chunk', async () =>
   assert.equal(chunks, 2);
 
   assert.equal(
-    (await putChunk(app, 'tok-stranger', uploadId, 0, bytes.subarray(0, 16))).status,
+    (await putChunk(app, 'tok-stranger', { id: uploadId, index: 0, bytes: bytes.subarray(0, 16) }))
+      .status,
     404,
   );
-  assert.equal((await putChunk(app, 'tok-owner', uploadId, 2, bytes.subarray(0, 16))).status, 400);
   assert.equal(
-    (await putChunk(app, 'tok-owner', uploadId, 'x', bytes.subarray(0, 16))).status,
+    (await putChunk(app, 'tok-owner', { id: uploadId, index: 2, bytes: bytes.subarray(0, 16) }))
+      .status,
     400,
   );
-  assert.equal((await putChunk(app, 'tok-owner', uploadId, 0, bytes.subarray(0, 17))).status, 413);
-  assert.equal((await putChunk(app, 'tok-owner', uploadId, 0, bytes.subarray(0, 10))).status, 400);
+  assert.equal(
+    (await putChunk(app, 'tok-owner', { id: uploadId, index: 'x', bytes: bytes.subarray(0, 16) }))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await putChunk(app, 'tok-owner', { id: uploadId, index: 0, bytes: bytes.subarray(0, 17) }))
+      .status,
+    413,
+  );
+  assert.equal(
+    (await putChunk(app, 'tok-owner', { id: uploadId, index: 0, bytes: bytes.subarray(0, 10) }))
+      .status,
+    400,
+  );
   const binary = Buffer.alloc(16, 0);
-  assert.equal((await putChunk(app, 'tok-owner', uploadId, 0, binary)).status, 400);
+  assert.equal(
+    (await putChunk(app, 'tok-owner', { id: uploadId, index: 0, bytes: binary })).status,
+    400,
+  );
   const json = await request(app)
     .put(`/api/uploads/${uploadId}/chunks/0`)
     .set('Authorization', bearer('tok-owner'))
     .send({ not: 'bytes' });
   assert.equal(json.status, 400);
 
-  const first = await putChunk(app, 'tok-owner', uploadId, 0, bytes.subarray(0, 16));
+  const first = await putChunk(app, 'tok-owner', {
+    id: uploadId,
+    index: 0,
+    bytes: bytes.subarray(0, 16),
+  });
   assert.deepEqual(first.body, { received: 1, chunks: 2 });
   const incomplete = await as(app, 'tok-owner')
     .post('/api/servers')
@@ -170,7 +195,11 @@ test('uploads belong to their owner and are checked chunk by chunk', async () =>
   assert.equal(strangerCreate.status, 404);
   assert.equal((await as(app, 'tok-stranger').delete(`/api/uploads/${uploadId}`)).status, 404);
   assert.equal((await as(app, 'tok-owner').delete(`/api/uploads/${uploadId}`)).status, 204);
-  assert.equal((await putChunk(app, 'tok-owner', uploadId, 1, bytes.subarray(16))).status, 404);
+  assert.equal(
+    (await putChunk(app, 'tok-owner', { id: uploadId, index: 1, bytes: bytes.subarray(16) }))
+      .status,
+    404,
+  );
 });
 
 test('file size caps: per file, per person (guests lower) and init validation', async () => {
@@ -209,8 +238,13 @@ test('stale uploads and leftover folders are swept', async () => {
   assert.equal(await uploads.sweep(), 1);
   assert.ok(!existsSync(folder));
   assert.equal(
-    (await putChunk(app, 'tok-owner', started.body.uploadId, 0, Buffer.from('id\n1\n2\n3\n4')))
-      .status,
+    (
+      await putChunk(app, 'tok-owner', {
+        id: started.body.uploadId,
+        index: 0,
+        bytes: Buffer.from('id\n1\n2\n3\n4'),
+      })
+    ).status,
     404,
   );
   assert.deepEqual(await readdir(join(dir, 'uploads')), []);
@@ -219,7 +253,7 @@ test('stale uploads and leftover folders are swept', async () => {
 test('a bad file fails the build with a clear message; deleting a server removes its data', async () => {
   const { app, store, dir } = setup();
   const bad = Buffer.from('id,amount\n1,10\n2,20,extra\n');
-  const { uploadId } = await upload(app, 'tok-owner', 'orders.csv', bad);
+  const { uploadId } = await upload(app, 'tok-owner', { name: 'orders.csv', bytes: bad });
   const created = await as(app, 'tok-owner')
     .post('/api/servers')
     .send({ name: 'Broken', uploads: [{ uploadId }] });
@@ -228,7 +262,7 @@ test('a bad file fails the build with a clear message; deleting a server removes
   assert.match(failed.error, /Table "orders": Invalid CSV/);
   assert.deepEqual(await readdir(join(dir, 'uploads')), [], 'upload deleted after the build');
 
-  const good = await upload(app, 'tok-owner', 'orders.csv', ordersCsv(50));
+  const good = await upload(app, 'tok-owner', { name: 'orders.csv', bytes: ordersCsv(50) });
   const made = await as(app, 'tok-owner')
     .post('/api/servers')
     .send({ name: 'Good', uploads: [{ uploadId: good.uploadId, name: 'sales' }] });
@@ -247,7 +281,7 @@ test('a ~20 MB CSV goes through in 8 MiB chunks', async () => {
   const { app } = setup();
   const bytes = ordersCsv(540_000);
   assert.ok(bytes.length > 20 * 1000 * 1000, `${bytes.length} bytes`);
-  const { uploadId, chunks } = await upload(app, 'tok-owner', 'orders.csv', bytes);
+  const { uploadId, chunks } = await upload(app, 'tok-owner', { name: 'orders.csv', bytes });
   assert.equal(chunks, Math.ceil(bytes.length / LIMITS.uploadChunkBytes));
   const created = await as(app, 'tok-owner')
     .post('/api/servers')

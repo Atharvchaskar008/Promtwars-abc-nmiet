@@ -7,14 +7,14 @@ import { as, createPresetServer } from '../helpers/api.js';
 import { approvedCode, connectWithOAuth } from '../helpers/oauth.js';
 import { testApp, testClock } from '../helpers/setup.js';
 
-const mcp = (app, id, secret, method, params = {}) =>
+const mcp = (app, { id, secret }, method, params = {}) =>
   request(app)
     .post(`/mcp/${id}`)
     .set('Authorization', `Bearer ${secret}`)
     .set('Accept', 'application/json, text/event-stream')
     .send({ jsonrpc: '2.0', id: 1, method, params });
-const call = (app, id, secret, name, args) =>
-  mcp(app, id, secret, 'tools/call', { name, arguments: args });
+const call = (app, credential, name, args) =>
+  mcp(app, credential, 'tools/call', { name, arguments: args });
 
 /** A server with every kind of lasting state: members, keys, OAuth, changes, settings, audit. */
 async function busyServer() {
@@ -31,14 +31,14 @@ async function busyServer() {
     .body.secret;
   const { tokens } = await connectWithOAuth(app, id);
   await approvedCode(app, id);
-  const applied = await call(app, id, key, 'propose_update_complaints', {
+  const applied = await call(app, { id, secret: key }, 'propose_update_complaints', {
     complaint_id: 'C-101',
     changes: { status: 'Resolved' },
   });
-  await call(app, id, key, 'confirm_change', {
+  await call(app, { id, secret: key }, 'confirm_change', {
     change_id: applied.body.result.structuredContent.data[0].change_id,
   });
-  const pending = await call(app, id, key, 'propose_update_complaints', {
+  const pending = await call(app, { id, secret: key }, 'propose_update_complaints', {
     complaint_id: 'C-102',
     changes: { notes: 'Customer called back.' },
   });
@@ -83,11 +83,13 @@ test('a restored server answers MCP calls with its old key and OAuth token', asy
   const fresh = createMemoryStore({ clock, engine: store.engine });
   fresh.add(restoreServer(doc, { engine: store.engine }));
   const app = testApp({ store: fresh, clock });
-  const listed = await mcp(app, id, key, 'tools/list');
+  const listed = await mcp(app, { id, secret: key }, 'tools/list');
   assert.equal(listed.status, 200);
   const names = listed.body.result.tools.map((t) => t.name);
   assert.ok(names.includes('confirm_change') && !names.includes('search_flights'));
-  const viaOAuth = await call(app, id, tokens.access_token, 'get_complaint', { id: 'C-101' });
+  const viaOAuth = await call(app, { id, secret: tokens.access_token }, 'get_complaint', {
+    id: 'C-101',
+  });
   assert.equal(
     viaOAuth.body.result?.isError,
     undefined,

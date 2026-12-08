@@ -116,13 +116,13 @@ export function findPendingRequest(server, id, now) {
  * Turns an approved request into a single-use authorization code bound to the client,
  * redirect URI, PKCE challenge, resource and the person who approved.
  * @param {{ oauth: ReturnType<typeof createOAuthState> }} server
- * @param {object} request the pending request (removed here)
- * @param {{ uid: string, email: string | null, emailVerified: boolean, isGuest: boolean }} user
- * @param {'staff' | 'editor'} scope granted scope, already capped by the role
+ * @param {{ request: object, user: { uid: string, email: string | null, emailVerified: boolean, isGuest: boolean }, scope: 'staff' | 'editor' }} approval
+ *   the pending request (removed here), the person who approved and the granted scope, already
+ *   capped by their role
  * @param {{ pepper: string, now: number, ttlMs: number }} options
  * @returns {string} the code (shown once, in the redirect)
  */
-export function issueCode(server, request, user, scope, { pepper, now, ttlMs }) {
+export function issueCode(server, { request, user, scope }, { pepper, now, ttlMs }) {
   const { codes, requests } = server.oauth;
   requests.delete(request.id);
   prune(codes, now);

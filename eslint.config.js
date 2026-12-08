@@ -78,7 +78,7 @@ export default [
       'prefer-template': 'error',
       // Size limits that keep functions reviewable.
       complexity: ['error', 20],
-      'max-params': ['error', 5],
+      'max-params': ['error', 4],
       'max-depth': ['error', 4],
     },
   },

@@ -402,12 +402,11 @@ async function checkNewRecord(db, { server, dataset, record, today }) {
  * changed by the owner; required fields can't be emptied.
  * @param {object} server
  * @param {object} dataset
- * @param {string} key
- * @param {Record<string, unknown>} changes
+ * @param {{ key: string, changes: Record<string, unknown> }} edit the record's key and new values
  * @param {{ today: string }} context
  * @returns {Promise<{ record: object | null, changes: Record<string, unknown>, before: Record<string, unknown>, errors: string[], warnings: string[] }>}
  */
-export function validateChanges(server, dataset, key, changes, { today }) {
+export function validateChanges(server, dataset, { key, changes }, { today }) {
   return useTable(dataset, (db) => checkChanges(db, { server, dataset, key, changes, today }));
 }
 

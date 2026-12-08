@@ -31,16 +31,15 @@ export const fbm = (x, y) =>
  * Dot size for one cell, as a share of the cell (0, 0.24, 0.5 or 0.74).
  * @param {number} i column
  * @param {number} j row
- * @param {{ cols: number, rows: number }} grid columns and rows in the field
- * @param {number} t seconds since start
+ * @param {{ cols: number, rows: number, t: number }} frame columns and rows in the field, and
+ *   seconds since the animation started
  * @param {{ seed?: number, bias?: number, fade?: number, clear?: { x: number, y: number } | null }} [options]
  *   bias thickens (+) or thins (-) the field, fade empties the top edge, clear keeps a calm zone
  */
 export function dotSize(
   i,
   j,
-  { cols, rows },
-  t,
+  { cols, rows, t },
   { seed = 3.7, bias = 0, fade = 0, clear = null } = {},
 ) {
   const u = i / cols;
@@ -83,10 +82,10 @@ export function initPixelField(canvas, { t = 0, ...options } = {}) {
     const cols = Math.ceil(width / cell);
     const rows = Math.ceil(height / cell);
     ctx.fillStyle = window.getComputedStyle(canvas).color;
-    const grid = { cols, rows };
+    const frame = { cols, rows, t };
     for (let j = 0; j < rows; j += 1) {
       for (let i = 0; i < cols; i += 1) {
-        const size = dotSize(i, j, grid, t, options) * cell;
+        const size = dotSize(i, j, frame, options) * cell;
         if (size) {
           ctx.fillRect(i * cell + (cell - size) / 2, j * cell + (cell - size) / 2, size, size);
         }

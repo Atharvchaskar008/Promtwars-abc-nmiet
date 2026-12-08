@@ -287,11 +287,15 @@ export function authorizeRouter({ store, config, clock, verifyIdToken, fetchImpl
       }
       const role = roleFor(server, req.user);
       if (!role) return next(errors.forbidden(noAccessMessage(server, req.user)));
-      const code = issueCode(server, pending, req.user, effectiveScope(pending.scope, role), {
-        pepper: config.keyPepper,
-        now: clock.now(),
-        ttlMs: limits.oauthCodeTtlMs,
-      });
+      const code = issueCode(
+        server,
+        { request: pending, user: req.user, scope: effectiveScope(pending.scope, role) },
+        {
+          pepper: config.keyPepper,
+          now: clock.now(),
+          ttlMs: limits.oauthCodeTtlMs,
+        },
+      );
       return res.json({ redirect: withParams(pending.redirectUri, { code, ...back }) });
     },
   );

@@ -62,9 +62,14 @@ export async function proposeUpdate(server, datasetName, args, ctx) {
   const dataset = editableDataset(server, datasetName);
   const pk = dataset.profile.primaryKey;
   requireCredential(ctx);
-  const result = await validateChanges(server, dataset, args[pk], args.changes, {
-    today: ctx.today,
-  });
+  const result = await validateChanges(
+    server,
+    dataset,
+    { key: args[pk], changes: args.changes },
+    {
+      today: ctx.today,
+    },
+  );
   if (result.errors.length) throw blocked(result.errors);
   const change = savePending(
     server,

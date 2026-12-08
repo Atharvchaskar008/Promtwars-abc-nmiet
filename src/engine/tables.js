@@ -91,12 +91,11 @@ export async function readCsvHeader(filePath, delimiter) {
  * Stages a CSV file. Headers are normalised like uploaded text; shape limits are enforced.
  * @param {object} engine
  * @param {object} db
- * @param {string} name
- * @param {string} filePath
- * @param {{ delimiter?: string, limits: object }} options delimiter is detected when not given
+ * @param {{ name: string, filePath: string, delimiter?: string, limits: object }} file the table
+ *   name, the file and the shape limits; the delimiter is detected when not given
  * @returns {Promise<{ columns: string[], rowCount: number }>}
  */
-export async function stageCsv(engine, db, name, filePath, { delimiter, limits }) {
+export async function stageCsv(engine, db, { name, filePath, delimiter, limits }) {
   const { header, delimiter: used } = await readCsvHeader(filePath, delimiter);
   const { columns, problems } = normalizeHeaders(header);
   if (problems.length) throw errors.validation(`Invalid header: ${problems.join('; ')}`);
@@ -120,12 +119,11 @@ export async function stageCsv(engine, db, name, filePath, { delimiter, limits }
  * as JSON text.
  * @param {object} engine
  * @param {object} db
- * @param {string} name
- * @param {string} filePath
- * @param {{ limits: object }} options
+ * @param {{ name: string, filePath: string, limits: object }} file the table name, the file and
+ *   the shape limits
  * @returns {Promise<{ columns: string[], rowCount: number }>}
  */
-export async function stageJson(engine, db, name, filePath, { limits }) {
+export async function stageJson(engine, db, { name, filePath, limits }) {
   let described;
   try {
     described = await engine.jsonColumns(filePath);

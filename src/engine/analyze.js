@@ -37,9 +37,11 @@ export async function analyzeInput(
     for (const file of files) {
       onProgress({ step: 'loading', table: file.name });
       const stage = file.format === 'json' ? stageJson : stageCsv;
-      const staged = await stage(engine, db, file.name, file.path, { limits }).catch((error) =>
-        tableError(file.name, error),
-      );
+      const staged = await stage(engine, db, {
+        name: file.name,
+        filePath: file.path,
+        limits,
+      }).catch((error) => tableError(file.name, error));
       onProgress({ step: 'profiling', table: file.name, rows: staged.rowCount });
       const profile = await materializeTable(db, file.name, staged.columns, {
         today,

@@ -24,7 +24,7 @@ test('value noise meets the hashed value on whole grid points', () => {
 test('dot sizes come from the four allowed steps', () => {
   const seen = new Set();
   for (let j = 0; j < 40; j += 1) {
-    for (let i = 0; i < 80; i += 1) seen.add(dotSize(i, j, { cols: 80, rows: 40 }, 12));
+    for (let i = 0; i < 80; i += 1) seen.add(dotSize(i, j, { cols: 80, rows: 40, t: 12 }));
   }
   for (const size of seen) assert.ok([0, 0.24, 0.5, 0.74].includes(size), String(size));
   assert.ok(seen.size > 1, 'the field is not blank');
@@ -34,7 +34,7 @@ const filled = (options) => {
   let count = 0;
   for (let j = 0; j < 30; j += 1) {
     for (let i = 0; i < 60; i += 1) {
-      if (dotSize(i, j, { cols: 60, rows: 30 }, 0, options)) count += 1;
+      if (dotSize(i, j, { cols: 60, rows: 30, t: 0 }, options)) count += 1;
     }
   }
   return count;
@@ -42,12 +42,12 @@ const filled = (options) => {
 
 test('bias thickens the field and a clear zone empties its centre', () => {
   assert.ok(filled({ bias: 0.1 }) > filled({ bias: -0.1 }));
-  const center = (options) => dotSize(30, 15, { cols: 60, rows: 30 }, 0, options);
+  const center = (options) => dotSize(30, 15, { cols: 60, rows: 30, t: 0 }, options);
   assert.equal(center({ bias: 0.2, clear: { x: 0.5, y: 0.5 } }), 0);
 });
 
 test('a top fade keeps the first rows empty', () => {
   for (let i = 0; i < 60; i += 1) {
-    assert.equal(dotSize(i, 0, { cols: 60, rows: 30 }, 0, { fade: 0.2 }), 0);
+    assert.equal(dotSize(i, 0, { cols: 60, rows: 30, t: 0 }, { fade: 0.2 }), 0);
   }
 });

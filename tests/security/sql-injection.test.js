@@ -107,7 +107,12 @@ test('an aggregate over 300k rows returns exact totals in under 2 s', async (t) 
   await writeFile(file, `${lines.join('\n')}\n`);
   const limits = { ...LIMITS, maxRows: 1_000_000 };
   const profile = await engine.use('big-orders', async (db) => {
-    const staged = await stageCsv(engine, db, 'orders', file, { delimiter: ',', limits });
+    const staged = await stageCsv(engine, db, {
+      name: 'orders',
+      filePath: file,
+      delimiter: ',',
+      limits,
+    });
     return materializeTable(db, 'orders', staged.columns, {
       today: '2026-12-07',
       rowCount: staged.rowCount,

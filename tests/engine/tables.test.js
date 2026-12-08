@@ -95,7 +95,12 @@ test('stages a CSV file with a header that needs normalising', async () => {
     'Order ID,Order Date,Amount (₹),Status\nA-1,05/01/2026,"1,250",paid\nA-2,2026-01-06,980,due\n',
   );
   const result = await engine.use(serverId(), async (db) => {
-    const staged = await stageCsv(engine, db, 'orders', file, { delimiter: ',', limits: LIMITS });
+    const staged = await stageCsv(engine, db, {
+      name: 'orders',
+      filePath: file,
+      delimiter: ',',
+      limits: LIMITS,
+    });
     const profile = await materializeTable(db, 'orders', staged.columns, { today: TODAY });
     return { staged, profile, rows: await typedRows(db, 'orders', profile) };
   });
@@ -116,7 +121,7 @@ test('reads tab-separated files', async () => {
   const file = join(dir, 'tabs.tsv');
   await writeFile(file, 'sku\tqty\nX1\t4\nX2\t7\n');
   const staged = await engine.use(serverId(), (db) =>
-    stageCsv(engine, db, 'stock', file, { delimiter: '\t', limits: LIMITS }),
+    stageCsv(engine, db, { name: 'stock', filePath: file, delimiter: '\t', limits: LIMITS }),
   );
   assert.deepEqual(staged, { columns: ['sku', 'qty'], rowCount: 2 });
 });
@@ -126,7 +131,7 @@ test('rejects malformed CSV with a readable message', async () => {
   await writeFile(file, 'a,b\n1,2\n3,4,5,6\n7,8\n');
   await assert.rejects(
     engine.use(serverId(), (db) =>
-      stageCsv(engine, db, 'bad', file, { delimiter: ',', limits: LIMITS }),
+      stageCsv(engine, db, { name: 'bad', filePath: file, delimiter: ',', limits: LIMITS }),
     ),
     (error) =>
       error.code === 'VALIDATION_ERROR' &&
@@ -136,7 +141,7 @@ test('rejects malformed CSV with a readable message', async () => {
   const missing = join(dir, 'missing.csv');
   await assert.rejects(
     engine.use(serverId(), (db) =>
-      stageCsv(engine, db, 'gone', missing, { delimiter: ',', limits: LIMITS }),
+      stageCsv(engine, db, { name: 'gone', filePath: missing, delimiter: ',', limits: LIMITS }),
     ),
     (error) => error.code === 'VALIDATION_ERROR',
   );
@@ -152,7 +157,9 @@ test('rejects empty files, bad headers and oversized shapes', async () => {
   const long = join(dir, 'long.csv');
   await writeFile(long, 'a\n1\n2\n3\n');
   const stage = (file, limits = LIMITS) =>
-    engine.use(serverId(), (db) => stageCsv(engine, db, 't', file, { delimiter: ',', limits }));
+    engine.use(serverId(), (db) =>
+      stageCsv(engine, db, { name: 't', filePath: file, delimiter: ',', limits }),
+    );
   await assert.rejects(stage(empty), /The file is empty/);
   await assert.rejects(stage(dupes), /duplicate column "name"/);
   await assert.rejects(stage(wide, { ...LIMITS, maxColumns: 2 }), /Too many columns/);
@@ -171,9 +178,9 @@ test('stages JSON arrays and newline-delimited objects, keeping nested values as
   const lines = join(dir, 'events.ndjson');
   await writeFile(lines, '{"id":1,"meta":{"k":"v"}}\n{"id":2,"meta":null}\n');
   const result = await engine.use(serverId(), async (db) => {
-    const items = await stageJson(engine, db, 'items', array, { limits: LIMITS });
+    const items = await stageJson(engine, db, { name: 'items', filePath: array, limits: LIMITS });
     const itemRows = await db.all(`SELECT * FROM ${db.table('stage_items')} ORDER BY rowid`);
-    const events = await stageJson(engine, db, 'events', lines, { limits: LIMITS });
+    const events = await stageJson(engine, db, { name: 'events', filePath: lines, limits: LIMITS });
     const eventRows = await db.all(`SELECT * FROM ${db.table('stage_events')} ORDER BY rowid`);
     return { items, itemRows, events, eventRows };
   });
@@ -193,7 +200,9 @@ test('rejects files that are not JSON tables', async () => {
   const bad = join(dir, 'bad.json');
   await writeFile(bad, '{"a": [1, 2');
   await assert.rejects(
-    engine.use(serverId(), (db) => stageJson(engine, db, 'bad', bad, { limits: LIMITS })),
+    engine.use(serverId(), (db) =>
+      stageJson(engine, db, { name: 'bad', filePath: bad, limits: LIMITS }),
+    ),
     (error) => error.code === 'VALIDATION_ERROR' && /^Invalid JSON/.test(error.message),
   );
 });
@@ -240,7 +249,12 @@ test('profiles a 300k-row file from a sample plus exact SQL statistics, with lit
   globalThis.gc?.();
   const before = process.memoryUsage().heapUsed;
   const { staged, profile, rowCount } = await engine.use(serverId(), async (db) => {
-    const result = await stageCsv(engine, db, 'orders', file, { delimiter: ',', limits: BIG });
+    const result = await stageCsv(engine, db, {
+      name: 'orders',
+      filePath: file,
+      delimiter: ',',
+      limits: BIG,
+    });
     const profiled = await materializeTable(db, 'orders', result.columns, {
       today: TODAY,
       rowCount: result.rowCount,

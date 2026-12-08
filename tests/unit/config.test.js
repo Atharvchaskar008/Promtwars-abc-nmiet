@@ -9,6 +9,7 @@ test('loads defaults when optional values are empty', () => {
   assert.equal(config.publicBaseUrl, 'http://localhost:8080');
   assert.equal(config.gemini.apiKey, null);
   assert.equal(config.gemini.model, 'gemini-flash-lite-latest');
+  assert.equal(config.gemini.baseUrl, null);
   assert.equal(config.firebase, null);
   assert.equal(config.pepperIsEphemeral, true);
   assert.ok(config.keyPepper.length >= 32);
@@ -69,6 +70,12 @@ test('a pasted Gemini key is cleaned of quotes, spaces, invisible characters and
   assert.equal(loadConfig({}).gemini.apiKey, null);
 });
 
+test('a Gemini relay must be HTTPS and loses its trailing slash', () => {
+  const { gemini } = loadConfig({ GEMINI_BASE_URL: 'https://relay.example.com/' });
+  assert.equal(gemini.baseUrl, 'https://relay.example.com');
+  assert.equal(loadConfig({ GEMINI_BASE_URL: '  ' }).gemini.baseUrl, null);
+});
+
 test('exposes frozen limits sized for large files', () => {
   const MIB = 1024 * 1024;
   assert.equal(LIMITS.maxRows, 50_000_000);
@@ -96,5 +103,6 @@ test('table engine settings default to memory, 256MB and two threads', () => {
     { dataDir: '/var/data', memoryLimit: '1GB', threads: 4 },
   );
   assert.throws(() => loadConfig({ DUCKDB_MEMORY_LIMIT: 'lots' }), /DUCKDB_MEMORY_LIMIT/);
+  assert.throws(() => loadConfig({ GEMINI_BASE_URL: 'http://relay.example' }), /GEMINI_BASE_URL/);
   assert.throws(() => loadConfig({ DUCKDB_THREADS: '0' }), /DUCKDB_THREADS/);
 });

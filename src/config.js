@@ -112,6 +112,8 @@ const EnvSchema = z.object({
   KEY_PEPPER: optionalText.pipe(z.string().min(32).optional()),
   GEMINI_API_KEY: optionalText.transform(cleanApiKey('GEMINI_API_KEY')),
   GEMINI_MODEL: optionalText.transform((value) => value ?? 'gemini-flash-lite-latest'),
+  // Optional HTTPS relay with the same API paths, for hosts whose network Google refuses.
+  GEMINI_BASE_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https$/ }).optional()),
   FIREBASE_PROJECT_ID: optionalText,
   FIREBASE_API_KEY: optionalText,
   FIREBASE_AUTH_DOMAIN: optionalText,
@@ -166,7 +168,11 @@ export function loadConfig(env = process.env) {
     ),
     keyPepper: e.KEY_PEPPER ?? randomBytes(32).toString('base64url'),
     pepperIsEphemeral: !e.KEY_PEPPER,
-    gemini: Object.freeze({ apiKey: e.GEMINI_API_KEY ?? null, model: e.GEMINI_MODEL }),
+    gemini: Object.freeze({
+      apiKey: e.GEMINI_API_KEY ?? null,
+      model: e.GEMINI_MODEL,
+      baseUrl: e.GEMINI_BASE_URL?.replace(/\/+$/, '') ?? null,
+    }),
     firebase: firebase ? Object.freeze(firebase) : null,
     engine: Object.freeze({
       dataDir: e.DATA_DIR ?? null,

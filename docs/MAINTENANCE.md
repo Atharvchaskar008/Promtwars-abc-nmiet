@@ -18,15 +18,16 @@ Nothing in `.env` is required to try the product. Without keys, these fallbacks 
 - tables live in memory,
 - and the demo servers still work.
 
-| Variable                                                     | Purpose                                                        | If missing                                      |
-| ------------------------------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------- |
-| `KEY_PEPPER`                                                 | HMAC pepper for access keys and OAuth tokens (32+ bytes)       | A random pepper: keys reset on every restart    |
-| `FIREBASE_PROJECT_ID`, `_API_KEY`, `_AUTH_DOMAIN`, `_APP_ID` | Guest and Google sign-in                                       | The workspace cannot sign in                    |
-| `GEMINI_API_KEY`, `GEMINI_MODEL`                             | Plans and plain-English settings (`gemini-flash-lite-latest`)  | Templates and rules answer                      |
-| `DATA_DIR`                                                   | DuckDB files and upload temp files on a disk                   | Tables in memory, uploads in the OS temp dir    |
-| `DUCKDB_MEMORY_LIMIT`, `DUCKDB_THREADS`                      | Engine memory and CPU                                          | `256MB` and `2`                                 |
-| `DATABASE_URL`                                               | PostgreSQL control plane (for example Neon, `sslmode=require`) | Servers, keys and members in memory only        |
-| `PUBLIC_BASE_URL`                                            | Links shown to AI apps                                         | `RENDER_EXTERNAL_URL` on Render, else localhost |
+| Variable                                                     | Purpose                                                                                 | If missing                                      |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `KEY_PEPPER`                                                 | HMAC pepper for access keys and OAuth tokens (32+ bytes)                                | A random pepper: keys reset on every restart    |
+| `FIREBASE_PROJECT_ID`, `_API_KEY`, `_AUTH_DOMAIN`, `_APP_ID` | Guest and Google sign-in                                                                | The workspace cannot sign in                    |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`                             | Plans and plain-English settings (`gemini-flash-lite-latest`)                           | Templates and rules answer                      |
+| `GEMINI_BASE_URL`                                            | An HTTPS relay for Gemini calls, for hosts whose network Google refuses (see section 6) | Calls go to Google directly                     |
+| `DATA_DIR`                                                   | DuckDB files and upload temp files on a disk                                            | Tables in memory, uploads in the OS temp dir    |
+| `DUCKDB_MEMORY_LIMIT`, `DUCKDB_THREADS`                      | Engine memory and CPU                                                                   | `256MB` and `2`                                 |
+| `DATABASE_URL`                                               | PostgreSQL control plane (for example Neon, `sslmode=require`)                          | Servers, keys and members in memory only        |
+| `PUBLIC_BASE_URL`                                            | Links shown to AI apps                                                                  | `RENDER_EXTERNAL_URL` on Render, else localhost |
 
 Never commit `.env`, `data/`, `*.duckdb` or uploaded datasets.
 
@@ -104,14 +105,15 @@ which has no disk, so tables stay in memory.
 
 ## 6. Troubleshooting
 
-| Symptom                                      | Likely cause and fix                                                                                                         |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `/api/plan` always says `source: "template"` | `GEMINI_API_KEY` is missing or `GEMINI_MODEL` names a model the key cannot use. Set `GEMINI_MODEL=gemini-flash-lite-latest`. |
-| A server card says the data is not available | The DuckDB file is gone (no disk, or a free plan that slept). Upload the files again.                                        |
-| An AI app says "app metadata is invalid"     | Its registration failed validation. Deploy the latest commit: unsupported grant types are now dropped rather than refused.   |
-| Hosted AI apps cannot reach the server       | They need the public https URL, not `localhost`. Check `PUBLIC_BASE_URL`.                                                    |
-| The first request after idle is slow         | A cold start on a sleeping plan. Starter does not sleep.                                                                     |
-| 429 responses                                | Rate limits per person, address or credential (see [API_AND_MCP.md](API_AND_MCP.md#6-rate-limits)).                          |
+| Symptom                                           | Likely cause and fix                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/plan` always says `source: "template"`      | `GEMINI_API_KEY` is missing or `GEMINI_MODEL` names a model the key cannot use. Set `GEMINI_MODEL=gemini-flash-lite-latest`.                                                                                                                                                                                                                              |
+| `/healthz` shows `"reason":"FAILED_PRECONDITION"` | Google refuses calls from the host's network ("User location is not supported"), even with billing on. Set `GEMINI_BASE_URL` to an HTTPS relay on another network. The relay must accept `POST /v1beta/models/<model>:generateContent`, refuse any request without the deployment's own key, and forward the body to `generativelanguage.googleapis.com`. |
+| A server card says the data is not available      | The DuckDB file is gone (no disk, or a free plan that slept). Upload the files again.                                                                                                                                                                                                                                                                     |
+| An AI app says "app metadata is invalid"          | Its registration failed validation. Deploy the latest commit: unsupported grant types are now dropped rather than refused.                                                                                                                                                                                                                                |
+| Hosted AI apps cannot reach the server            | They need the public https URL, not `localhost`. Check `PUBLIC_BASE_URL`.                                                                                                                                                                                                                                                                                 |
+| The first request after idle is slow              | A cold start on a sleeping plan. Starter does not sleep.                                                                                                                                                                                                                                                                                                  |
+| 429 responses                                     | Rate limits per person, address or credential (see [API_AND_MCP.md](API_AND_MCP.md#6-rate-limits)).                                                                                                                                                                                                                                                       |
 
 ## 7. Changing the code safely
 

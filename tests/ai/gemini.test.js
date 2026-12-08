@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGemini, geminiErrorInfo } from '../../src/ai/gemini.js';
+import { createGemini, geminiClientOptions, geminiErrorInfo } from '../../src/ai/gemini.js';
 import { cleanList, cleanText, redactContacts } from '../../src/ai/sanitize.js';
 import { fakeGemini, never } from '../helpers/gemini.js';
 
@@ -10,6 +10,24 @@ test('no API key means no Gemini client; a key builds one without calling out', 
   assert.equal(createGemini({ apiKey: null, model: 'm' }), null);
   assert.equal(createGemini(null), null);
   const client = createGemini({ apiKey: 'test-key-not-real', model: 'm' });
+  assert.equal(typeof client.generateJson, 'function');
+});
+
+test('the SDK calls Google directly unless a relay base URL is set', () => {
+  assert.deepEqual(geminiClientOptions({ apiKey: 'k', baseUrl: null }), {
+    apiKey: 'k',
+    apiVersion: 'v1beta',
+  });
+  assert.deepEqual(geminiClientOptions({ apiKey: 'k', baseUrl: 'https://relay.example' }), {
+    apiKey: 'k',
+    apiVersion: 'v1beta',
+    httpOptions: { baseUrl: 'https://relay.example' },
+  });
+  const client = createGemini({
+    apiKey: 'test-key-not-real',
+    model: 'm',
+    baseUrl: 'https://relay.example',
+  });
   assert.equal(typeof client.generateJson, 'function');
 });
 

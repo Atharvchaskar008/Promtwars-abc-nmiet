@@ -67,11 +67,11 @@ Run on the commit that added this document:
 
 ```
 $ npm test
-ℹ tests 463
-ℹ pass 463
+ℹ tests 465
+ℹ pass 465
 ℹ fail 0
 $ npm run test:coverage
-ℹ all files              |  93.13 |    94.36 |   95.23 |
+ℹ all files              |  93.13 |    94.20 |   95.23 |
 $ npm run lint
 > eslint .
 $ npm run format:check
@@ -113,12 +113,15 @@ All 11 checks passed in 2.9 s
 
 - `/healthz` reports the reason:
   `"ai":{"configured":true,"model":"gemini-flash-lite-latest","last":{"ok":false,"status":400,"reason":"FAILED_PRECONDITION"}}`.
-- Google refuses Gemini API calls from the hosting region on the key's current (free) plan.
+- The service runs in Render's Oregon region (its DNS name points at `gcp-us-west1`), where the
+  Gemini API is offered. Google still refuses calls from the host's network, before and after
+  billing was turned on for the key's project. Google's developer forum has many reports of this
+  check refusing cloud-host addresses in supported countries.
 - The planner answers from templates, as designed.
-- The same code and key answer with `source: "gemini"` when called from a supported region: 3 of 3
-  calls succeeded locally, taking 1.2 to 9.1 s.
-- Enabling billing on the key's Google project, or hosting in a supported region, removes the
-  restriction. No code change is needed.
+- The same code and key answer with `source: "gemini"` from another network: 3 of 3 calls
+  succeeded locally, taking 1.2 to 9.1 s, and a call through a local copy of the relay took 1.0 s.
+- `GEMINI_BASE_URL` sends the calls through an HTTPS relay on another network
+  ([MAINTENANCE.md](MAINTENANCE.md#6-troubleshooting)). No other change is needed.
 
 **Headless Chrome** (DevTools protocol, page load only):
 

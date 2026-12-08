@@ -48,10 +48,20 @@ export function geminiErrorInfo(error) {
 }
 
 /**
+ * Options for the Gemini SDK. `baseUrl` sends requests to a relay that serves Google's API paths
+ * (for hosts whose network Google refuses); without it the SDK calls Google directly.
+ * @param {{ apiKey: string, baseUrl?: string | null }} settings config.gemini
+ */
+export function geminiClientOptions({ apiKey, baseUrl }) {
+  // v1beta: JSON mode with a response schema is not enabled on v1 for every model.
+  return { apiKey, apiVersion: 'v1beta', ...(baseUrl ? { httpOptions: { baseUrl } } : {}) };
+}
+
+/**
  * A small JSON-only Gemini client. Every answer must match a JSON schema and arrive within
  * the timeout; callers validate it again and fall back to templates on any error. Use a fast
  * Flash-Lite model (default `gemini-flash-lite-latest`).
- * @param {{ apiKey: string | null, model: string }} settings config.gemini
+ * @param {{ apiKey: string | null, model: string, baseUrl?: string | null }} settings config.gemini
  * @param {{ client?: { models: { generateContent(request: object): Promise<{ text?: string }> } }, timeoutMs?: number }} [options]
  *   `client` replaces the real SDK (tests).
  * @returns {{ generateJson(request: { system: string, prompt: string, schema: object, maxOutputTokens?: number }): Promise<unknown> } | null}
@@ -59,8 +69,7 @@ export function geminiErrorInfo(error) {
  */
 export function createGemini(settings, { client, timeoutMs = LIMITS.geminiTimeoutMs } = {}) {
   if (!client && !settings?.apiKey) return null;
-  // v1beta: JSON mode with a response schema is not enabled on v1 for every model.
-  const ai = client ?? new GoogleGenAI({ apiKey: settings.apiKey, apiVersion: 'v1beta' });
+  const ai = client ?? new GoogleGenAI(geminiClientOptions(settings));
   const ask = async (name, { system, prompt, schema, maxOutputTokens }) => {
     const response = await withTimeout(
       ai.models.generateContent({

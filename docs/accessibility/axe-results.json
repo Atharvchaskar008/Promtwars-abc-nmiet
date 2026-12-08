@@ -1,0 +1,385 @@
+{
+  "tool": "axe-core",
+  "version": "4.14.1",
+  "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"],
+  "base": "https://promtwars-abc-nmiet.onrender.com",
+  "runs": [
+    {
+      "viewport": "desktop 1280x1000",
+      "path": "/",
+      "url": "https://promtwars-abc-nmiet.onrender.com/",
+      "timestamp": "2026-12-08T06:12:35.661Z",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 16,
+          "targets": [
+            {
+              "target": [".hero-copy > .eyebrow"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": ["#hero-title"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".hl"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".hero-copy > .lead"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".ghost"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".works > .mono:nth-child(1)"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".works > ul > li:nth-child(1)"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".works > ul > li:nth-child(2)"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".works > ul > li:nth-child(3)"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".works > ul > li:nth-child(4)"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".works > ul > li:nth-child(5)"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".is-new > h3"],
+              "why": "Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [".yes > li:nth-child(1)"],
+              "why": "Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [".yes > li:nth-child(2)"],
+              "why": "Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [".yes > li:nth-child(3)"],
+              "why": "Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [".yes > li:nth-child(4)"],
+              "why": "Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": [
+        "aria-allowed-attr",
+        "aria-allowed-role",
+        "aria-conditional-attr",
+        "aria-deprecated-role",
+        "aria-hidden-body",
+        "aria-hidden-focus",
+        "aria-prohibited-attr",
+        "aria-required-attr",
+        "aria-roles",
+        "aria-valid-attr",
+        "aria-valid-attr-value",
+        "button-name",
+        "bypass",
+        "color-contrast",
+        "document-title",
+        "duplicate-id-aria",
+        "empty-heading",
+        "form-field-multiple-labels",
+        "heading-order",
+        "html-has-lang",
+        "html-lang-valid",
+        "image-alt",
+        "image-redundant-alt",
+        "label",
+        "label-content-name-mismatch",
+        "label-title-only",
+        "landmark-banner-is-top-level",
+        "landmark-contentinfo-is-top-level",
+        "landmark-main-is-top-level",
+        "landmark-no-duplicate-banner",
+        "landmark-no-duplicate-contentinfo",
+        "landmark-no-duplicate-main",
+        "landmark-one-main",
+        "landmark-unique",
+        "link-name",
+        "list",
+        "listitem",
+        "meta-viewport",
+        "meta-viewport-large",
+        "nested-interactive",
+        "page-has-heading-one",
+        "region",
+        "skip-link",
+        "summary-name",
+        "svg-img-alt",
+        "tabindex",
+        "target-size"
+      ],
+      "inapplicable": 44
+    },
+    {
+      "viewport": "desktop 1280x1000",
+      "path": "/app.html",
+      "url": "https://promtwars-abc-nmiet.onrender.com/app.html",
+      "timestamp": "2026-12-08T06:12:40.801Z",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "nodes": 1,
+          "targets": [
+            {
+              "target": ["#manage-drawer"],
+              "why": "ARIA role dialog must be removed when the element is made visible, as it is not allowed for the element"
+            }
+          ]
+        }
+      ],
+      "passes": [
+        "aria-allowed-attr",
+        "aria-allowed-role",
+        "aria-conditional-attr",
+        "aria-deprecated-role",
+        "aria-hidden-body",
+        "aria-hidden-focus",
+        "aria-prohibited-attr",
+        "aria-required-attr",
+        "aria-roles",
+        "aria-valid-attr",
+        "aria-valid-attr-value",
+        "button-name",
+        "bypass",
+        "color-contrast",
+        "document-title",
+        "duplicate-id-aria",
+        "empty-heading",
+        "form-field-multiple-labels",
+        "heading-order",
+        "html-has-lang",
+        "html-lang-valid",
+        "label",
+        "label-title-only",
+        "landmark-banner-is-top-level",
+        "landmark-main-is-top-level",
+        "landmark-no-duplicate-banner",
+        "landmark-no-duplicate-main",
+        "landmark-one-main",
+        "landmark-unique",
+        "link-name",
+        "list",
+        "listitem",
+        "meta-viewport",
+        "meta-viewport-large",
+        "nested-interactive",
+        "page-has-heading-one",
+        "region",
+        "skip-link",
+        "summary-name",
+        "tabindex",
+        "target-size"
+      ],
+      "inapplicable": 50
+    },
+    {
+      "viewport": "mobile 390x844",
+      "path": "/",
+      "url": "https://promtwars-abc-nmiet.onrender.com/",
+      "timestamp": "2026-12-08T06:12:45.905Z",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 12,
+          "targets": [
+            {
+              "target": ["a[href$=\"#faq\"]"],
+              "why": "Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "target": [".hero-copy > .eyebrow"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": ["#hero-title"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".hl"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".hero-copy > .lead"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".ghost"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".works > .mono:nth-child(1)"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".works > ul > li:nth-child(1)"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".works > ul > li:nth-child(2)"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".works > ul > li:nth-child(3)"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".works > ul > li:nth-child(4)"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            },
+            {
+              "target": [".works > ul > li:nth-child(5)"],
+              "why": "Element's background color could not be determined because element contains an image node"
+            }
+          ]
+        }
+      ],
+      "passes": [
+        "aria-allowed-attr",
+        "aria-allowed-role",
+        "aria-conditional-attr",
+        "aria-deprecated-role",
+        "aria-hidden-body",
+        "aria-hidden-focus",
+        "aria-prohibited-attr",
+        "aria-required-attr",
+        "aria-roles",
+        "aria-valid-attr",
+        "aria-valid-attr-value",
+        "button-name",
+        "bypass",
+        "color-contrast",
+        "document-title",
+        "duplicate-id-aria",
+        "empty-heading",
+        "form-field-multiple-labels",
+        "heading-order",
+        "html-has-lang",
+        "html-lang-valid",
+        "image-alt",
+        "image-redundant-alt",
+        "label",
+        "label-content-name-mismatch",
+        "label-title-only",
+        "landmark-banner-is-top-level",
+        "landmark-contentinfo-is-top-level",
+        "landmark-main-is-top-level",
+        "landmark-no-duplicate-banner",
+        "landmark-no-duplicate-contentinfo",
+        "landmark-no-duplicate-main",
+        "landmark-one-main",
+        "landmark-unique",
+        "link-name",
+        "list",
+        "listitem",
+        "meta-viewport",
+        "meta-viewport-large",
+        "nested-interactive",
+        "page-has-heading-one",
+        "region",
+        "scrollable-region-focusable",
+        "skip-link",
+        "summary-name",
+        "svg-img-alt",
+        "tabindex",
+        "target-size"
+      ],
+      "inapplicable": 43
+    },
+    {
+      "viewport": "mobile 390x844",
+      "path": "/app.html",
+      "url": "https://promtwars-abc-nmiet.onrender.com/app.html",
+      "timestamp": "2026-12-08T06:12:51.440Z",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "nodes": 1,
+          "targets": [
+            {
+              "target": ["#manage-drawer"],
+              "why": "ARIA role dialog must be removed when the element is made visible, as it is not allowed for the element"
+            }
+          ]
+        }
+      ],
+      "passes": [
+        "aria-allowed-attr",
+        "aria-allowed-role",
+        "aria-conditional-attr",
+        "aria-deprecated-role",
+        "aria-hidden-body",
+        "aria-hidden-focus",
+        "aria-prohibited-attr",
+        "aria-required-attr",
+        "aria-roles",
+        "aria-valid-attr",
+        "aria-valid-attr-value",
+        "button-name",
+        "bypass",
+        "color-contrast",
+        "document-title",
+        "duplicate-id-aria",
+        "empty-heading",
+        "form-field-multiple-labels",
+        "heading-order",
+        "html-has-lang",
+        "html-lang-valid",
+        "label",
+        "label-title-only",
+        "landmark-banner-is-top-level",
+        "landmark-main-is-top-level",
+        "landmark-no-duplicate-banner",
+        "landmark-no-duplicate-main",
+        "landmark-one-main",
+        "landmark-unique",
+        "link-name",
+        "list",
+        "listitem",
+        "meta-viewport",
+        "meta-viewport-large",
+        "nested-interactive",
+        "page-has-heading-one",
+        "region",
+        "skip-link",
+        "summary-name",
+        "tabindex",
+        "target-size"
+      ],
+      "inapplicable": 50
+    }
+  ]
+}

@@ -56,7 +56,7 @@ once, and the workspace starts a guest session by itself)
 | Synthetic data              | Seeded generator (`npm run presets`) for three fictional businesses, plus the bakery files in [`examples/`](examples/README.md); no real personal data                                                                                                   |
 | No login wall               | The website demos need no account; the workspace starts an anonymous guest session on first use; Google sign-in is optional                                                                                                                              |
 | Live URL                    | https://promtwars-abc-nmiet.onrender.com                                                                                                                                                                                                                 |
-| Console and test proof      | 459 tests pass; coverage 93.09 / 94.31 / 95.20 % (lines / branches / functions); lint and format clean; live smoke 11/11; live pages load with no console errors and no HTTP errors ([proof](docs/TESTING_AND_DEMO.md))                                  |
+| Console and test proof      | 459 tests pass; coverage 93.09 / 94.31 / 95.20 % (lines / branches / functions); lint and format clean; axe-core 0 violations; live smoke 11/11; live pages load with no console errors and no HTTP errors ([proof](docs/TESTING_AND_DEMO.md))           |
 | Assumptions and limitations | File-based data (no live database connectors yet), one service instance, 1 GB per file; see [section 10](#10-assumptions-and-limitations)                                                                                                                |
 
 ## Documentation
@@ -68,6 +68,7 @@ once, and the workspace starts a guest session by itself)
 | [API and MCP reference](docs/API_AND_MCP.md)                                                                                                                         | REST routes, MCP endpoints, tool families, answer envelope, OAuth, rate limits     |
 | [Testing and demo](docs/TESTING_AND_DEMO.md)                                                                                                                         | Test suites, verification output, live checks, a demo script                       |
 | [Maintenance](docs/MAINTENANCE.md)                                                                                                                                   | Setup, deployment, operations, logs and troubleshooting                            |
+| [Accessibility (axe-core)](docs/accessibility/AXE_REPORT.md)                                                                                                         | 0 violations on the live pages, desktop and mobile; raw results in JSON            |
 | [Security](SECURITY.md)                                                                                                                                              | Threat model, mitigations and the tests behind each                                |
 | Diagrams: [architecture](docs/diagrams/architecture.svg), [MCP lifecycle](docs/diagrams/mcp-lifecycle.svg), [security and writes](docs/diagrams/security-writes.svg) | Vector diagrams, readable in light and dark themes                                 |
 | [Examples](examples/README.md)                                                                                                                                       | A fictional bakery: three files, example questions and expected masked answers     |
@@ -348,7 +349,8 @@ computer must stay on.
   - frontend modules and static page checks (labels, heading order, contrast, size budget)
   - rubric scenarios over the bakery examples: linked tables, masking, hidden fields, exact
     totals, plain-English settings, and propose → confirm → undo with a valid audit chain
-- **Accessibility:** WCAG 2.2 AA:
+- **Accessibility:** WCAG 2.2 AA. axe-core 4.14.1 on the live `/` and `/app.html`, at desktop and
+  mobile widths, finds **0 violations** ([report](docs/accessibility/AXE_REPORT.md)). Also:
   - colour contrast is checked by a test
   - skip links, labelled fields and visible focus
   - live regions for status messages

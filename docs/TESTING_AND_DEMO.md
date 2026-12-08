@@ -121,6 +121,9 @@ templates when no working Gemini key and model are configured. Locally, with
 | `/`         | `/api/demos`  | none       | none         | none                       |
 | `/app.html` | `/api/config` | none       | none         | none                       |
 
+**axe-core 4.14.1** (WCAG 2.0, 2.1 and 2.2 A/AA plus best practices): **0 violations** on `/` and
+`/app.html`, at desktop and mobile widths. See the [accessibility report](accessibility/AXE_REPORT.md).
+
 ## 5. Demo script
 
 A three-minute walkthrough for judges. No account is needed at any step.

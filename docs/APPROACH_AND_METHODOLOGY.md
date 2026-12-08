@@ -94,7 +94,7 @@ or `"template"` / `"rules"`). The product is fully usable without a Gemini key.
   tests that prove its mitigation.
 - **Quality gates in CI** (`.github/workflows/ci.yml`): `format:check`, `lint` and
   `test:coverage` with thresholds of 85 % lines, 70 % branches and 85 % functions.
-- **Budgets enforced by tests:** `public/` under 250 KB (JS under 120 KB, CSS under 40 KB), at
+- **Budgets enforced by tests:** `public/` under 250 KB (JS under 128 KB, CSS under 40 KB), at
   most 50 rows and 32 KB per tool answer, and a latency budget for every designed tool.
 - **Observable by design:** one redacted JSON log line per event (`src/logger.js`).
 

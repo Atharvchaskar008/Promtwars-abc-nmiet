@@ -2,6 +2,14 @@
 import { byId, h } from './dom.js';
 
 /**
+ * "1 tool", "3 tools".
+ * @param {number} n
+ * @param {string} word singular form
+ * @returns {string}
+ */
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/**
  * A function that writes to a live status region.
  * @param {string} id the status element's id
  * @returns {(text: string) => void}

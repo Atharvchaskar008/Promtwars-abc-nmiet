@@ -23,12 +23,12 @@ import {
   checkInstruction,
   hasConfigureChanges,
 } from '/js/lib/configure-ui.js';
-import { createAccessKey, createConnectSection } from '/js/lib/connect-panel.js';
 import { byId, h } from '/js/lib/dom.js';
 import { renderManageDrawer } from '/js/lib/manage-drawer.js';
 import { attachMedia, loadManifest } from '/js/lib/media.js';
-import { checkDescription, normalizePlan, planRows, sourceText } from '/js/lib/plan.js';
-import { errorText, statusWriter, urlRow } from '/js/lib/ui.js';
+import { checkDescription, normalizePlan } from '/js/lib/plan.js';
+import { planDetails, serverCard } from '/js/lib/server-card.js';
+import { errorText, plural, statusWriter } from '/js/lib/ui.js';
 import { createTransfer } from '/js/lib/uploader.js';
 
 const say = statusWriter('composer-status');
@@ -65,7 +65,6 @@ const authSettled = new Promise((resolve) => {
 
 const input = () => byId('composer-input');
 const activeServer = () => state.servers.find((s) => s.id === state.activeServerId);
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function showError(message) {
   const err = byId('composer-error');
@@ -214,159 +213,13 @@ async function refreshServers() {
   updateComposerMode();
 }
 
-function planDetails(plan) {
-  return h(
-    'details',
-    { class: 'fold' },
-    h('summary', null, 'How it is set up'),
-    h(
-      'dl',
-      { class: 'plan-dl' },
-      planRows(plan).map(({ label, value }) =>
-        h('div', null, h('dt', null, label), h('dd', null, value)),
-      ),
-    ),
-    plan.explanation && h('p', null, plan.explanation),
-    h('p', { class: 'hint' }, sourceText(plan)),
-  );
-}
-
-function toolDetails(blueprint) {
-  const tools = blueprint.tools ?? [];
-  const masked = [];
-  for (const ds of blueprint.datasets ?? []) {
-    for (const col of ds.columns ?? []) {
-      if (col.level === 'restricted' || col.level === 'hidden' || col.masked) {
-        masked.push(`${ds.name}.${col.name}`);
-      }
-    }
-  }
-  return h(
-    'details',
-    { class: 'fold' },
-    h('summary', null, `What it can do · ${plural(tools.length, 'tool')}`),
-    h(
-      'ul',
-      { class: 'tool-summary-list' },
-      tools.map((tool) =>
-        h(
-          'li',
-          null,
-          h('code', null, tool.name),
-          h('span', { class: 'hint' }, tool.reason || tool.description || ''),
-        ),
-      ),
-    ),
-    masked.length > 0 && h('p', { class: 'hint' }, `Personal details hidden: ${masked.join(', ')}`),
-  );
-}
-
-function connectDetails(serverId) {
-  let loaded = false;
-  const details = h(
-    'details',
-    {
-      class: 'fold',
-      on: {
-        toggle: () => {
-          if (loaded || !details.open) return;
-          loaded = true;
-          details.append(
-            createConnectSection({ serverId, api, loadManifest, attachMedia, errorText, say }),
-          );
-        },
-      },
-    },
-    h('summary', null, 'Connect it to ChatGPT, Gemini CLI or VS Code'),
-  );
-  return details;
-}
-
-function testButton(serverId, out) {
-  const button = h(
-    'button',
-    {
-      type: 'button',
-      on: {
-        click: async () => {
-          button.disabled = true;
-          out.textContent = 'Running a live MCP check…';
-          try {
-            const res = await api(`/api/servers/${encodeURIComponent(serverId)}/test`, {
-              method: 'POST',
-            });
-            out.textContent = res.reachable
-              ? `Working: ${plural(res.toolCount, 'tool')} listed in ${res.latencyMs} ms.`
-              : `Check failed: ${res.error}`;
-          } catch (err) {
-            out.textContent = errorText(err);
-          } finally {
-            button.disabled = false;
-          }
-        },
-      },
-    },
-    'Test connection',
-  );
-  return button;
-}
-
-/** Why a server cannot answer yet: still loading, or its data needs uploading again. */
-function statusNote(blueprint) {
-  if (blueprint.status === 'building') {
-    return 'Still loading its data. Tools answer once it is ready.';
-  }
-  return blueprint.error ?? 'Its data is not available. Upload the files again to rebuild it.';
-}
-
-/** The answer card: link, access key, test, connect guide, tools, and Manage for owners. */
+/** Shows the answer card for `blueprint` and makes it the server the composer talks to. */
 function renderServerCard(blueprint, { fresh = false, plan = null } = {}) {
   state.activeBlueprint = blueprint;
   updateComposerMode();
   const role = state.servers.find((s) => s.id === blueprint.id)?.role ?? 'owner';
-  const testOut = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite' });
-  const key = createAccessKey({ serverId: blueprint.id, api, say, errorText });
-  const manage =
-    role === 'owner' &&
-    h(
-      'button',
-      { type: 'button', on: { click: (event) => openDrawer(event.currentTarget) } },
-      'Manage',
-    );
   appendMessage(
-    h(
-      'article',
-      { class: 'msg msg-result' },
-      h('p', { class: 'eyebrow' }, fresh ? 'Your MCP server is ready' : 'MCP server'),
-      h('h2', null, blueprint.name),
-      blueprint.status &&
-        blueprint.status !== 'ready' &&
-        h(
-          'p',
-          { class: blueprint.status === 'building' ? 'hint' : 'problem' },
-          statusNote(blueprint),
-        ),
-      h(
-        'p',
-        { class: 'mono meta' },
-        [
-          plural(blueprint.datasets?.length ?? 0, 'table'),
-          plural(blueprint.tools?.length ?? 0, 'tool'),
-          `${blueprint.mode} mode`,
-          role,
-        ].join(' · '),
-      ),
-      urlRow('MCP server link', blueprint.mcp.url, say),
-      blueprint.mcp.publicUrl && urlRow('Public link', blueprint.mcp.publicUrl, say),
-      h('div', { class: 'actions' }, key.button, testButton(blueprint.id, testOut), manage),
-      key.box,
-      testOut,
-      connectDetails(blueprint.id),
-      toolDetails(blueprint),
-      plan && planDetails(plan),
-      role === 'owner' &&
-        h('p', { class: 'hint' }, 'Need a change? Type it below, like “hide phone numbers”.'),
-    ),
+    serverCard({ blueprint, role, fresh, plan, api, say, onManage: openDrawer }),
     'start',
   );
 }

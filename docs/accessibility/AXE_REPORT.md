@@ -1,8 +1,9 @@
 # Accessibility report: axe-core
 
 - **Tool:** axe-core 4.14.1, injected into headless Chrome through the DevTools protocol.
-- **Target:** the live deployment, https://promtwars-abc-nmiet.onrender.com, on 8 Dec 2026 at 11:42
-  IST. The check only loaded the pages and created no data.
+- **Target:** the pages of this commit served by the app locally (`npm start`, port 8080) on 8 Dec
+  2026 at 12:50 IST, the same files the live deployment serves. The first run, on the live site at
+  11:42 IST, also found 0 violations. The check only loaded the pages and created no data.
 - **Rules:** WCAG 2.0, 2.1 and 2.2 at levels A and AA (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`,
   `wcag22aa`), plus axe best practices.
 - **Raw results:** [axe-results.json](axe-results.json) holds the violations, the items that need
@@ -13,9 +14,9 @@
 | Page        | Viewport            | Violations | Rules passed | Needs review                 |
 | ----------- | ------------------- | ---------- | ------------ | ---------------------------- |
 | `/`         | desktop 1280 × 1000 | **0**      | 47           | color-contrast (16 elements) |
-| `/app.html` | desktop 1280 × 1000 | **0**      | 41           | aria-allowed-role (1)        |
+| `/app.html` | desktop 1280 × 1000 | **0**      | 41           | none                         |
 | `/`         | mobile 390 × 844    | **0**      | 48           | color-contrast (12 elements) |
-| `/app.html` | mobile 390 × 844    | **0**      | 41           | aria-allowed-role (1)        |
+| `/app.html` | mobile 390 × 844    | **0**      | 41           | none                         |
 
 ## Items axe could not decide
 
@@ -26,10 +27,9 @@ axe marks an item "needs review" when it cannot compute the answer itself. These
   measure contrast there. The colour pairs behind that text are checked by
   `tests/frontend/contrast.test.js`: every text colour must reach 4.5:1 on each background it is
   used on, and focus rings and field borders must reach 3:1.
-- **aria-allowed-role on `/app.html` (`#manage-drawer`).** The Manage drawer is an `<aside>`
-  element with `role="dialog"`, `aria-modal="true"` and `aria-labelledby`. It is hidden when the
-  page loads, so axe can only flag it for review. Changing the element to a `<div>` would clear
-  the flag without changing behaviour. This is noted as a follow-up.
+- **`/app.html` has nothing left to review.** The first run flagged the Manage drawer, an `<aside>`
+  with `role="dialog"`. It is now a `<div>` with the same `role="dialog"`, `aria-modal="true"` and
+  `aria-labelledby`, so the role is allowed and nothing else changed.
 
 ## Other accessibility checks in the test suite
 

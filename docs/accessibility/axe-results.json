@@ -2,13 +2,13 @@
   "tool": "axe-core",
   "version": "4.14.1",
   "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"],
-  "base": "https://promtwars-abc-nmiet.onrender.com",
+  "base": "http://localhost:8080",
   "runs": [
     {
       "viewport": "desktop 1280x1000",
       "path": "/",
-      "url": "https://promtwars-abc-nmiet.onrender.com/",
-      "timestamp": "2026-12-08T06:12:35.661Z",
+      "url": "http://localhost:8080/",
+      "timestamp": "2026-12-08T07:19:52.816Z",
       "violations": [],
       "incomplete": [
         {
@@ -94,8 +94,8 @@
         "aria-prohibited-attr",
         "aria-required-attr",
         "aria-roles",
-        "aria-valid-attr",
         "aria-valid-attr-value",
+        "aria-valid-attr",
         "button-name",
         "bypass",
         "color-contrast",
@@ -108,9 +108,9 @@
         "html-lang-valid",
         "image-alt",
         "image-redundant-alt",
-        "label",
         "label-content-name-mismatch",
         "label-title-only",
+        "label",
         "landmark-banner-is-top-level",
         "landmark-contentinfo-is-top-level",
         "landmark-main-is-top-level",
@@ -122,8 +122,8 @@
         "link-name",
         "list",
         "listitem",
-        "meta-viewport",
         "meta-viewport-large",
+        "meta-viewport",
         "nested-interactive",
         "page-has-heading-one",
         "region",
@@ -138,23 +138,10 @@
     {
       "viewport": "desktop 1280x1000",
       "path": "/app.html",
-      "url": "https://promtwars-abc-nmiet.onrender.com/app.html",
-      "timestamp": "2026-12-08T06:12:40.801Z",
+      "url": "http://localhost:8080/app.html",
+      "timestamp": "2026-12-08T07:19:57.434Z",
       "violations": [],
-      "incomplete": [
-        {
-          "id": "aria-allowed-role",
-          "impact": "minor",
-          "help": "ARIA role should be appropriate for the element",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": ["#manage-drawer"],
-              "why": "ARIA role dialog must be removed when the element is made visible, as it is not allowed for the element"
-            }
-          ]
-        }
-      ],
+      "incomplete": [],
       "passes": [
         "aria-allowed-attr",
         "aria-allowed-role",
@@ -165,8 +152,8 @@
         "aria-prohibited-attr",
         "aria-required-attr",
         "aria-roles",
-        "aria-valid-attr",
         "aria-valid-attr-value",
+        "aria-valid-attr",
         "button-name",
         "bypass",
         "color-contrast",
@@ -177,8 +164,8 @@
         "heading-order",
         "html-has-lang",
         "html-lang-valid",
-        "label",
         "label-title-only",
+        "label",
         "landmark-banner-is-top-level",
         "landmark-main-is-top-level",
         "landmark-no-duplicate-banner",
@@ -188,8 +175,8 @@
         "link-name",
         "list",
         "listitem",
-        "meta-viewport",
         "meta-viewport-large",
+        "meta-viewport",
         "nested-interactive",
         "page-has-heading-one",
         "region",
@@ -203,8 +190,8 @@
     {
       "viewport": "mobile 390x844",
       "path": "/",
-      "url": "https://promtwars-abc-nmiet.onrender.com/",
-      "timestamp": "2026-12-08T06:12:45.905Z",
+      "url": "http://localhost:8080/",
+      "timestamp": "2026-12-08T07:20:02.134Z",
       "violations": [],
       "incomplete": [
         {
@@ -274,8 +261,8 @@
         "aria-prohibited-attr",
         "aria-required-attr",
         "aria-roles",
-        "aria-valid-attr",
         "aria-valid-attr-value",
+        "aria-valid-attr",
         "button-name",
         "bypass",
         "color-contrast",
@@ -288,9 +275,9 @@
         "html-lang-valid",
         "image-alt",
         "image-redundant-alt",
-        "label",
         "label-content-name-mismatch",
         "label-title-only",
+        "label",
         "landmark-banner-is-top-level",
         "landmark-contentinfo-is-top-level",
         "landmark-main-is-top-level",
@@ -302,8 +289,8 @@
         "link-name",
         "list",
         "listitem",
-        "meta-viewport",
         "meta-viewport-large",
+        "meta-viewport",
         "nested-interactive",
         "page-has-heading-one",
         "region",
@@ -319,23 +306,10 @@
     {
       "viewport": "mobile 390x844",
       "path": "/app.html",
-      "url": "https://promtwars-abc-nmiet.onrender.com/app.html",
-      "timestamp": "2026-12-08T06:12:51.440Z",
+      "url": "http://localhost:8080/app.html",
+      "timestamp": "2026-12-08T07:20:06.765Z",
       "violations": [],
-      "incomplete": [
-        {
-          "id": "aria-allowed-role",
-          "impact": "minor",
-          "help": "ARIA role should be appropriate for the element",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": ["#manage-drawer"],
-              "why": "ARIA role dialog must be removed when the element is made visible, as it is not allowed for the element"
-            }
-          ]
-        }
-      ],
+      "incomplete": [],
       "passes": [
         "aria-allowed-attr",
         "aria-allowed-role",
@@ -346,8 +320,8 @@
         "aria-prohibited-attr",
         "aria-required-attr",
         "aria-roles",
-        "aria-valid-attr",
         "aria-valid-attr-value",
+        "aria-valid-attr",
         "button-name",
         "bypass",
         "color-contrast",
@@ -358,8 +332,8 @@
         "heading-order",
         "html-has-lang",
         "html-lang-valid",
-        "label",
         "label-title-only",
+        "label",
         "landmark-banner-is-top-level",
         "landmark-main-is-top-level",
         "landmark-no-duplicate-banner",
@@ -369,8 +343,8 @@
         "link-name",
         "list",
         "listitem",
-        "meta-viewport",
         "meta-viewport-large",
+        "meta-viewport",
         "nested-interactive",
         "page-has-heading-one",
         "region",

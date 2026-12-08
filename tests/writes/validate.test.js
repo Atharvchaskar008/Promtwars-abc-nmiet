@@ -8,7 +8,8 @@ import {
   validateChanges,
   validateNewRecord,
 } from '../../src/writes/validate.js';
-import { freshPresetServer, presetServer } from '../helpers/servers.js';
+import { attachTable, defaultEngine, useTable } from '../../src/engine/table-handle.js';
+import { freshPresetServer, presetServer, rowsOf } from '../helpers/servers.js';
 
 const TODAY = { today: '2026-12-07' };
 const col = (name, type, extra = {}) => ({
@@ -21,7 +22,7 @@ const col = (name, type, extra = {}) => ({
   ...extra,
 });
 
-test('edit distance and closest suggestions', () => {
+test('edit distance and closest suggestions', async () => {
   assert.equal(levenshtein('kitten', 'sitting'), 3);
   assert.equal(levenshtein('', 'abc'), 3);
   assert.equal(closest('Opne', ['Open', 'Resolved', 'In progress']), 'Open');
@@ -29,7 +30,7 @@ test('edit distance and closest suggestions', () => {
   assert.equal(closest('banana', ['Open', 'Resolved']), null, 'no wild guesses');
 });
 
-test('values are converted to the column type', () => {
+test('values are converted to the column type', async () => {
   const ok = (column, raw) => convertValue(column, raw, TODAY).value;
   assert.equal(ok(col('qty', 'integer'), '42'), 42);
   assert.match(convertValue(col('qty', 'integer'), 4.5, TODAY).error, /whole number/);
@@ -63,22 +64,38 @@ test('values are converted to the column type', () => {
   assert.match(convertValue(col('notes', 'text'), 'x'.repeat(1001), TODAY).error, /1,000/);
 });
 
-test('new keys continue the existing pattern', () => {
-  const keyed = (keys, type = 'id') => ({
-    profile: { primaryKey: 'id', columns: [{ name: 'id', type }] },
-    keyIndex: new Map(keys.map((k) => [String(k), {}])),
+let tables = 0;
+/** The next key for a one-column table holding `keys`. */
+async function nextKeyOf(keys, type = 'id') {
+  tables += 1;
+  const dataset = attachTable(
+    { name: 'k', profile: { primaryKey: 'id', columns: [{ name: 'id', type }] } },
+    { engine: defaultEngine(), serverId: `keys-${tables}` },
+  );
+  return useTable(dataset, async (db) => {
+    const sqlType = type === 'integer' ? 'DOUBLE' : 'VARCHAR';
+    await db.run(`CREATE TABLE ${db.table('k')} (__row BIGINT, id ${sqlType})`);
+    for (const [i, key] of keys.entries()) {
+      await db.run(`INSERT INTO ${db.table('k')} VALUES (?, ?)`, [i, key]);
+    }
+    return nextKey(db, dataset);
   });
-  assert.equal(nextKey(keyed(['C-101', 'C-150', 'C-120'])), 'C-151');
-  assert.equal(nextKey(keyed(['L-0098', 'L-0099'])), 'L-0100');
-  assert.equal(nextKey(keyed([7, 41, 3], 'integer')), 42);
-  assert.equal(nextKey(keyed(['alpha', 'beta', 'C-1'])), null, 'no clear pattern');
-  assert.equal(nextKey(presetServer('glow').datasets.get('leads')), 'L-0081');
+}
+
+test('new keys continue the existing pattern', async () => {
+  assert.equal(await nextKeyOf(['C-101', 'C-150', 'C-120']), 'C-151');
+  assert.equal(await nextKeyOf(['L-0098', 'L-0099']), 'L-0100');
+  assert.equal(await nextKeyOf([7, 41, 3], 'integer'), 42);
+  assert.equal(await nextKeyOf([]), null, 'an empty table has no pattern');
+  assert.equal(await nextKeyOf(['alpha', 'beta', 'C-1']), null, 'no clear pattern');
+  const leads = (await presetServer('glow')).datasets.get('leads');
+  assert.equal(await useTable(leads, (db) => nextKey(db, leads)), 'L-0081');
 });
 
-test('new records: unknown and missing fields, existing keys, links and defaults', () => {
-  const server = freshPresetServer('skyroute');
+test('new records: unknown and missing fields, existing keys, links and defaults', async () => {
+  const server = await freshPresetServer('skyroute');
   const complaints = server.datasets.get('complaints');
-  const result = validateNewRecord(
+  const result = await validateNewRecord(
     server,
     complaints,
     { complaint_id: 'C-101', customer_id: 'SC-10O9', stauts: 'Open', category: 'Seat' },
@@ -101,8 +118,8 @@ test('new records: unknown and missing fields, existing keys, links and defaults
   assert.equal(result.row.opened_on, '2026-12-07');
 });
 
-test('warnings: duplicates, unusual numbers and dates, instruction-like text', () => {
-  const glow = freshPresetServer('glow');
+test('warnings: duplicates, unusual numbers and dates, instruction-like text', async () => {
+  const glow = await freshPresetServer('glow');
   const leads = glow.datasets.get('leads');
   const lead = {
     company: 'Acme Retail Pune',
@@ -114,7 +131,7 @@ test('warnings: duplicates, unusual numbers and dates, instruction-like text', (
     next_follow_up: '2029-01-01',
     owner: 'Arjun',
   };
-  const { errors, warnings } = validateNewRecord(glow, leads, lead, TODAY);
+  const { errors, warnings } = await validateNewRecord(glow, leads, lead, TODAY);
   assert.deepEqual(errors, []);
   assert.ok(warnings.includes('Possible duplicate: lead L-0042 has the same email'));
   assert.ok(warnings.includes('Possible duplicate: lead L-0042 has the same phone'));
@@ -125,17 +142,17 @@ test('warnings: duplicates, unusual numbers and dates, instruction-like text', (
     warnings.some((w) => /next_follow_up 2029-01-01 is more than two years from today/.test(w)),
   );
 
-  const sky = freshPresetServer('skyroute');
+  const sky = await freshPresetServer('skyroute');
   const bookings = sky.datasets.get('bookings');
-  const fare = validateChanges(
+  const fare = await validateChanges(
     sky,
     bookings,
-    bookings.rows[0].booking_id,
+    (await rowsOf(bookings))[0].booking_id,
     { fare_inr: 9_900_000 },
     TODAY,
   );
   assert.ok(fare.warnings.some((w) => /fare_inr 9900000 is outside the range seen so far/.test(w)));
-  const injected = validateChanges(
+  const injected = await validateChanges(
     sky,
     sky.datasets.get('complaints'),
     'C-101',
@@ -147,28 +164,31 @@ test('warnings: duplicates, unusual numbers and dates, instruction-like text', (
   assert.ok(injected.warnings.some((w) => /looks like instructions to an AI/.test(w)));
 
   const complaints = sky.datasets.get('complaints');
-  const formula = (notes) =>
-    validateChanges(sky, complaints, 'C-101', { notes }, TODAY).warnings.filter((w) =>
+  const formula = async (notes) =>
+    (await validateChanges(sky, complaints, 'C-101', { notes }, TODAY)).warnings.filter((w) =>
       /run as a formula/.test(w),
     );
-  assert.match(formula('=HYPERLINK("http://evil.example","Refund")')[0], /notes starts with "="/);
-  assert.equal(formula('@SUM(1)').length, 1);
-  assert.equal(formula('Seat 14C was swapped twice').length, 0);
-  const phone = validateNewRecord(
-    presetServer('glow'),
-    presetServer('glow').datasets.get('leads'),
+  assert.match(
+    (await formula('=HYPERLINK("http://evil.example","Refund")'))[0],
+    /notes starts with "="/,
+  );
+  assert.equal((await formula('@SUM(1)')).length, 1);
+  assert.equal((await formula('Seat 14C was swapped twice')).length, 0);
+  const phone = await validateNewRecord(
+    await presetServer('glow'),
+    (await presetServer('glow')).datasets.get('leads'),
     { phone: '+91 95412 00000' },
     TODAY,
   );
   assert.ok(!phone.warnings.some((w) => /formula/.test(w)), 'phone numbers are not text');
 });
 
-test('changes: the record must exist; key, restricted and required fields are protected', () => {
-  const glow = freshPresetServer('glow');
+test('changes: the record must exist; key, restricted and required fields are protected', async () => {
+  const glow = await freshPresetServer('glow');
   const leads = glow.datasets.get('leads');
-  const missing = validateChanges(glow, leads, 'L-042', { status: 'Won' }, TODAY);
+  const missing = await validateChanges(glow, leads, 'L-042', { status: 'Won' }, TODAY);
   assert.match(missing.errors[0], /No lead with lead_id L-042\. Did you mean "L-0042"\?/);
-  const blocked = validateChanges(
+  const blocked = await validateChanges(
     glow,
     leads,
     'L-0042',
@@ -188,9 +208,9 @@ test('changes: the record must exist; key, restricted and required fields are pr
     ),
   );
   assert.ok(blocked.errors.includes("status can't be empty"));
-  const same = validateChanges(glow, leads, 'L-0042', { status: 'Qualified' }, TODAY);
+  const same = await validateChanges(glow, leads, 'L-0042', { status: 'Qualified' }, TODAY);
   assert.match(same.errors[0], /Nothing would change/);
-  const ok = validateChanges(
+  const ok = await validateChanges(
     glow,
     leads,
     'L-0042',
@@ -202,9 +222,11 @@ test('changes: the record must exist; key, restricted and required fields are pr
   assert.deepEqual(ok.before, { status: 'Qualified', next_follow_up: '2026-12-05' });
 });
 
-test('hidden fields cannot be written; to the AI app they do not exist', () => {
-  const sky = freshPresetServer('skyroute', { fieldAccess: { complaints: { notes: 'hidden' } } });
-  const result = validateChanges(
+test('hidden fields cannot be written; to the AI app they do not exist', async () => {
+  const sky = await freshPresetServer('skyroute', {
+    fieldAccess: { complaints: { notes: 'hidden' } },
+  });
+  const result = await validateChanges(
     sky,
     sky.datasets.get('complaints'),
     'C-101',

@@ -124,7 +124,7 @@ test('members see a limited blueprint and cannot delete', async () => {
 test('guests can own two servers; the owner list skips demo servers', async () => {
   const clock = testClock();
   const store = createMemoryStore({ clock });
-  seedDemoServers(store, { clock });
+  await seedDemoServers(store, { clock });
   const app = testApp({ store, clock });
   await createPresetServer(app, 'tok-guest', 'exchange');
   await createPresetServer(app, 'tok-guest', 'exchange');

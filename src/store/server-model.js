@@ -4,6 +4,7 @@ import { APP, LIMITS } from '../config.js';
 import { errors, parseOrThrow } from '../errors.js';
 import { analyzeInput } from '../engine/analyze.js';
 import { designServer } from '../engine/designer.js';
+import { attachTable, defaultEngine } from '../engine/table-handle.js';
 import { looksLikeInjection } from '../engine/injection.js';
 import { DocumentInputSchema } from '../ingest/documents.js';
 import { TableInputSchema } from '../ingest/index.js';
@@ -81,30 +82,46 @@ export function redesign(server, limits = LIMITS) {
 }
 
 /**
- * Builds a server from validated input: ingest, profile, relations, shapes, personal data,
- * then tool design. Personal data fields start as `restricted` (see fields.js).
+ * Builds a server from validated input: ingest, load into the engine, profile, relations,
+ * shapes, personal data, then tool design. Personal data fields start as `restricted` (see
+ * fields.js). If anything fails, the server's data is removed again.
  * @param {z.infer<typeof CreateServerSchema>} input
- * @param {{ id: string, owner: { uid: string, email?: string | null, isGuest?: boolean }, now: number, limits?: object, system?: boolean }} options
- * @returns {object} server
+ * @param {{ id: string, owner: { uid: string, email?: string | null, isGuest?: boolean }, now: number, limits?: object, system?: boolean, engine?: object }} options
+ * @returns {Promise<object>} server
  */
-export function buildServer(input, { id, owner, now, limits = LIMITS, system = false }) {
+export async function buildServer(
+  input,
+  { id, owner, now, limits = LIMITS, system = false, engine = defaultEngine() },
+) {
   const today = todayIn(now, APP.timeZone);
-  const analysis = analyzeInput(input, { limits, today });
+  let analysis;
+  try {
+    analysis = await analyzeInput(input, { limits, today, engine, serverId: id });
+  } catch (error) {
+    await engine.drop(id);
+    throw error;
+  }
   const audienceOf = new Map(input.tables.map((t) => [datasetName(t.name), t.audience]));
   const editable = new Set(input.editable.map(datasetName));
   for (const name of editable) {
-    if (!audienceOf.has(name)) throw errors.validation(`Editable table "${name}" was not uploaded`);
+    if (!audienceOf.has(name)) {
+      await engine.drop(id);
+      throw errors.validation(`Editable table "${name}" was not uploaded`);
+    }
   }
   const datasets = new Map(
     analysis.datasets.map((d) => [
       d.name,
-      {
-        ...d,
-        audience: audienceOf.get(d.name),
-        editable: editable.has(d.name),
-        version: 1,
-        fieldAccess: {},
-      },
+      attachTable(
+        {
+          ...d,
+          audience: audienceOf.get(d.name),
+          editable: editable.has(d.name),
+          version: 1,
+          fieldAccess: {},
+        },
+        { engine, serverId: id },
+      ),
     ]),
   );
   const server = {
@@ -142,9 +159,9 @@ export function buildServer(input, { id, owner, now, limits = LIMITS, system = f
  * Builds a server from a built-in preset.
  * @param {string} presetId
  * @param {Parameters<typeof buildServer>[1]} options
- * @returns {object} server
+ * @returns {Promise<object>} server
  */
-export function serverFromPreset(presetId, options) {
+export async function serverFromPreset(presetId, options) {
   const preset = loadPreset(presetId);
   if (!preset) throw errors.notFound(`Unknown preset "${presetId}"`);
   const input = parseCreateInput({

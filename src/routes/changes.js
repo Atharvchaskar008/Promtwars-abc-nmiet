@@ -62,7 +62,7 @@ export function changesRouter({ store, clock, auth }) {
     });
   });
 
-  router.post('/api/servers/:id/changes/:changeId/undo', ...owner, (req, res) => {
+  router.post('/api/servers/:id/changes/:changeId/undo', ...owner, async (req, res) => {
     const { server } = req;
     const id = req.params.changeId;
     if (!CHANGE_ID.test(id) || !server.changes.log.some((e) => e.id === id)) {
@@ -71,7 +71,7 @@ export function changesRouter({ store, clock, auth }) {
     const now = clock.now();
     let entry;
     try {
-      entry = ownerUndo(server, id, {
+      entry = await ownerUndo(server, id, {
         now,
         today: todayIn(now, APP.timeZone),
         actor: actorFromUser(req.user, req.role),

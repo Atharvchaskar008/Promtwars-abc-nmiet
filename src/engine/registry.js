@@ -41,7 +41,7 @@ export const WRITE_ANNOTATIONS = Object.freeze({
  * @param {string[]} def.datasets datasets or documents the tool reads
  * @param {import('zod').ZodObject} def.inputSchema
  * @param {string} def.reason why the designer created this tool
- * @param {(server: object, args: object, ctx: object) => object} def.run executor
+ * @param {(server: object, args: object, ctx: object) => object | Promise<object>} def.run executor
  * @param {boolean} [def.write] true for tools that change data
  * @returns {Readonly<object>}
  */

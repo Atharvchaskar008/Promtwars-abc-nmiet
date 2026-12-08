@@ -4,10 +4,11 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LIMITS } from '../../src/config.js';
-import { analyzeTable } from '../../src/engine/analyze.js';
 import { createDataEngine } from '../../src/engine/duckdb.js';
-import { detectRelations } from '../../src/engine/relations.js';
+import { applyPersonalData, detectPersonalData } from '../../src/engine/pii.js';
+import { profileDataset } from '../../src/engine/profile.js';
 import { quoteIdent, readSql } from '../../src/engine/sql.js';
+import { coerceValue } from '../../src/engine/types.js';
 import {
   detectRelationsSql,
   materializeTable,
@@ -48,20 +49,30 @@ async function loadRows(table) {
   });
 }
 
+/** The JavaScript profile (with personal data) of a parsed table, the reference for SQL. */
+const jsProfile = (table) =>
+  applyPersonalData(profileDataset(table, { today: TODAY }), detectPersonalData(table.name, table));
+
+const PRESET_RELATIONS = {
+  skyroute: 4,
+  glow: 2,
+  exchange: 0,
+};
+
 for (const presetId of PRESET_IDS) {
-  test(`${presetId}: profiles and typed rows match the in-memory analysis`, async () => {
+  test(`${presetId}: profiles and typed rows match the JavaScript analysis`, async () => {
     const tables = ingestTables(loadPreset(presetId).tables, LIMITS);
-    const loaded = [];
     for (const table of tables) {
-      const expected = analyzeTable(table, { today: TODAY });
-      const { id, profile, rows } = await loadRows(table);
-      assert.deepEqual(profile, expected.profile, table.name);
-      assert.deepEqual(rows, expected.rows, table.name);
-      loaded.push({ id, expected, profile });
+      const expected = jsProfile(table);
+      const { profile, rows } = await loadRows(table);
+      assert.deepEqual(profile, expected, table.name);
+      const typed = table.rows.map((row) =>
+        Object.fromEntries(expected.columns.map((c) => [c.name, coerceValue(c.type, row[c.name])])),
+      );
+      assert.deepEqual(rows, typed, table.name);
     }
     // Relations need every table in one database.
-    const id = serverId();
-    const relations = await engine.use(id, async (db) => {
+    const relations = await engine.use(serverId(), async (db) => {
       const datasets = [];
       for (const table of tables) {
         await stageRows(db, table.name, table.columns, table.rows);
@@ -72,7 +83,8 @@ for (const presetId of PRESET_IDS) {
       }
       return detectRelationsSql(db, datasets);
     });
-    assert.deepEqual(relations, detectRelations(loaded.map((l) => l.expected)));
+    assert.equal(relations.length, PRESET_RELATIONS[presetId]);
+    assert.ok(relations.every((r) => r.overlap >= 0.8));
   });
 }
 

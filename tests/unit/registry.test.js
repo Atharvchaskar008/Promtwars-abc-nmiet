@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { recordByKey } from '../../src/engine/executors/search.js';
+import { defaultEngine } from '../../src/engine/table-handle.js';
 import { z } from 'zod';
 import { LIMITS } from '../../src/config.js';
 import { analyzeInput } from '../../src/engine/analyze.js';
@@ -27,7 +29,7 @@ const tool = (name, extra = {}) =>
     ...extra,
   });
 
-test('scopes are ordered public < staff < editor', () => {
+test('scopes are ordered public < staff < editor', async () => {
   assert.equal(scopeRank('editor'), 2);
   assert.equal(scopeRank('admin'), -1);
   assert.ok(hasScope('editor', 'staff'));
@@ -38,7 +40,7 @@ test('scopes are ordered public < staff < editor', () => {
   assert.equal(scopeForAudience('internal'), 'staff');
 });
 
-test('defineTool validates and sets annotations', () => {
+test('defineTool validates and sets annotations', async () => {
   const read = tool('search_orders');
   assert.deepEqual(read.annotations, READ_ANNOTATIONS);
   assert.ok(Object.isFrozen(read));
@@ -52,13 +54,13 @@ test('defineTool validates and sets annotations', () => {
   assert.throws(() => tool('ok_name', { reason: '' }), /needs a title/);
 });
 
-test('input schemas are exposed as JSON Schema', () => {
+test('input schemas are exposed as JSON Schema', async () => {
   const schema = inputJsonSchema(tool('search_x'));
   assert.equal(schema.type, 'object');
   assert.equal(schema.properties.query.type, 'string');
 });
 
-test('manifest hash is stable and changes when the tools change', () => {
+test('manifest hash is stable and changes when the tools change', async () => {
   const a = manifestHash([tool('a_tool'), tool('b_tool')]);
   assert.equal(a, manifestHash([tool('b_tool'), tool('a_tool')]));
   assert.notEqual(a, manifestHash([tool('a_tool'), tool('b_tool', { scope: 'staff' })]));
@@ -72,7 +74,7 @@ test('manifest hash is stable and changes when the tools change', () => {
   assert.match(a, /^[0-9a-f]{64}$/);
 });
 
-test('capTools keeps about, owner-enabled writes and goal-matched tools first', () => {
+test('capTools keeps about, owner-enabled writes and goal-matched tools first', async () => {
   const tools = [
     tool('w_one', { family: 'write' }),
     tool('s_one'),
@@ -102,14 +104,18 @@ test('capTools keeps about, owner-enabled writes and goal-matched tools first', 
   );
 });
 
-test('analyzeInput builds datasets, relations, shapes and documents', () => {
+test('analyzeInput builds datasets, relations, shapes and documents', async () => {
   const preset = loadPreset('glow');
-  const model = analyzeInput(preset, { limits: LIMITS, today: '2026-12-07' });
+  const options = { limits: LIMITS, today: '2026-12-07', engine: defaultEngine() };
+  const model = await analyzeInput(preset, { ...options, serverId: 'analyze-glow' });
   assert.equal(model.datasets.length, 4);
   assert.equal(model.relations.length, 2);
   const orders = model.datasets.find((d) => d.name === 'orders');
   assert.ok(orders.shapes.some((s) => s.shape === 'transaction'));
-  assert.equal(orders.keyIndex.get('GO-100001').order_id, 'GO-100001');
+  const record = await defaultEngine().use('analyze-glow', (db) =>
+    recordByKey(db, orders, 'GO-100001'),
+  );
+  assert.equal(record.order_id, 'GO-100001');
   const customers = model.datasets.find((d) => d.name === 'customers');
   assert.equal(customers.profile.columns.find((c) => c.name === 'email').personal.kind, 'email');
   assert.equal(model.documents.length, 2);
@@ -117,9 +123,14 @@ test('analyzeInput builds datasets, relations, shapes and documents', () => {
   assert.equal(leads.profile.asOf, null, 'follow-up dates are forward-looking');
 });
 
-test('asOf is capped at today', () => {
+test('asOf is capped at today', async () => {
   const preset = loadPreset('skyroute');
-  const model = analyzeInput(preset, { limits: LIMITS, today: '2026-12-07' });
+  const model = await analyzeInput(preset, {
+    limits: LIMITS,
+    today: '2026-12-07',
+    engine: defaultEngine(),
+    serverId: 'analyze-skyroute',
+  });
   assert.equal(model.datasets.find((d) => d.name === 'flights').profile.asOf, '2026-12-07');
   const complaints = model.datasets.find((d) => d.name === 'complaints');
   assert.equal(complaints.profile.asOf, '2026-12-07');

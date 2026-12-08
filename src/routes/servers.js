@@ -33,6 +33,7 @@ export function serversRouter({ store, config, clock, auth }) {
     owner: req.user,
     now: clock.now(),
     limits: config.limits,
+    engine: store.engine,
   });
 
   router.get('/api/presets', (_req, res) => {
@@ -48,15 +49,15 @@ export function serversRouter({ store, config, clock, auth }) {
     res.set('Cache-Control', 'no-store').json({ servers });
   });
 
-  router.post('/api/servers', auth, (req, res) => {
+  router.post('/api/servers', auth, async (req, res) => {
     const input = parseCreateInput(req.body);
     store.assertCapacity(req.user);
-    created(req, res, store.add(buildServer(input, options(req))));
+    created(req, res, store.add(await buildServer(input, options(req))));
   });
 
-  router.post('/api/servers/from-preset/:presetId', auth, (req, res) => {
+  router.post('/api/servers/from-preset/:presetId', auth, async (req, res) => {
     store.assertCapacity(req.user);
-    created(req, res, store.add(serverFromPreset(req.params.presetId, options(req))));
+    created(req, res, store.add(await serverFromPreset(req.params.presetId, options(req))));
   });
 
   router.get('/api/servers/:id', auth, loadServer(store), (req, res) => {

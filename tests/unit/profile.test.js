@@ -7,7 +7,7 @@ import {
   parseDateTime,
   parseNumber,
 } from '../../src/engine/types.js';
-import { pickPrimaryKey, profileDataset, typeRows } from '../../src/engine/profile.js';
+import { pickPrimaryKey, profileDataset } from '../../src/engine/profile.js';
 
 const ctx = (rowCount, isFirst = false) => ({ rowCount, isFirst });
 
@@ -94,9 +94,8 @@ test('profiles a dataset: types, nulls, ranges, primary key and as-of date', () 
   assert.equal(byName.order_date.min, '2026-10-10');
   assert.equal(byName.note.nullPct, 66.7);
   assert.deepEqual(byName.channel.sampleValues, ['Web', 'Store']);
-  const typed = typeRows(table, profile);
-  assert.equal(typed[0].amount_inr, 1200);
-  assert.equal(typed[0].note, null);
+  assert.equal(coerceValue('currency', table.rows[0].amount_inr), 1200);
+  assert.equal(coerceValue('text', table.rows[0].note), null);
 });
 
 test('primary key falls back to a unique id-named column; none when absent', () => {

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { LIMITS } from '../config.js';
 import { errors } from '../errors.js';
+import { defaultEngine } from '../engine/table-handle.js';
 import { PRESET_IDS } from '../presets/index.js';
 import { SYSTEM_OWNER, serverFromPreset } from './server-model.js';
 
@@ -12,14 +13,32 @@ export const randomServerId = () => `s-${randomBytes(10).toString('hex')}`;
 
 /**
  * In-memory server store. User servers expire `serverTtlMs` after their last activity;
- * system (demo) servers never expire. Expired servers are removed lazily.
- * @param {{ clock: { now(): number }, limits?: object, newId?: () => string }} deps
+ * system (demo) servers never expire. Expired servers are removed lazily, and a removed
+ * server's tables are dropped from the engine in the background.
+ * @param {{ clock: { now(): number }, limits?: object, newId?: () => string, engine?: object, logger?: { warn: Function } }} deps
  */
-export function createMemoryStore({ clock, limits = LIMITS, newId = randomServerId }) {
+export function createMemoryStore({
+  clock,
+  limits = LIMITS,
+  newId = randomServerId,
+  engine = defaultEngine(),
+  logger = null,
+}) {
   const servers = new Map();
+  const dropping = new Set();
   const expired = (s) => !s.system && clock.now() - s.lastActivityAt > limits.serverTtlMs;
+  const remove = (id) => {
+    servers.delete(id);
+    const drop = engine
+      .drop(id)
+      .catch((error) => {
+        logger?.warn('could not remove server data', { serverId: id, error: error.message });
+      })
+      .finally(() => dropping.delete(drop));
+    dropping.add(drop);
+  };
   const sweep = () => {
-    for (const [id, server] of servers) if (expired(server)) servers.delete(id);
+    for (const [id, server] of servers) if (expired(server)) remove(id);
   };
   const live = () => {
     sweep();
@@ -27,6 +46,9 @@ export function createMemoryStore({ clock, limits = LIMITS, newId = randomServer
   };
 
   return {
+    /** The table engine that holds every server's data. */
+    engine,
+
     /** A fresh id that is not in use. */
     newId() {
       let id = newId();
@@ -65,7 +87,7 @@ export function createMemoryStore({ clock, limits = LIMITS, newId = randomServer
       const server = servers.get(id);
       if (!server) return null;
       if (expired(server)) {
-        servers.delete(id);
+        remove(id);
         return null;
       }
       return server;
@@ -81,9 +103,11 @@ export function createMemoryStore({ clock, limits = LIMITS, newId = randomServer
       return server.system ? null : server.lastActivityAt + limits.serverTtlMs;
     },
 
-    /** Removes a server; true when it existed. */
+    /** Removes a server and its data; true when it existed. */
     delete(id) {
-      return servers.delete(id);
+      if (!servers.has(id)) return false;
+      remove(id);
+      return true;
     },
 
     /** Every live server. */
@@ -93,6 +117,11 @@ export function createMemoryStore({ clock, limits = LIMITS, newId = randomServer
     count() {
       return live().length;
     },
+
+    /** Resolves when data of removed servers has been deleted. */
+    async flush() {
+      await Promise.all([...dropping]);
+    },
   };
 }
 
@@ -101,18 +130,20 @@ export function createMemoryStore({ clock, limits = LIMITS, newId = randomServer
  * They are owned by the system, never expire and are reached only through public endpoints.
  * @param {ReturnType<typeof createMemoryStore>} store
  * @param {{ clock: { now(): number }, limits?: object }} deps
- * @returns {object[]} the demo servers
+ * @returns {Promise<object[]>} the demo servers
  */
-export function seedDemoServers(store, { clock, limits = LIMITS }) {
-  return PRESET_IDS.map((id) =>
-    store.add(
-      serverFromPreset(id, {
-        id: `demo-${id}`,
-        owner: SYSTEM_OWNER,
-        now: clock.now(),
-        limits,
-        system: true,
-      }),
-    ),
-  );
+export async function seedDemoServers(store, { clock, limits = LIMITS }) {
+  const demos = [];
+  for (const id of PRESET_IDS) {
+    const server = await serverFromPreset(id, {
+      id: `demo-${id}`,
+      owner: SYSTEM_OWNER,
+      now: clock.now(),
+      limits,
+      system: true,
+      engine: store.engine,
+    });
+    demos.push(store.add(server));
+  }
+  return demos;
 }

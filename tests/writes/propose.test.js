@@ -4,7 +4,7 @@ import { listableTools } from '../../src/access/scopes.js';
 import { runTool } from '../../src/engine/envelope.js';
 import { WRITE_ANNOTATIONS } from '../../src/engine/registry.js';
 import { callAndAudit } from '../../src/mcp/build-server.js';
-import { ctxFor, freshPresetServer } from '../helpers/servers.js';
+import { ctxFor, freshPresetServer, recordOf, rowsOf } from '../helpers/servers.js';
 
 const editor = ctxFor('editor');
 const call = (server, name, args, ctx = editor) =>
@@ -19,8 +19,8 @@ const NEW_COMPLAINT = {
   notes: 'Window seat was swapped for a middle seat.',
 };
 
-test('write tools exist only for editable tables and only for editors', () => {
-  const server = freshPresetServer('skyroute');
+test('write tools exist only for editable tables and only for editors', async () => {
+  const server = await freshPresetServer('skyroute');
   const names = (scope) => listableTools(server, scope).map((t) => t.name);
   const writes = names('editor').filter((n) => /^(propose_|confirm_change|undo_my_change)/.test(n));
   assert.deepEqual(
@@ -37,18 +37,14 @@ test('write tools exist only for editable tables and only for editors', () => {
   }
   const decision = server.design.decisions.find((d) => d.name === 'propose_add_complaints');
   assert.match(decision.reason, /owner made "complaints" editable/);
-  assert.equal(freshPresetServer('exchange').design.tools.filter((t) => t.write).length, 0);
+  assert.equal((await freshPresetServer('exchange')).design.tools.filter((t) => t.write).length, 0);
 });
 
-test('proposing a new record previews it and changes nothing', () => {
-  const server = freshPresetServer('skyroute');
+test('proposing a new record previews it and changes nothing', async () => {
+  const server = await freshPresetServer('skyroute');
   const complaints = server.datasets.get('complaints');
-  const before = {
-    rows: complaints.rows,
-    version: complaints.version,
-    count: complaints.rows.length,
-  };
-  const result = call(server, 'propose_add_complaints', { record: NEW_COMPLAINT });
+  const before = { rows: await rowsOf(complaints), version: complaints.version };
+  const result = await call(server, 'propose_add_complaints', { record: NEW_COMPLAINT });
   assert.equal(result.isError, undefined, result.content[0].text);
   const env = result.structuredContent;
   assert.match(env.summary, /^Proposed, not applied: add complaint C-251 to complaints\./);
@@ -58,18 +54,17 @@ test('proposing a new record previews it and changes nothing', () => {
   assert.equal(preview.record.category, 'Seat', 'enum values take their canonical spelling');
   assert.equal(preview.record.opened_on, '2026-12-07', 'opened today by default');
   assert.ok(preview.warnings.some((w) => /C-251 was generated/.test(w)));
-  assert.equal(complaints.rows, before.rows, 'the rows array is untouched');
-  assert.equal(complaints.rows.length, before.count);
+  assert.deepEqual(await rowsOf(complaints), before.rows, 'the table is untouched');
   assert.equal(complaints.version, before.version);
   const pending = server.changes.pending.get(preview.change_id);
   assert.equal(pending.credentialId, 'test-editor');
   assert.equal(pending.expiresAt - pending.createdAt, 10 * 60_000);
 });
 
-test('proposing an update shows from and to, and changes nothing', () => {
-  const server = freshPresetServer('skyroute');
-  const record = server.datasets.get('complaints').keyIndex.get('C-101');
-  const result = call(server, 'propose_update_complaints', {
+test('proposing an update shows from and to, and changes nothing', async () => {
+  const server = await freshPresetServer('skyroute');
+  const record = await recordOf(server.datasets.get('complaints'), 'C-101');
+  const result = await call(server, 'propose_update_complaints', {
     complaint_id: 'C-101',
     changes: { status: 'resolved', priority: 'High' },
   });
@@ -80,10 +75,10 @@ test('proposing an update shows from and to, and changes nothing', () => {
   assert.match(result.structuredContent.summary, /change status of complaint C-101/);
 });
 
-test('previews mask personal data and audit records no raw values', () => {
-  const server = freshPresetServer('glow');
+test('previews mask personal data and audit records no raw values', async () => {
+  const server = await freshPresetServer('glow');
   const tool = server.design.byName.get('propose_add_leads');
-  const result = callAndAudit({
+  const result = await callAndAudit({
     server,
     tool,
     args: {
@@ -121,16 +116,16 @@ test('previews mask personal data and audit records no raw values', () => {
   assert.ok(!audit.includes('Asha Kulkarni'), 'restricted fields in a proposal are masked');
 });
 
-test('proposals need a signed-in connection and valid data', () => {
-  const server = freshPresetServer('skyroute');
-  const anonymous = call(
+test('proposals need a signed-in connection and valid data', async () => {
+  const server = await freshPresetServer('skyroute');
+  const anonymous = await call(
     server,
     'propose_add_complaints',
     { record: NEW_COMPLAINT },
     ctxFor('public'),
   );
   assert.equal(anonymous.isError, undefined, 'scope is checked by listing; the tool itself runs');
-  const noCredential = call(
+  const noCredential = await call(
     server,
     'propose_add_complaints',
     { record: NEW_COMPLAINT },
@@ -139,7 +134,7 @@ test('proposals need a signed-in connection and valid data', () => {
   assert.equal(noCredential.isError, true);
   assert.match(noCredential.content[0].text, /signed-in connection/);
   const pendingBefore = server.changes.pending.size;
-  const invalid = call(server, 'propose_add_complaints', {
+  const invalid = await call(server, 'propose_add_complaints', {
     record: { ...NEW_COMPLAINT, status: 'Opne', stauts: 'x', due_by: 'someday' },
   });
   assert.equal(invalid.isError, true);
@@ -155,10 +150,10 @@ test('proposals need a signed-in connection and valid data', () => {
   );
 });
 
-test('turning editing off removes the tools and blocks old ones', () => {
-  const server = freshPresetServer('skyroute');
+test('turning editing off removes the tools and blocks old ones', async () => {
+  const server = await freshPresetServer('skyroute');
   const tool = server.design.byName.get('propose_add_complaints');
   server.datasets.get('complaints').editable = false;
-  const result = runTool(server, tool, { record: NEW_COMPLAINT }, editor);
+  const result = await runTool(server, tool, { record: NEW_COMPLAINT }, editor);
   assert.match(result.content[0].text, /can't be changed over MCP/);
 });

@@ -5,7 +5,7 @@ import { listableTools } from '../../src/access/scopes.js';
 import { runTool } from '../../src/engine/envelope.js';
 import { redesign } from '../../src/store/server-model.js';
 import { NEEDS_STATE, sampleArgs } from '../helpers/samples.js';
-import { ctxFor, freshPresetServer } from '../helpers/servers.js';
+import { ctxFor, freshPresetServer, rowsOf } from '../helpers/servers.js';
 
 const keysDeep = (value, out = new Set()) => {
   if (Array.isArray(value)) value.forEach((v) => keysDeep(v, out));
@@ -18,17 +18,19 @@ const keysDeep = (value, out = new Set()) => {
   return out;
 };
 
-const callAll = (server, scope) =>
-  listableTools(server, scope)
-    .filter((tool) => !NEEDS_STATE.has(tool.name))
-    .map((tool) => {
-      const result = runTool(server, tool, sampleArgs(server, tool), ctxFor(scope));
-      assert.ok(!result.isError, `${tool.name} at ${scope}: ${result.content[0].text}`);
-      return { tool: tool.name, result };
-    });
+const callAll = async (server, scope) => {
+  const calls = [];
+  for (const tool of listableTools(server, scope)) {
+    if (NEEDS_STATE.has(tool.name)) continue;
+    const result = await runTool(server, tool, await sampleArgs(server, tool), ctxFor(scope));
+    assert.ok(!result.isError, `${tool.name} at ${scope}: ${result.content[0].text}`);
+    calls.push({ tool: tool.name, result });
+  }
+  return calls;
+};
 
-const skyroute = () => {
-  const server = freshPresetServer('skyroute');
+const skyroute = async () => {
+  const server = await freshPresetServer('skyroute');
   setFieldLevels(server, {
     flights: { aircraft: 'hidden', delay_minutes: 'internal' },
     customers: { city: 'hidden' },
@@ -36,10 +38,10 @@ const skyroute = () => {
   return redesign(server);
 };
 
-test('hidden fields never appear, at any scope, in any tool', () => {
-  const server = skyroute();
+test('hidden fields never appear, at any scope, in any tool', async () => {
+  const server = await skyroute();
   for (const scope of ['public', 'staff', 'editor']) {
-    for (const { tool, result } of callAll(server, scope)) {
+    for (const { tool, result } of await callAll(server, scope)) {
       const keys = keysDeep(result.structuredContent);
       assert.ok(!keys.has('aircraft'), `${tool} at ${scope} leaked aircraft`);
       assert.ok(!keys.has('city'), `${tool} at ${scope} leaked city`);
@@ -48,23 +50,22 @@ test('hidden fields never appear, at any scope, in any tool', () => {
   }
 });
 
-test('internal fields are omitted for public callers and shown to staff', () => {
-  const server = skyroute();
-  const pub = callAll(server, 'public');
+test('internal fields are omitted for public callers and shown to staff', async () => {
+  const server = await skyroute();
+  const pub = await callAll(server, 'public');
   assert.ok(pub.every(({ result }) => !keysDeep(result.structuredContent).has('delay_minutes')));
-  const staff = callAll(server, 'staff');
+  const staff = await callAll(server, 'staff');
   assert.ok(staff.some(({ result }) => keysDeep(result.structuredContent).has('delay_minutes')));
 });
 
-test('restricted personal data is always masked', () => {
+test('restricted personal data is always masked', async () => {
   for (const id of ['skyroute', 'glow']) {
-    const server = freshPresetServer(id);
-    const raw = server.datasets
-      .get('customers')
-      .rows.flatMap((r) => [r.email, r.phone, r.full_name])
+    const server = await freshPresetServer(id);
+    const raw = (await rowsOf(server.datasets.get('customers')))
+      .flatMap((r) => [r.email, r.phone, r.full_name])
       .filter((v) => typeof v === 'string' && v.length > 4);
     for (const scope of ['staff', 'editor']) {
-      for (const { tool, result } of callAll(server, scope)) {
+      for (const { tool, result } of await callAll(server, scope)) {
         const text = result.content[0].text;
         const leaked = raw.find((value) => text.includes(value));
         assert.equal(leaked, undefined, `${id}/${tool} at ${scope} leaked ${leaked}`);
@@ -73,14 +74,14 @@ test('restricted personal data is always masked', () => {
   }
 });
 
-test('hidden and unknown fields cannot be used as filters', () => {
-  const server = skyroute();
+test('hidden and unknown fields cannot be used as filters', async () => {
+  const server = await skyroute();
   const tool = server.design.byName.get('search_flights');
   for (const filters of [{ aircraft: '737 MAX 8' }, { nope: 1 }]) {
-    const result = runTool(server, tool, { filters }, { scope: 'editor' });
+    const result = await runTool(server, tool, { filters }, { scope: 'editor' });
     assert.equal(result.isError, true, JSON.stringify(filters));
   }
-  assert.throws(
+  await assert.rejects(
     () => tool.run(server, { filters: { aircraft: 'x' } }, { scope: 'editor' }),
     /cannot filter on "aircraft"/,
     'the executor also refuses it, behind the schema',

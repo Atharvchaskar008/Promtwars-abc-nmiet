@@ -128,14 +128,14 @@ export function demosRouter({ store, config, clock }) {
   router.post(
     '/api/demos/:id/tools/:tool/run',
     createLimiter(config.rateLimits.demo),
-    (req, res) => {
+    async (req, res) => {
       const server = demo(req);
       const scope = publicEndpointScope(server);
       const tool = scope ? callableTool(server, req.params.tool, scope) : null;
       if (!tool) throw errors.notFound(`No public tool named "${req.params.tool}" on this demo`);
       const { args } = parseOrThrow(RunSchema, req.body ?? {}, 'Send { "args": { … } }');
       const now = clock.now();
-      const result = callAndAudit({
+      const result = await callAndAudit({
         server,
         tool,
         args,

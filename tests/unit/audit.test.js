@@ -19,7 +19,7 @@ const filled = (count, size = 1000) => {
   return log;
 };
 
-test('canonical JSON sorts keys at every level', () => {
+test('canonical JSON sorts keys at every level', async () => {
   assert.equal(
     canonicalJson({ b: 1, a: { d: [2, { z: 1, y: 2 }], c: null } }),
     '{"a":{"c":null,"d":[2,{"y":2,"z":1}]},"b":1}',
@@ -28,7 +28,7 @@ test('canonical JSON sorts keys at every level', () => {
   assert.equal(canonicalJson(undefined), 'null');
 });
 
-test('entries are chained and verify', () => {
+test('entries are chained and verify', async () => {
   const log = filled(5);
   const entries = log.entries();
   assert.equal(entries.length, 5);
@@ -39,7 +39,7 @@ test('entries are chained and verify', () => {
   assert.deepEqual(log.verify(), { valid: true, brokenAt: null });
 });
 
-test('tampering is detected at the exact entry', () => {
+test('tampering is detected at the exact entry', async () => {
   const edited = filled(10);
   edited.entries()[6].details.rows = 999;
   assert.deepEqual(edited.verify(), { valid: false, brokenAt: 6 });
@@ -55,7 +55,7 @@ test('tampering is detected at the exact entry', () => {
   assert.deepEqual(first.verify(), { valid: false, brokenAt: 0 });
 });
 
-test('the ring keeps the newest entries and still verifies', () => {
+test('the ring keeps the newest entries and still verifies', async () => {
   const log = filled(1005);
   const entries = log.entries();
   assert.equal(entries.length, 1000);
@@ -70,15 +70,15 @@ test('the ring keeps the newest entries and still verifies', () => {
   assert.deepEqual(small.verify(), { valid: true, brokenAt: null });
 });
 
-test('the same history on another server hashes differently', () => {
+test('the same history on another server hashes differently', async () => {
   const a = createAuditLog({ serverId: 's-a', createdAt: 0 });
   const b = createAuditLog({ serverId: 's-b', createdAt: 0 });
   const event = { at: 0, type: 'x', actor };
   assert.notEqual(a.append(event).hash, b.append(event).hash);
 });
 
-test('audit arguments never keep restricted values', () => {
-  const server = freshPresetServer('skyroute');
+test('audit arguments never keep restricted values', async () => {
+  const server = await freshPresetServer('skyroute');
   setFieldLevels(server, { flights: { aircraft: 'hidden' } });
   const summary = summarizeArgs(server, {
     query: 'pooja.deshpande0@example.com',
@@ -103,10 +103,10 @@ test('audit arguments never keep restricted values', () => {
   assert.equal(summary.long.length, 61);
   assert.deepEqual(summary.deep, { a: { b: '[…]' } });
   assert.equal(summary.limit, 5);
-  assert.deepEqual(summarizeArgs(presetServer('exchange'), {}), {});
+  assert.deepEqual(summarizeArgs(await presetServer('exchange'), {}), {});
 });
 
-test('actors are labelled without secrets', () => {
+test('actors are labelled without secrets', async () => {
   assert.deepEqual(actorFromUser(USERS['tok-owner'], 'owner'), {
     kind: 'owner',
     label: 'owner@acme.example',

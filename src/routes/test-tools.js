@@ -92,7 +92,7 @@ export function testToolsRouter({ store, config, clock, auth }) {
     }
   });
 
-  router.post('/api/servers/:id/tools/:tool/run', ...member, requireOwner, (req, res) => {
+  router.post('/api/servers/:id/tools/:tool/run', ...member, requireOwner, async (req, res) => {
     const { server } = req;
     const input = parseOrThrow(
       RunSchema,
@@ -102,7 +102,7 @@ export function testToolsRouter({ store, config, clock, auth }) {
     const tool = callableTool(server, req.params.tool, input.as);
     if (!tool) throw errors.notFound(`"${req.params.tool}" is not available to ${input.as}`);
     const now = clock.now();
-    const result = callAndAudit({
+    const result = await callAndAudit({
       server,
       tool,
       args: input.args,

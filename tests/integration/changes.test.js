@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { recordOf } from '../helpers/servers.js';
 import { createMemoryStore } from '../../src/store/memory-store.js';
 import { testApp, testClock } from '../helpers/setup.js';
 import { as, createPresetServer } from '../helpers/api.js';
@@ -53,14 +54,18 @@ test('an AI app proposes, confirms and undoes a change over MCP', async () => {
     assert.equal(proposal.isError, undefined, proposal.content[0].text);
     const [{ change_id: changeId, key: leadId }] = proposal.structuredContent.data;
     const leads = store.get(id).datasets.get('leads');
-    assert.equal(leads.keyIndex.has(leadId), false, 'nothing applied before confirmation');
+    assert.equal(
+      (await recordOf(leads, leadId)) !== null,
+      false,
+      'nothing applied before confirmation',
+    );
 
     const done = await client.callTool({
       name: 'confirm_change',
       arguments: { change_id: changeId },
     });
     assert.match(done.structuredContent.summary, new RegExp(`^Applied: add lead ${leadId}`));
-    assert.equal(leads.keyIndex.get(leadId).email, 'asha@freshface.example');
+    assert.equal((await recordOf(leads, leadId)).email, 'asha@freshface.example');
 
     const search = await client.callTool({
       name: 'search_leads',
@@ -74,7 +79,7 @@ test('an AI app proposes, confirms and undoes a change over MCP', async () => {
     });
     const [{ change_id: undoId }] = undo.structuredContent.data;
     await client.callTool({ name: 'confirm_change', arguments: { change_id: undoId } });
-    assert.equal(leads.keyIndex.has(leadId), false);
+    assert.equal((await recordOf(leads, leadId)) !== null, false);
     await client.close();
 
     const staff = await connectMcp(`${base}/mcp/${id}`, await key('tok-staff', 'staff'));

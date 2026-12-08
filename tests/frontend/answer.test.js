@@ -6,7 +6,7 @@ import { DEMO_QUESTIONS } from '../../public/js/lib/demo-questions.js';
 import { createMemoryStore, seedDemoServers } from '../../src/store/memory-store.js';
 import { testApp, testClock } from '../helpers/setup.js';
 
-test('an answer shows the summary, a few rows, the source and what was hidden', () => {
+test('an answer shows the summary, a few rows, the source and what was hidden', async () => {
   const data = Array.from({ length: 8 }, (_, i) => ({
     a: i,
     b: { nested: true },
@@ -42,7 +42,7 @@ test('an answer shows the summary, a few rows, the source and what was hidden', 
   assert.equal(view.notice, '');
 });
 
-test('errors and empty answers are shown plainly', () => {
+test('errors and empty answers are shown plainly', async () => {
   const failed = answerView({ isError: true, result: null, text: 'Unknown symbol "ZZZ"' });
   assert.equal(failed.error, true);
   assert.equal(failed.summary, 'Unknown symbol "ZZZ"');
@@ -55,7 +55,7 @@ test('errors and empty answers are shown plainly', () => {
 test('every landing-page demo question runs against its public demo server', async () => {
   const clock = testClock();
   const store = createMemoryStore({ clock });
-  seedDemoServers(store, { clock });
+  await seedDemoServers(store, { clock });
   const app = testApp({ store, clock });
   const { body } = await request(app).get('/api/demos');
   const listed = new Map(body.demos.map((d) => [d.id, d]));

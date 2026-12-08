@@ -10,7 +10,7 @@ const POSTER =
   'https://res.cloudinary.com/acme/image/upload/f_auto,q_auto/v1/agentcraft/closing-art.webp';
 const CAPTIONS = 'https://res.cloudinary.com/acme/raw/upload/v1/agentcraft/closing-art.vtt';
 
-test('only Cloudinary upload URLs of the right kind are accepted', () => {
+test('only Cloudinary upload URLs of the right kind are accepted', async () => {
   assert.ok(isMediaUrl('video', VIDEO));
   assert.ok(isMediaUrl('poster', POSTER));
   assert.ok(isMediaUrl('captions', CAPTIONS));
@@ -31,7 +31,7 @@ test('only Cloudinary upload URLs of the right kind are accepted', () => {
   for (const [kind, url] of bad) assert.ok(!isMediaUrl(kind, url), `${kind}: ${url}`);
 });
 
-test('a slot shows a video only with captions or a transcript', () => {
+test('a slot shows a video only with captions or a transcript', async () => {
   const manifest = (entry) => ({ media: { slot: entry } });
   const full = mediaSlot(
     manifest({ video: VIDEO, poster: POSTER, captions: CAPTIONS, alt: 'Demo' }),
@@ -84,7 +84,7 @@ test('the committed manifest has a slot for every illustration, demo and kit cli
   const manifest = JSON.parse(
     await readFile(new URL('../../public/assets/media/manifest.json', import.meta.url), 'utf8'),
   );
-  const kit = connectKit(presetServer('glow'), {
+  const kit = connectKit(await presetServer('glow'), {
     baseUrl: 'https://agentcraft.example',
     role: 'owner',
   });

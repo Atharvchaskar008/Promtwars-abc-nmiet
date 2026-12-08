@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { attachTable, defaultEngine, useTable } from '../../src/engine/table-handle.js';
 import { describeTool, designServer, toolsForScope } from '../../src/engine/designer.js';
 import { ctxFor, freshPresetServer, presetServer } from '../helpers/servers.js';
 
 const names = (tools) => tools.map((t) => t.name);
 
-test('designs the airline server with reasons for every tool', () => {
-  const design = designServer(presetServer('skyroute'));
+test('designs the airline server with reasons for every tool', async () => {
+  const design = designServer(await presetServer('skyroute'));
   assert.ok(design.tools.length <= 20);
   assert.ok(design.tools.every((t) => t.reason && t.description));
   for (const name of [
@@ -28,12 +29,12 @@ test('designs the airline server with reasons for every tool', () => {
   assert.match(design.manifestHash, /^[0-9a-f]{64}$/);
 });
 
-test('explains what was not built and why', () => {
-  const notes = designServer(presetServer('skyroute')).notes.join('\n');
+test('explains what was not built and why', async () => {
+  const notes = designServer(await presetServer('skyroute')).notes.join('\n');
   assert.match(notes, /"flights" has a status column without known open and closed values/);
   assert.match(notes, /"customers" has no numeric fields/);
   assert.doesNotMatch(notes, /No documents/);
-  const opsOnly = freshPresetServer('skyroute');
+  const opsOnly = await freshPresetServer('skyroute');
   opsOnly.goals = ['operations'];
   opsOnly.documents = [];
   const design = designServer(opsOnly);
@@ -43,11 +44,11 @@ test('explains what was not built and why', () => {
   assert.match(design.notes.join('\n'), /No documents were uploaded/);
 });
 
-test('same data gives the same manifest hash; disabling a tool changes it', () => {
-  const a = designServer(freshPresetServer('glow'));
-  const b = designServer(freshPresetServer('glow'));
+test('same data gives the same manifest hash; disabling a tool changes it', async () => {
+  const a = designServer(await freshPresetServer('glow'));
+  const b = designServer(await freshPresetServer('glow'));
   assert.equal(a.manifestHash, b.manifestHash);
-  const off = designServer(freshPresetServer('glow'), {
+  const off = designServer(await freshPresetServer('glow'), {
     disabled: ['customer_segments', 'nope', 'about_server'],
   });
   assert.ok(off.byName.has('about_server'), 'about_server cannot be disabled');
@@ -57,15 +58,15 @@ test('same data gives the same manifest hash; disabling a tool changes it', () =
   assert.equal(off.counts.disabled, 1);
 });
 
-test('the cap keeps insights, knowledge and search before aggregates and lookups', () => {
-  const design = designServer(presetServer('skyroute'), { maxTools: 10 });
+test('the cap keeps insights, knowledge and search before aggregates and lookups', async () => {
+  const design = designServer(await presetServer('skyroute'), { maxTools: 10 });
   assert.equal(design.tools.length, 10);
   assert.ok(design.tools.every((t) => !['aggregate', 'lookup'].includes(t.family)));
   const over = design.decisions.filter((d) => d.status === 'over_limit');
   assert.equal(over.length, design.counts.over_limit);
   assert.ok(over.some((d) => d.name === 'get_flight'));
   assert.match(design.notes.at(-1), /over the 10-tool limit/);
-  const freed = designServer(presetServer('skyroute'), {
+  const freed = designServer(await presetServer('skyroute'), {
     maxTools: 10,
     disabled: ['customer_segments'],
   });
@@ -73,21 +74,28 @@ test('the cap keeps insights, knowledge and search before aggregates and lookups
   assert.ok(!freed.byName.has('customer_segments'));
 });
 
-test('a dataset named like a fixed tool gets a unique tool name', () => {
-  const server = freshPresetServer('skyroute');
+test('a dataset named like a fixed tool gets a unique tool name', async () => {
+  const server = await freshPresetServer('skyroute');
   const flights = server.datasets.get('flights');
-  server.datasets.set('knowledge', { ...flights, name: 'knowledge' });
+  await useTable(flights, (db) =>
+    db.run(`CREATE TABLE ${db.table('knowledge')} AS SELECT * FROM ${db.table('flights')}`),
+  );
+  const knowledge = { ...flights, name: 'knowledge' };
+  server.datasets.set(
+    'knowledge',
+    attachTable(knowledge, { engine: defaultEngine(), serverId: server.id }),
+  );
   const design = designServer(server);
   assert.equal(design.byName.get('search_knowledge').family, 'knowledge');
   const renamed = design.byName.get('search_knowledge_2');
   assert.equal(renamed.family, 'search');
   assert.match(renamed.reason, /search_knowledge is already taken/);
-  const result = renamed.run(server, { limit: 1 }, ctxFor('public'));
+  const result = await renamed.run(server, { limit: 1 }, ctxFor('public'));
   assert.equal(result.data.length, 1);
 });
 
-test('tools per scope, and the public description of a tool', () => {
-  const design = designServer(presetServer('skyroute'));
+test('tools per scope, and the public description of a tool', async () => {
+  const design = designServer(await presetServer('skyroute'));
   assert.deepEqual(names(toolsForScope(design, 'public')).sort(), [
     'about_server',
     'aggregate_flights',
@@ -105,8 +113,8 @@ test('tools per scope, and the public description of a tool', () => {
   assert.equal('run' in described, false);
 });
 
-test('market data gets market tools only', () => {
-  const design = designServer(presetServer('exchange'));
+test('market data gets market tools only', async () => {
+  const design = designServer(await presetServer('exchange'));
   assert.deepEqual(names(design.tools).sort(), [
     'about_server',
     'aggregate_daily_prices',

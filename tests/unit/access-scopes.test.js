@@ -10,20 +10,20 @@ import {
 import { redesign } from '../../src/store/server-model.js';
 import { freshPresetServer, presetServer } from '../helpers/servers.js';
 
-test('effective scope is the lower of credential and current role', () => {
+test('effective scope is the lower of credential and current role', async () => {
   assert.equal(effectiveScope('editor', 'owner'), 'editor');
   assert.equal(effectiveScope('editor', 'staff'), 'staff');
   assert.equal(effectiveScope('public', 'editor'), 'public');
   assert.equal(effectiveScope('staff', null), null);
 });
 
-test('the public endpoint exists only in public mode', () => {
-  assert.equal(publicEndpointScope(presetServer('skyroute')), 'public');
-  assert.equal(publicEndpointScope(presetServer('glow')), null);
+test('the public endpoint exists only in public mode', async () => {
+  assert.equal(publicEndpointScope(await presetServer('skyroute')), 'public');
+  assert.equal(publicEndpointScope(await presetServer('glow')), null);
 });
 
-test('tools above the caller scope are neither listed nor callable', () => {
-  const sky = presetServer('skyroute');
+test('tools above the caller scope are neither listed nor callable', async () => {
+  const sky = await presetServer('skyroute');
   const pub = listableTools(sky, 'public').map((t) => t.name);
   assert.ok(pub.includes('search_flights'));
   assert.ok(!pub.includes('search_customers'));
@@ -32,8 +32,8 @@ test('tools above the caller scope are neither listed nor callable', () => {
   assert.equal(callableTool(sky, 'no_such_tool', 'editor'), null);
 });
 
-test('field levels: validated as a whole, key protected, personal-public warned', () => {
-  const sky = freshPresetServer('skyroute');
+test('field levels: validated as a whole, key protected, personal-public warned', async () => {
+  const sky = await freshPresetServer('skyroute');
   const before = sky.design.manifestHash;
   const result = setFieldLevels(sky, {
     flights: { aircraft: 'hidden', delay_minutes: 'internal' },
@@ -53,15 +53,15 @@ test('field levels: validated as a whole, key protected, personal-public warned'
     [{ flights: { status: 'secret' } }, /Invalid field levels/],
   ];
   for (const [body, message] of bad) assert.throws(() => setFieldLevels(sky, body), message);
-  const untouched = freshPresetServer('skyroute');
+  const untouched = await freshPresetServer('skyroute');
   assert.throws(() =>
     setFieldLevels(untouched, { flights: { aircraft: 'hidden', flight_no: 'hidden' } }),
   );
   assert.equal(fieldLevelsView(untouched).flights.aircraft, 'public', 'nothing applied on error');
 });
 
-test('audiences for datasets and documents', () => {
-  const sky = freshPresetServer('skyroute');
+test('audiences for datasets and documents', async () => {
+  const sky = await freshPresetServer('skyroute');
   setAudiences(sky, { datasets: { flights: 'internal' }, documents: { fare_rules: 'internal' } });
   assert.equal(sky.datasets.get('flights').audience, 'internal');
   assert.equal(sky.documents.find((d) => d.id === 'fare_rules').audience, 'internal');

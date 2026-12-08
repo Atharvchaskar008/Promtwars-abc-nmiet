@@ -93,7 +93,7 @@ const view = {
   ),
 };
 
-test('filters bind every value and mirror matchesFilters', () => {
+test('filters bind every value: ranges, exact text and nulls', () => {
   const { sql, params } = filterSql(
     {
       status: ' Paid ',

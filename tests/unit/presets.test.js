@@ -5,21 +5,27 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LIMITS } from '../../src/config.js';
 import { ingestTables } from '../../src/ingest/index.js';
-import { profileDataset, typeRows } from '../../src/engine/profile.js';
-import { detectRelations } from '../../src/engine/relations.js';
 import { detectPersonalData } from '../../src/engine/pii.js';
 import { listPresets, loadPreset, PRESET_IDS } from '../../src/presets/index.js';
 import { buildPresetData, mulberry32, toCsv } from '../../scripts/generate-presets.js';
+import { presetServer, rowsOf } from '../helpers/servers.js';
 
 const PRESETS_DIR = fileURLToPath(new URL('../../src/presets/', import.meta.url));
 
-function analyse(id) {
+/** A preset as the app builds it: profiles and relations, typed rows and the raw tables. */
+async function analyse(id) {
+  const server = await presetServer(id);
   const tables = ingestTables(loadPreset(id).tables, LIMITS);
-  const datasets = tables.map((t) => {
-    const profile = profileDataset(t);
-    return { name: t.name, profile, rows: typeRows(t, profile), table: t };
-  });
-  return { datasets, relations: detectRelations(datasets) };
+  const datasets = [];
+  for (const dataset of server.datasets.values()) {
+    datasets.push({
+      name: dataset.name,
+      profile: dataset.profile,
+      rows: await rowsOf(dataset),
+      table: tables.find((t) => t.name === dataset.name),
+    });
+  }
+  return { datasets, relations: server.relations };
 }
 
 const rel = (r) => `${r.from.dataset}.${r.from.column}->${r.to.dataset}.${r.to.column}`;
@@ -60,8 +66,8 @@ test('all preset data stays under 500 KB', () => {
   assert.ok(bytes < 500 * 1024, `${bytes} bytes`);
 });
 
-test('SkyRoute: types, relations, C-104 and the injection sample', () => {
-  const { datasets, relations } = analyse('skyroute');
+test('SkyRoute: types, relations, C-104 and the injection sample', async () => {
+  const { datasets, relations } = await analyse('skyroute');
   assert.deepEqual(relations.map(rel).sort(), [
     'bookings.customer_id->customers.customer_id',
     'bookings.flight_no->flights.flight_no',
@@ -84,8 +90,8 @@ test('SkyRoute: types, relations, C-104 and the injection sample', () => {
   assert.deepEqual(Object.keys(flags).sort(), ['email', 'full_name', 'phone']);
 });
 
-test('Glow & Co.: relations, personal data and lead L-0042', () => {
-  const { datasets, relations } = analyse('glow');
+test('Glow & Co.: relations, personal data and lead L-0042', async () => {
+  const { datasets, relations } = await analyse('glow');
   assert.deepEqual(relations.map(rel).sort(), [
     'orders.customer_id->customers.customer_id',
     'orders.product_id->products.product_id',
@@ -102,8 +108,8 @@ test('Glow & Co.: relations, personal data and lead L-0042', () => {
   assert.deepEqual(products, {});
 });
 
-test('Demo Exchange: 20 symbols x 180 trading days ending on the anchor date', () => {
-  const { datasets } = analyse('exchange');
+test('Demo Exchange: 20 symbols x 180 trading days ending on the anchor date', async () => {
+  const { datasets } = await analyse('exchange');
   const prices = datasets[0];
   assert.equal(prices.profile.rowCount, 3600);
   assert.equal(prices.profile.primaryKey, null);

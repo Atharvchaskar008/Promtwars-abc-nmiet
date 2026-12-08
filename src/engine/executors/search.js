@@ -5,57 +5,86 @@ import {
   assertReadable,
   datasetView,
   isTextual,
-  matchesFilters,
   projectRow,
-  sortRows,
   sourceOf,
 } from '../fields.js';
 import { defineTool } from '../registry.js';
 import { singular } from '../relations.js';
 import { fieldEnum, filtersSchema, limitSchema } from '../schemas.js';
 import { hasScope, scopeForAudience } from '../scope.js';
+import {
+  filterSql,
+  keySql,
+  quoteIdent,
+  selectList,
+  textSearchSql,
+  textSql,
+  whereClause,
+} from '../sql.js';
+import { useTable } from '../table-handle.js';
 import { ToolError } from '../tool-error.js';
 
 const MAX_LISTED_FIELDS = 15;
 
 /**
- * Searches a dataset with free text, filters and sorting.
+ * Searches a dataset with free text, filters and sorting, in SQL: every value is bound, and only
+ * the caller's visible fields are read. Empty values sort last; ties keep file order.
  * @param {object} dataset
  * @param {{ query?: string, filters?: object, sort_by?: string, order?: 'asc' | 'desc', limit?: number }} args
  * @param {{ scope: string }} ctx
- * @returns {object} tool result
+ * @returns {Promise<object>} tool result
  */
-export function searchRecords(dataset, args, ctx) {
+export async function searchRecords(dataset, args, ctx) {
   assertReadable(dataset, ctx.scope);
   const view = datasetView(dataset, ctx.scope);
   assertFilters(args.filters, view);
-  let rows = dataset.rows;
-  if (args.query) {
-    const needle = args.query.trim().toLowerCase();
-    const textColumns = view.columns.filter(isTextual);
-    rows = rows.filter((row) =>
-      textColumns.some((c) =>
-        String(row[c.name] ?? '')
-          .toLowerCase()
-          .includes(needle),
-      ),
-    );
+  const where = filterSql(args.filters, view);
+  const search = args.query ? textSearchSql(args.query, view.columns.filter(isTextual)) : null;
+  if (search) {
+    where.sql.push(search.sql);
+    where.params.push(...search.params);
   }
-  if (args.filters) rows = rows.filter((row) => matchesFilters(row, args.filters, view));
+  let order = '__row';
   if (args.sort_by) {
     const column = view.byName.get(args.sort_by);
     if (!column || column.masked) throw new ToolError(`You cannot sort by "${args.sort_by}"`);
-    rows = sortRows(rows, args.sort_by, args.order);
+    const direction = args.order === 'desc' ? 'DESC' : 'ASC';
+    order = `${quoteIdent(column.name)} ${direction} NULLS LAST, __row`;
   }
   const limit = Math.min(args.limit ?? 20, LIMITS.maxToolRows);
-  const page = rows.slice(0, limit);
+  const { rows, total } = await useTable(dataset, async (db) => {
+    const from = `${db.table(dataset.name)}${whereClause(where.sql)}`;
+    const [{ n }] = await db.all(`SELECT count(*) AS n FROM ${from}`, where.params);
+    const page = n
+      ? await db.all(
+          `SELECT ${selectList(view.columns)} FROM ${from} ORDER BY ${order} LIMIT ${limit}`,
+          where.params,
+        )
+      : [];
+    return { rows: page, total: n };
+  });
   return {
-    summary: `${rows.length} ${dataset.name} record(s) match; showing ${page.length}.`,
-    data: page.map((row) => projectRow(row, view)),
-    rowsMatched: rows.length,
+    summary: `${total} ${dataset.name} record(s) match; showing ${rows.length}.`,
+    data: rows.map((row) => projectRow(row, view)),
+    rowsMatched: total,
     sources: [sourceOf(dataset)],
     maskedFields: view.maskedFields,
   };
+}
+
+/**
+ * One record by primary key (every column, read back as the tools use it), or null.
+ * @param {object} db
+ * @param {object} dataset
+ * @param {unknown} key
+ * @returns {Promise<object | null>}
+ */
+export async function recordByKey(db, dataset, key) {
+  const [row] = await db.all(
+    `SELECT ${selectList(dataset.profile.columns)} FROM ${db.table(dataset.name)} WHERE ${keySql(dataset)} ORDER BY __row DESC LIMIT 1`,
+    [String(key).trim()],
+  );
+  return row ?? null;
 }
 
 /**
@@ -64,44 +93,52 @@ export function searchRecords(dataset, args, ctx) {
  * @param {object} dataset
  * @param {string} id
  * @param {{ scope: string }} ctx
- * @returns {object} tool result
+ * @returns {Promise<object>} tool result
  */
-export function getRecord(server, dataset, id, ctx) {
+export async function getRecord(server, dataset, id, ctx) {
   assertReadable(dataset, ctx.scope);
   const key = dataset.profile.primaryKey;
-  const row = dataset.keyIndex?.get(String(id).trim());
-  if (!row) throw new ToolError(`No ${singular(dataset.name)} found with ${key} "${id}"`);
   const view = datasetView(dataset, ctx.scope);
   const related = {};
   const sources = [sourceOf(dataset)];
   const masked = new Set(view.maskedFields);
   const readable = (other) => other && hasScope(ctx.scope, scopeForAudience(other.audience));
 
-  for (const relation of server.relations) {
-    if (relation.to.dataset === dataset.name) {
-      const other = server.datasets.get(relation.from.dataset);
-      if (!readable(other)) continue;
-      const otherView = datasetView(other, ctx.scope);
-      const matches = other.rows.filter(
-        (r) => String(r[relation.from.column]) === String(row[key]),
-      );
-      related[other.name] = {
-        total: matches.length,
-        rows: matches.slice(0, LIMITS.maxLinkedRows).map((r) => projectRow(r, otherView)),
-      };
-      otherView.maskedFields.forEach((f) => masked.add(`${other.name}.${f}`));
-      sources.push(sourceOf(other));
-    } else if (relation.from.dataset === dataset.name) {
-      const other = server.datasets.get(relation.to.dataset);
-      if (!readable(other)) continue;
-      const target = other.keyIndex?.get(String(row[relation.from.column]));
-      if (!target) continue;
-      const otherView = datasetView(other, ctx.scope);
-      related[singular(other.name)] = projectRow(target, otherView);
-      otherView.maskedFields.forEach((f) => masked.add(`${other.name}.${f}`));
-      sources.push(sourceOf(other));
+  const row = await useTable(dataset, async (db) => {
+    const found = await recordByKey(db, dataset, id);
+    if (!found) return null;
+    for (const relation of server.relations) {
+      if (relation.to.dataset === dataset.name) {
+        const other = server.datasets.get(relation.from.dataset);
+        if (!readable(other)) continue;
+        const otherView = datasetView(other, ctx.scope);
+        const column = other.profile.columns.find((c) => c.name === relation.from.column);
+        const match = `${textSql(column.type, quoteIdent(column.name))} = ?`;
+        const from = `${db.table(other.name)} WHERE ${match}`;
+        const params = [String(found[key])];
+        const [{ n }] = await db.all(`SELECT count(*) AS n FROM ${from}`, params);
+        const rows = await db.all(
+          `SELECT ${selectList(other.profile.columns)} FROM ${from} ORDER BY __row LIMIT ${LIMITS.maxLinkedRows}`,
+          params,
+        );
+        related[other.name] = { total: n, rows: rows.map((r) => projectRow(r, otherView)) };
+        otherView.maskedFields.forEach((f) => masked.add(`${other.name}.${f}`));
+        sources.push(sourceOf(other));
+      } else if (relation.from.dataset === dataset.name) {
+        const other = server.datasets.get(relation.to.dataset);
+        if (!readable(other)) continue;
+        const value = found[relation.from.column];
+        const target = value === null ? null : await recordByKey(db, other, value);
+        if (!target) continue;
+        const otherView = datasetView(other, ctx.scope);
+        related[singular(other.name)] = projectRow(target, otherView);
+        otherView.maskedFields.forEach((f) => masked.add(`${other.name}.${f}`));
+        sources.push(sourceOf(other));
+      }
     }
-  }
+    return found;
+  });
+  if (!row) throw new ToolError(`No ${singular(dataset.name)} found with ${key} "${id}"`);
   return {
     summary: `Found ${singular(dataset.name)} ${row[key]}.`,
     data: [projectRow(row, view)],

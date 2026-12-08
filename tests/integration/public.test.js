@@ -6,16 +6,16 @@ import { testApp, testClock } from '../helpers/setup.js';
 import { createPresetServer } from '../helpers/api.js';
 import { connectMcp, listen } from '../helpers/mcp.js';
 
-const withDemos = () => {
+const withDemos = async () => {
   const clock = testClock();
   const store = createMemoryStore({ clock });
-  seedDemoServers(store, { clock });
+  await seedDemoServers(store, { clock });
   return { store, app: testApp({ store, clock }) };
 };
 const rpc = { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} };
 
 test('the public endpoint is anonymous, read-only and lists public tools only', async () => {
-  const { store, app } = withDemos();
+  const { store, app } = await withDemos();
   const { base, close } = await listen(app);
   try {
     const client = await connectMcp(`${base}/mcp/demo-skyroute/public`);
@@ -45,7 +45,7 @@ test('the public endpoint is anonymous, read-only and lists public tools only', 
 });
 
 test('private servers have no public endpoint', async () => {
-  const { app } = withDemos();
+  const { app } = await withDemos();
   const res = await request(app).post('/mcp/demo-glow/public').send(rpc);
   assert.equal(res.status, 404);
   assert.equal(
@@ -56,7 +56,7 @@ test('private servers have no public endpoint', async () => {
 });
 
 test('a user server switches its public endpoint with its mode', async () => {
-  const { store, app } = withDemos();
+  const { store, app } = await withDemos();
   const id = await createPresetServer(app, 'tok-owner', 'exchange');
   const { base, close } = await listen(app);
   try {
@@ -71,7 +71,7 @@ test('a user server switches its public endpoint with its mode', async () => {
 });
 
 test('GET /api/demos lists the demos; a demo blueprint has no row samples', async () => {
-  const { app } = withDemos();
+  const { app } = await withDemos();
   const list = await request(app).get('/api/demos');
   assert.deepEqual(
     list.body.demos.map((d) => [d.id, d.publicUrl !== null]),
@@ -102,7 +102,7 @@ test('GET /api/demos lists the demos; a demo blueprint has no row samples', asyn
 });
 
 test('the demo tool runner runs public tools only', async () => {
-  const { app } = withDemos();
+  const { app } = await withDemos();
   const ok = await request(app)
     .post('/api/demos/demo-exchange/tools/top_movers/run')
     .send({ args: { limit: 3 } });
@@ -128,7 +128,7 @@ test('the demo tool runner runs public tools only', async () => {
 });
 
 test('user servers are not demos; public cards exist only in public mode', async () => {
-  const { app } = withDemos();
+  const { app } = await withDemos();
   const id = await createPresetServer(app, 'tok-owner', 'skyroute');
   assert.equal((await request(app).get(`/api/demos/${id}`)).status, 404);
   const card = await request(app).get(`/api/public/${id}`);

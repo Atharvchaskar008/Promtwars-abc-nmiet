@@ -1,4 +1,6 @@
 import { LIMITS } from '../config.js';
+import { recordByKey } from '../engine/executors/search.js';
+import { useTable } from '../engine/table-handle.js';
 import { ToolError } from '../engine/tool-error.js';
 import { applyChange } from './apply.js';
 import {
@@ -46,7 +48,7 @@ const findLogged = (server, id) => {
  * @param {{ change_id: string }} args
  * @param {{ now: number, actor: object, credential: object }} ctx
  */
-export function undoMyChange(server, { change_id: id }, ctx) {
+export async function undoMyChange(server, { change_id: id }, ctx) {
   const credential = requireCredential(ctx);
   const entry = findLogged(server, id);
   if (entry.uid !== credential.uid) {
@@ -58,7 +60,9 @@ export function undoMyChange(server, { change_id: id }, ctx) {
     throw new ToolError(`${id} is more than 24 hours old. Ask the server owner to undo it.`);
   }
   const dataset = server.datasets.get(entry.dataset);
-  const current = dataset?.keyIndex.get(String(entry.key));
+  const current = dataset
+    ? await useTable(dataset, (db) => recordByKey(db, dataset, entry.key))
+    : null;
   const reversal = reversalOf(server, entry);
   const expected = reversal.op === 'remove' ? reversal.row : reversal.before;
   if (!current || Object.keys(expected).some((f) => current[f] !== expected[f])) {
@@ -85,9 +89,9 @@ export function undoMyChange(server, { change_id: id }, ctx) {
  * @param {object} server
  * @param {string} id
  * @param {{ now: number, today: string, actor: object, uid: string }} by
- * @returns {object} the new change-log entry
+ * @returns {Promise<object>} the new change-log entry
  */
-export function ownerUndo(server, id, by) {
+export async function ownerUndo(server, id, by) {
   const entry = findLogged(server, id);
   return applyChange(server, { ...reversalOf(server, entry), id: newChangeId() }, by);
 }

@@ -31,10 +31,10 @@ const editableDataset = (server, name) => {
  * @param {{ record: Record<string, unknown> }} args
  * @param {{ today: string, now: number, actor: object, credential: object }} ctx
  */
-export function proposeAdd(server, datasetName, { record }, ctx) {
+export async function proposeAdd(server, datasetName, { record }, ctx) {
   const dataset = editableDataset(server, datasetName);
   requireCredential(ctx);
-  const result = validateNewRecord(server, dataset, record, { today: ctx.today });
+  const result = await validateNewRecord(server, dataset, record, { today: ctx.today });
   if (result.errors.length) throw blocked(result.errors);
   const change = savePending(
     server,
@@ -58,11 +58,13 @@ export function proposeAdd(server, datasetName, { record }, ctx) {
  * @param {Record<string, unknown>} args `{ <key field>: …, changes: { … } }`
  * @param {{ today: string, now: number, actor: object, credential: object }} ctx
  */
-export function proposeUpdate(server, datasetName, args, ctx) {
+export async function proposeUpdate(server, datasetName, args, ctx) {
   const dataset = editableDataset(server, datasetName);
   const pk = dataset.profile.primaryKey;
   requireCredential(ctx);
-  const result = validateChanges(server, dataset, args[pk], args.changes, { today: ctx.today });
+  const result = await validateChanges(server, dataset, args[pk], args.changes, {
+    today: ctx.today,
+  });
   if (result.errors.length) throw blocked(result.errors);
   const change = savePending(
     server,

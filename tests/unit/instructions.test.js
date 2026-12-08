@@ -7,7 +7,7 @@ import { presetServer } from '../helpers/servers.js';
 
 const server = { name: 'SkyRoute Airways', purpose: 'Answer flight questions' };
 
-test('instructions name the company and the safety rules', () => {
+test('instructions name the company and the safety rules', async () => {
   const text = serverInstructions(server, { scope: 'staff', tools: [{ name: 'x', write: false }] });
   assert.match(
     text,
@@ -26,7 +26,7 @@ test('instructions name the company and the safety rules', () => {
   assert.doesNotMatch(text, /read-only/);
 });
 
-test('write guidance only with write tools; read-only note on the public endpoint', () => {
+test('write guidance only with write tools; read-only note on the public endpoint', async () => {
   const writer = serverInstructions(server, {
     scope: 'editor',
     tools: [{ name: 'propose_add_x', write: true }],
@@ -37,9 +37,9 @@ test('write guidance only with write tools; read-only note on the public endpoin
   assert.doesNotMatch(pub, /Purpose:/);
 });
 
-test('every tool on every preset carries MCP annotations', () => {
+test('every tool on every preset carries MCP annotations', async () => {
   for (const id of ['skyroute', 'glow', 'exchange']) {
-    for (const tool of listableTools(presetServer(id), 'editor')) {
+    for (const tool of listableTools(await presetServer(id), 'editor')) {
       assert.deepEqual(
         tool.annotations,
         tool.write ? WRITE_ANNOTATIONS : READ_ANNOTATIONS,

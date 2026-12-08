@@ -76,36 +76,6 @@ export function projectRow(row, view) {
 /** True when the column can be searched with free text. */
 export const isTextual = (column) => TEXTUAL.has(column.type) && !column.masked;
 
-const comparable = (column, value) =>
-  TEMPORAL_TYPES.has(column.type) && typeof value === 'string' ? value.slice(0, 10) : value;
-
-const same = (a, b) =>
-  typeof a === 'string' && typeof b === 'string'
-    ? a.trim().toLowerCase() === b.trim().toLowerCase()
-    : a === b;
-
-/**
- * Checks one row against filters. Range filters (`{ gte, lte }`) need an open numeric or date
- * column; masked (restricted) columns accept exact matches only.
- * @param {Record<string, unknown>} row
- * @param {Record<string, unknown>} filters
- * @param {{ byName: Map<string, object> }} view
- * @returns {boolean}
- */
-export function matchesFilters(row, filters, view) {
-  for (const [field, condition] of Object.entries(filters)) {
-    if (condition === undefined) continue;
-    const column = view.byName.get(field);
-    const value = comparable(column, row[field]);
-    if (condition !== null && typeof condition === 'object') {
-      if (value === null || value === undefined) return false;
-      if (condition.gte !== undefined && value < comparable(column, condition.gte)) return false;
-      if (condition.lte !== undefined && value > comparable(column, condition.lte)) return false;
-    } else if (!same(value, condition)) return false;
-  }
-  return true;
-}
-
 /**
  * Validates filter fields against the caller's view (defence in depth behind the tool schema).
  * @param {Record<string, unknown> | undefined} filters
@@ -123,30 +93,6 @@ export function assertFilters(filters, view) {
       throw new ToolError(`"${field}" accepts exact values only`);
     }
   }
-}
-
-/**
- * Stable sort by one field; empty values go last.
- * @param {object[]} rows
- * @param {string} field
- * @param {'asc' | 'desc'} order
- * @returns {object[]}
- */
-export function sortRows(rows, field, order = 'asc') {
-  const direction = order === 'desc' ? -1 : 1;
-  return rows
-    .map((row, index) => ({ row, index }))
-    .sort((a, b) => {
-      const x = a.row[field];
-      const y = b.row[field];
-      const xEmpty = x === null || x === undefined;
-      const yEmpty = y === null || y === undefined;
-      if (xEmpty || yEmpty) return xEmpty === yEmpty ? a.index - b.index : xEmpty ? 1 : -1;
-      if (x < y) return -direction;
-      if (x > y) return direction;
-      return a.index - b.index;
-    })
-    .map((entry) => entry.row);
 }
 
 /**

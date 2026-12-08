@@ -1,6 +1,9 @@
+import { recordByKey } from '../engine/executors/search.js';
 import { fieldLevel } from '../engine/fields.js';
 import { looksLikeInjection } from '../engine/injection.js';
 import { singular } from '../engine/relations.js';
+import { quoteIdent, readSql, textSql } from '../engine/sql.js';
+import { useTable } from '../engine/table-handle.js';
 import {
   NUMERIC_TYPES,
   isEmail,
@@ -152,47 +155,72 @@ export function convertValue(column, raw, { today }) {
 
 /**
  * The next key in the existing pattern: `C-150` -> `C-151`, `L-0099` -> `L-0100`, `41` -> `42`.
+ * The most common prefix wins (ties: the one seen first), and it must cover half the keys.
+ * @param {object} db engine handle
  * @param {object} dataset
- * @returns {string | number | null} null when keys follow no numeric pattern
+ * @returns {Promise<string | number | null>} null when keys follow no numeric pattern
  */
-export function nextKey(dataset) {
+export async function nextKey(db, dataset) {
   const pk = dataset.profile.primaryKey;
   const column = dataset.profile.columns.find((c) => c.name === pk);
-  const keys = [...dataset.keyIndex.keys()];
+  const table = db.table(dataset.name);
   if (column?.type === 'integer') {
-    return keys.reduce((max, k) => Math.max(max, Number(k)), 0) + 1;
+    const [{ top }] = await db.all(`SELECT max(${quoteIdent(pk)}) AS top FROM ${table}`);
+    return Math.max(0, top ?? 0) + 1;
   }
-  const byPrefix = new Map();
-  for (const key of keys) {
-    const match = /^(.*?)(\d+)$/.exec(key);
-    if (!match) continue;
-    const entry = byPrefix.get(match[1]) ?? { count: 0, max: -1, width: 0 };
-    entry.count += 1;
-    entry.max = Math.max(entry.max, Number(match[2]));
-    entry.width = Math.max(entry.width, match[2].length);
-    byPrefix.set(match[1], entry);
-  }
-  const [prefix, entry] = [...byPrefix].sort((a, b) => b[1].count - a[1].count)[0] ?? [];
-  if (!entry || entry.count < keys.length / 2) return null;
-  return `${prefix}${String(entry.max + 1).padStart(entry.width, '0')}`;
+  const key = textSql(column.type, quoteIdent(pk));
+  const pattern = String.raw`'^(.*?)(\d+)$'`;
+  const [best] = await db.all(
+    `SELECT prefix, count(*) AS n, max(CAST(digits AS DOUBLE)) AS top, max(length(digits)) AS width, (SELECT count(*) FROM ${table}) AS keys FROM (SELECT regexp_extract(k, ${pattern}, 1) AS prefix, regexp_extract(k, ${pattern}, 2) AS digits, __row FROM (SELECT coalesce(${key}, 'null') AS k, __row FROM ${table}) WHERE regexp_matches(k, ${pattern})) GROUP BY prefix ORDER BY n DESC, min(__row) LIMIT 1`,
+  );
+  if (!best || best.n < best.keys / 2) return null;
+  return `${best.prefix}${String(best.top + 1).padStart(best.width, '0')}`;
+}
+
+/**
+ * The existing key closest to `value` (see `closest`), found in SQL; only keys whose length is
+ * within the typo limit can qualify.
+ * @param {object} db
+ * @param {object} dataset
+ * @param {string} column key column
+ * @param {unknown} value
+ * @returns {Promise<string | null>}
+ */
+export async function closestKey(db, dataset, column, value) {
+  const target = String(value).trim().toLowerCase();
+  const limit = Math.max(2, Math.floor(target.length / 3));
+  const type = dataset.profile.columns.find((c) => c.name === column).type;
+  const key = textSql(type, quoteIdent(column));
+  const [row] = await db.all(
+    `SELECT k, levenshtein(lower(k), ?) AS d FROM (SELECT ${key} AS k, __row FROM ${db.table(dataset.name)}) WHERE k IS NOT NULL AND abs(length(k) - ?) <= ? ORDER BY d, __row LIMIT 1`,
+    [target, target.length, limit],
+  );
+  return row && row.d <= limit ? row.k : null;
+}
+
+/** Whether a record with this value in `column` exists, comparing text forms. */
+async function exists(db, dataset, column, value) {
+  const type = dataset.profile.columns.find((c) => c.name === column).type;
+  const [row] = await db.all(
+    `SELECT 1 AS hit FROM ${db.table(dataset.name)} WHERE ${textSql(type, quoteIdent(column))} = ? LIMIT 1`,
+    [String(value)],
+  );
+  return Boolean(row);
 }
 
 const normalizeContact = (type, value) =>
   type === 'phone' ? String(value).replace(/\D/g, '').slice(-10) : String(value).toLowerCase();
 
-function foreignKeyErrors(server, dataset, values) {
+async function foreignKeyErrors(db, server, dataset, values) {
   const errors = [];
   for (const relation of server.relations) {
     if (relation.from.dataset !== dataset.name) continue;
     const value = values[relation.from.column];
     const target = server.datasets.get(relation.to.dataset);
     if (value === null || value === undefined || !target) continue;
-    const keyed = target.profile.primaryKey === relation.to.column && target.keyIndex;
-    const exists = keyed
-      ? target.keyIndex.has(String(value))
-      : target.rows.some((row) => String(row[relation.to.column]) === String(value));
-    if (!exists) {
-      const suggestion = keyed ? closest(value, target.keyIndex.keys()) : null;
+    if (!(await exists(db, target, relation.to.column, value))) {
+      const keyed = target.profile.primaryKey === relation.to.column;
+      const suggestion = keyed ? await closestKey(db, target, relation.to.column, value) : null;
       errors.push(
         `${relation.from.column} ${value} doesn't match any ${singular(target.name)} in ${target.name}.${didYouMean(suggestion)}`,
       );
@@ -229,38 +257,45 @@ function valueWarnings(columns, values, today) {
   return warnings;
 }
 
-function duplicateWarnings(dataset, columns, values) {
+/** SQL for the comparable form of a contact value, matching `normalizeContact`. */
+const contactSql = (type, column) =>
+  type === 'phone'
+    ? String.raw`right(regexp_replace(CAST(${column} AS VARCHAR), '\D', '', 'g'), 10)`
+    : `lower(CAST(${column} AS VARCHAR))`;
+
+async function duplicateWarnings(db, dataset, columns, values) {
   const pk = dataset.profile.primaryKey;
   const label = singular(dataset.name);
+  const table = db.table(dataset.name);
+  const keyColumn = dataset.profile.columns.find((c) => c.name === pk);
+  const keyOf = readSql(keyColumn.type, quoteIdent(pk));
   const warnings = [];
   for (const [name, { column }] of columns) {
     if ((column.type !== 'email' && column.type !== 'phone') || isNil(values[name])) continue;
-    const wanted = normalizeContact(column.type, values[name]);
-    const matches = dataset.rows
-      .filter((row) => !isNil(row[name]) && normalizeContact(column.type, row[name]) === wanted)
-      .map((row) => row[pk]);
+    const matches = await db.all(
+      `SELECT ${keyOf} AS k FROM ${table} WHERE ${quoteIdent(name)} IS NOT NULL AND ${contactSql(column.type, quoteIdent(name))} = ? ORDER BY __row LIMIT 3`,
+      [normalizeContact(column.type, values[name])],
+    );
     if (matches.length) {
       warnings.push(
-        `Possible duplicate: ${label} ${matches.slice(0, 3).join(', ')} has the same ${name}`,
+        `Possible duplicate: ${label} ${matches.map((m) => m.k).join(', ')} has the same ${name}`,
       );
     }
   }
   const nameField = [...columns.keys()].find((n) => NAME_FIELD.test(n));
   const companyField = [...columns.keys()].find((n) => COMPANY_FIELD.test(n));
   if (nameField && companyField && values[nameField] && values[companyField]) {
-    const same = (a, b) =>
-      String(a ?? '')
-        .trim()
-        .toLowerCase() === String(b).trim().toLowerCase();
-    const matches = dataset.rows
-      .filter(
-        (row) =>
-          same(row[nameField], values[nameField]) && same(row[companyField], values[companyField]),
-      )
-      .map((row) => row[pk]);
+    const same = (field) => `lower(trim(coalesce(CAST(${quoteIdent(field)} AS VARCHAR), ''))) = ?`;
+    const matches = await db.all(
+      `SELECT ${keyOf} AS k FROM ${table} WHERE ${same(nameField)} AND ${same(companyField)} ORDER BY __row LIMIT 3`,
+      [
+        String(values[nameField]).trim().toLowerCase(),
+        String(values[companyField]).trim().toLowerCase(),
+      ],
+    );
     if (matches.length) {
       warnings.push(
-        `Possible duplicate: ${label} ${matches.slice(0, 3).join(', ')} has the same ${nameField} and ${companyField}`,
+        `Possible duplicate: ${label} ${matches.map((m) => m.k).join(', ')} has the same ${nameField} and ${companyField}`,
       );
     }
   }
@@ -296,23 +331,27 @@ function convertAll(columns, input, today, errors, notes) {
  * @param {object} dataset
  * @param {Record<string, unknown>} record
  * @param {{ today: string }} context
- * @returns {{ row: Record<string, unknown>, key: string | number, errors: string[], warnings: string[] }}
+ * @returns {Promise<{ row: Record<string, unknown>, key: string | number, errors: string[], warnings: string[] }>}
  */
 export function validateNewRecord(server, dataset, record, { today }) {
+  return useTable(dataset, (db) => checkNewRecord(db, server, dataset, record, today));
+}
+
+async function checkNewRecord(db, server, dataset, record, today) {
   const pk = dataset.profile.primaryKey;
   const columns = writableColumns(dataset);
   const errors = [];
   const warnings = [];
   const values = convertAll(columns, record, today, errors, warnings);
   if (isNil(values[pk])) {
-    const generated = nextKey(dataset);
+    const generated = await nextKey(db, dataset);
     if (generated === null)
       errors.push(`Give a ${pk}: existing keys follow no pattern to continue`);
     else {
       values[pk] = generated;
       warnings.push(`${pk} ${generated} was generated from the existing pattern`);
     }
-  } else if (dataset.keyIndex.has(String(values[pk]))) {
+  } else if (await exists(db, dataset, pk, values[pk])) {
     errors.push(`${pk} ${values[pk]} already exists`);
   }
   for (const [name, { column }] of columns) {
@@ -325,11 +364,11 @@ export function validateNewRecord(server, dataset, record, { today }) {
     .filter(([name, { column }]) => column.nullPct === 0 && isNil(values[name]))
     .map(([name]) => name);
   if (missing.length) errors.push(`Missing required fields: ${missing.join(', ')}`);
-  errors.push(...foreignKeyErrors(server, dataset, values));
+  errors.push(...(await foreignKeyErrors(db, server, dataset, values)));
   const present = Object.fromEntries(Object.entries(values).filter(([, v]) => !isNil(v)));
   warnings.push(
     ...valueWarnings(columns, present, today),
-    ...duplicateWarnings(dataset, columns, present),
+    ...(await duplicateWarnings(db, dataset, columns, present)),
   );
   const row = Object.fromEntries(
     dataset.profile.columns.map((c) => [c.name, values[c.name] ?? null]),
@@ -345,15 +384,19 @@ export function validateNewRecord(server, dataset, record, { today }) {
  * @param {string} key
  * @param {Record<string, unknown>} changes
  * @param {{ today: string }} context
- * @returns {{ record: object | null, changes: Record<string, unknown>, before: Record<string, unknown>, errors: string[], warnings: string[] }}
+ * @returns {Promise<{ record: object | null, changes: Record<string, unknown>, before: Record<string, unknown>, errors: string[], warnings: string[] }>}
  */
 export function validateChanges(server, dataset, key, changes, { today }) {
+  return useTable(dataset, (db) => checkChanges(db, server, dataset, key, changes, today));
+}
+
+async function checkChanges(db, server, dataset, key, changes, today) {
   const pk = dataset.profile.primaryKey;
   const errors = [];
   const warnings = [];
-  const record = dataset.keyIndex.get(String(key)) ?? null;
+  const record = await recordByKey(db, dataset, key);
   if (!record) {
-    const suggestion = closest(key, dataset.keyIndex.keys());
+    const suggestion = await closestKey(db, dataset, pk, key);
     errors.push(`No ${singular(dataset.name)} with ${pk} ${key}.${didYouMean(suggestion)}`);
     return { record, changes: {}, before: {}, errors, warnings };
   }
@@ -377,7 +420,7 @@ export function validateChanges(server, dataset, key, changes, { today }) {
   if (!errors.length && Object.keys(effective).length === 0) {
     errors.push(`Nothing would change: ${singular(dataset.name)} ${key} already has these values`);
   }
-  errors.push(...foreignKeyErrors(server, dataset, effective));
+  errors.push(...(await foreignKeyErrors(db, server, dataset, effective)));
   const present = Object.fromEntries(Object.entries(effective).filter(([, v]) => !isNil(v)));
   warnings.push(...valueWarnings(columns, present, today));
   return { record, changes: effective, before, errors, warnings };

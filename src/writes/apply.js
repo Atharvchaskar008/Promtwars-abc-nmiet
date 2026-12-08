@@ -1,5 +1,8 @@
+import { recordByKey } from '../engine/executors/search.js';
 import { sourceOf } from '../engine/fields.js';
-import { refreshProfile } from '../engine/profile.js';
+import { keySql, quoteIdent, storageType } from '../engine/sql.js';
+import { queueWrite, useTable } from '../engine/table-handle.js';
+import { refreshProfileSql } from '../engine/tables.js';
 import { singular } from '../engine/relations.js';
 import { ToolError } from '../engine/tool-error.js';
 import { describeChange, editorView, requireCredential } from './changes.js';
@@ -28,45 +31,70 @@ function assertUnchanged(dataset, change, current) {
   }
 }
 
+/** Binds a typed value for a column of the given profiled type. */
+const typedParam = (column) => `CAST(? AS ${storageType(column.type)})`;
+
+async function writeRow(db, dataset, change, current) {
+  const table = db.table(dataset.name);
+  const columns = dataset.profile.columns;
+  if (change.op === 'insert') {
+    const row = { ...change.row };
+    await db.run(
+      `INSERT INTO ${table} (__row, ${columns.map((c) => quoteIdent(c.name)).join(', ')}) SELECT coalesce(max(__row), -1) + 1, ${columns.map(typedParam).join(', ')} FROM ${table}`,
+      columns.map((c) => row[c.name] ?? null),
+    );
+    return { before: null, after: row };
+  }
+  if (change.op === 'update') {
+    const fields = Object.keys(change.changes);
+    const set = fields.map((name) => {
+      const column = columns.find((c) => c.name === name);
+      return `${quoteIdent(name)} = ${typedParam(column)}`;
+    });
+    await db.run(`UPDATE ${table} SET ${set.join(', ')} WHERE ${keySql(dataset)}`, [
+      ...fields.map((f) => change.changes[f] ?? null),
+      String(change.key).trim(),
+    ]);
+    return {
+      before: Object.fromEntries(fields.map((f) => [f, current[f]])),
+      after: { ...current, ...change.changes },
+    };
+  }
+  await db.run(`DELETE FROM ${table} WHERE ${keySql(dataset)}`, [String(change.key).trim()]);
+  return { before: { ...current }, after: null };
+}
+
 /**
- * Applies a change: copy-on-write rows (so every cache keyed by the old rows is dropped), a
- * new key index, a refreshed profile, version + 1, a change-log entry and an audit entry.
+ * Applies a change in one transaction, after every earlier write to the server: checks the
+ * record still looks as the proposal saw it, writes the row, then refreshes the profile, adds
+ * one to the versions and records a change-log entry and an audit entry.
  * @param {object} server
  * @param {object} change a validated proposal (`op`: insert, update or remove)
  * @param {{ now: number, today: string, actor: object, uid: string, credentialId?: string }} by
- * @returns {object} the change-log entry
+ * @returns {Promise<object>} the change-log entry
  */
-export function applyChange(server, change, { now, today, actor, uid, credentialId = null }) {
+export async function applyChange(server, change, by) {
   const dataset = server.datasets.get(change.dataset);
   if (!dataset?.editable) {
     throw new ToolError(`"${change.dataset}" is no longer editable. Nothing was changed.`);
   }
-  const pk = dataset.profile.primaryKey;
-  const key = String(change.key);
-  const current = dataset.keyIndex.get(key) ?? null;
-  assertUnchanged(dataset, change, current);
+  return queueWrite(dataset, () => applyNow(server, dataset, change, by));
+}
 
-  const keyIndex = new Map(dataset.keyIndex);
-  let before = null;
-  let after = null;
-  if (change.op === 'insert') {
-    after = { ...change.row };
-    dataset.rows = [...dataset.rows, after];
-    keyIndex.set(key, after);
-  } else if (change.op === 'update') {
-    after = { ...current, ...change.changes };
-    before = Object.fromEntries(Object.keys(change.changes).map((f) => [f, current[f]]));
-    dataset.rows = dataset.rows.map((row) => (row === current ? after : row));
-    keyIndex.set(key, after);
-  } else {
-    before = { ...current };
-    dataset.rows = dataset.rows.filter((row) => row !== current);
-    keyIndex.delete(key);
-  }
-  dataset.keyIndex = keyIndex;
+async function applyNow(server, dataset, change, { now, today, actor, uid, credentialId = null }) {
+  const pk = dataset.profile.primaryKey;
+  const { before, after } = await useTable(
+    dataset,
+    async (db) => {
+      const current = await recordByKey(db, dataset, change.key);
+      assertUnchanged(dataset, change, current);
+      return writeRow(db, dataset, change, current);
+    },
+    { transaction: true },
+  );
   dataset.version += 1;
   server.version += 1;
-  refreshProfile(dataset, today);
+  await useTable(dataset, (db) => refreshProfileSql(db, dataset, today));
 
   const entry = {
     id: change.id,
@@ -116,7 +144,7 @@ export function applyChange(server, change, { now, today, actor, uid, credential
  * @param {{ change_id: string }} args
  * @param {{ now: number, today: string, actor: object, credential: object }} ctx
  */
-export function confirmChange(server, { change_id: id }, ctx) {
+export async function confirmChange(server, { change_id: id }, ctx) {
   const credential = requireCredential(ctx);
   const change = server.changes.pending.get(id);
   if (!change || change.expiresAt <= ctx.now) {
@@ -130,7 +158,7 @@ export function confirmChange(server, { change_id: id }, ctx) {
     );
   }
   server.changes.pending.delete(id);
-  const entry = applyChange(server, change, {
+  const entry = await applyChange(server, change, {
     now: ctx.now,
     today: ctx.today,
     actor: ctx.actor,
@@ -138,7 +166,7 @@ export function confirmChange(server, { change_id: id }, ctx) {
     credentialId: credential.id,
   });
   const dataset = server.datasets.get(entry.dataset);
-  const record = dataset.keyIndex.get(String(entry.key));
+  const record = await useTable(dataset, (db) => recordByKey(db, dataset, entry.key));
   return {
     summary: `Applied: ${describeChange(change)}. ${dataset.name} is now at version ${dataset.version}. To reverse it within 24 hours, call undo_my_change with change_id ${entry.id}.`,
     data: [

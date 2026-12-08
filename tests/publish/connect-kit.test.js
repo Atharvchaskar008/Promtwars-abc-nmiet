@@ -15,8 +15,8 @@ const LOCAL = 'http://localhost:8080';
 const HOSTED = 'https://agentcraft.onrender.com';
 const CLIENT_IDS = ['chatgpt', 'desktop', 'gemini-cli', 'vscode', 'gemini-api', 'mcp-inspector'];
 
-test('every AI app gets a walkthrough card with steps, snippets and a video slot', () => {
-  const kit = connectKit(presetServer('glow'), { baseUrl: LOCAL, role: 'owner' });
+test('every AI app gets a walkthrough card with steps, snippets and a video slot', async () => {
+  const kit = connectKit(await presetServer('glow'), { baseUrl: LOCAL, role: 'owner' });
   assert.deepEqual(
     kit.clients.map((c) => c.id),
     CLIENT_IDS,
@@ -35,8 +35,8 @@ test('every AI app gets a walkthrough card with steps, snippets and a video slot
   assert.ok(!/ack_|aat_|art_|Bearer [A-Za-z0-9]{10}/.test(JSON.stringify(kit)), 'no real secrets');
 });
 
-test('snippets are valid and use the key placeholder only', () => {
-  const kit = connectKit(presetServer('glow'), { baseUrl: HOSTED, role: 'staff' });
+test('snippets are valid and use the key placeholder only', async () => {
+  const kit = connectKit(await presetServer('glow'), { baseUrl: HOSTED, role: 'staff' });
   assert.equal(kit.access, 'read only');
   const byId = Object.fromEntries(kit.clients.map((c) => [c.id, c]));
   const [withSignIn, withKey] = byId.vscode.snippets.map((s) => JSON.parse(s.code));
@@ -57,8 +57,8 @@ test('snippets are valid and use the key placeholder only', () => {
   assert.equal(byId.chatgpt.note, null, 'a hosted https address needs no warning');
 });
 
-test('cloud-connected apps warn when the address is on this computer', () => {
-  const kit = connectKit(presetServer('skyroute'), { baseUrl: LOCAL, role: 'staff' });
+test('cloud-connected apps warn when the address is on this computer', async () => {
+  const kit = connectKit(await presetServer('skyroute'), { baseUrl: LOCAL, role: 'staff' });
   const notes = Object.fromEntries(kit.clients.map((c) => [c.id, c.note]));
   assert.match(notes.chatgpt, /public https address/);
   assert.match(notes.desktop, /public https address/);
@@ -66,8 +66,8 @@ test('cloud-connected apps warn when the address is on this computer', () => {
   assert.equal(kit.publicAccess.url, `${LOCAL}/mcp/test-skyroute/public`);
 });
 
-test('server.json follows the registry schema, for public mode only', () => {
-  const entry = registryServerJson(presetServer('skyroute'), { baseUrl: HOSTED });
+test('server.json follows the registry schema, for public mode only', async () => {
+  const entry = registryServerJson(await presetServer('skyroute'), { baseUrl: HOSTED });
   assert.equal(entry.$schema, SERVER_SCHEMA);
   assert.equal(entry.name, 'com.onrender.agentcraft/skyroute-airways');
   assert.match(entry.name, /^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/);
@@ -76,10 +76,10 @@ test('server.json follows the registry schema, for public mode only', () => {
   assert.deepEqual(entry.remotes, [
     { type: 'streamable-http', url: `${HOSTED}/mcp/test-skyroute/public` },
   ]);
-  assert.equal(registryServerJson(presetServer('glow'), { baseUrl: HOSTED }), null);
+  assert.equal(registryServerJson(await presetServer('glow'), { baseUrl: HOSTED }), null);
   assert.equal(registryNamespace(LOCAL), 'localhost');
 
-  const wordy = { ...presetServer('skyroute'), purpose: 'word '.repeat(40) };
+  const wordy = { ...(await presetServer('skyroute')), purpose: 'word '.repeat(40) };
   const clipped = registryServerJson(wordy, { baseUrl: HOSTED }).description;
   assert.ok(clipped.length <= 100 && clipped.endsWith('…') && !clipped.includes('wor…'));
 });

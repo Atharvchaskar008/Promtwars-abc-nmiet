@@ -8,9 +8,9 @@ import { serverInstructions } from './instructions.js';
 /**
  * Runs one tool call and records it in the server's audit log.
  * @param {{ server: object, tool: object, args: object, scope: string, actor: object, credential?: { id: string, uid: string }, now: number, today: string, onError?: Function }} call
- * @returns {object} MCP tool result
+ * @returns {Promise<object>} MCP tool result
  */
-export function callAndAudit({
+export async function callAndAudit({
   server,
   tool,
   args,
@@ -22,7 +22,14 @@ export function callAndAudit({
   onError,
 }) {
   const started = performance.now();
-  const result = runTool(server, tool, args, { scope, actor, credential, now, today, onError });
+  const result = await runTool(server, tool, args, {
+    scope,
+    actor,
+    credential,
+    now,
+    today,
+    onError,
+  });
   server.audit.append({
     at: now,
     type: 'tool_call',

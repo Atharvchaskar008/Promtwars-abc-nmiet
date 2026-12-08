@@ -92,36 +92,3 @@ export function datasetAsOf(columns, today) {
   const asOf = dates.at(-1) ?? null;
   return asOf && today && asOf > today ? today : asOf;
 }
-
-/**
- * Refreshes the parts of a profile that change when rows are added, changed or removed:
- * row count, empty share, ranges and the as-of date. Types and allowed values stay fixed,
- * so tool schemas don't change under a running conversation.
- * @param {{ rows: object[], profile: object }} dataset
- * @param {string} [today]
- */
-export function refreshProfile(dataset, today) {
-  const { profile, rows } = dataset;
-  profile.rowCount = rows.length;
-  for (const column of profile.columns) {
-    const values = rows.map((row) => row[column.name]).filter((v) => v !== null && v !== undefined);
-    column.nullPct = rows.length ? Math.round((1 - values.length / rows.length) * 1000) / 10 : 0;
-    if (NUMERIC_TYPES.has(column.type) || TEMPORAL_TYPES.has(column.type)) {
-      column.min = values.length ? values.reduce((m, v) => (v < m ? v : m)) : null;
-      column.max = values.length ? values.reduce((m, v) => (v > m ? v : m)) : null;
-    }
-  }
-  profile.asOf = datasetAsOf(profile.columns, today);
-}
-
-/**
- * Converts raw rows to typed rows using the profile (numbers, ISO dates, booleans).
- * @param {{ rows: Record<string, string>[] }} table
- * @param {{ columns: { name: string, type: string }[] }} profile
- * @returns {Record<string, unknown>[]}
- */
-export function typeRows(table, profile) {
-  return table.rows.map((row) =>
-    Object.fromEntries(profile.columns.map((c) => [c.name, coerceValue(c.type, row[c.name])])),
-  );
-}

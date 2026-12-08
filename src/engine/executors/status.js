@@ -1,26 +1,24 @@
 import { z } from 'zod';
 import { LIMITS } from '../../config.js';
-import {
-  assertFilters,
-  assertReadable,
-  datasetView,
-  matchesFilters,
-  projectRow,
-  sourceOf,
-} from '../fields.js';
+import { assertFilters, assertReadable, datasetView, projectRow, sourceOf } from '../fields.js';
 import { defineTool } from '../registry.js';
 import { hasScope, scopeForAudience } from '../scope.js';
 import { filterValueSchema, filtersSchema, fieldEnum, isoDate, limitSchema } from '../schemas.js';
+import {
+  daySql,
+  filterSql,
+  quoteIdent,
+  selectList,
+  storageType,
+  textSql,
+  whereClause,
+} from '../sql.js';
+import { useTable } from '../table-handle.js';
 import { ToolError } from '../tool-error.js';
 import { NUMERIC_TYPES, TEMPORAL_TYPES } from '../types.js';
 
-const DAY = 86_400_000;
 const TRACKING_GOALS = new Set(['support', 'operations', 'sales']);
 const LINKABLE = new Set(['category', 'boolean', ...NUMERIC_TYPES, ...TEMPORAL_TYPES]);
-
-const dayOf = (value) => (value ? String(value).slice(0, 10) : null);
-const daysBetween = (from, to) =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
 
 /**
  * Columns of datasets this dataset links to that can be used as `linked` filters,
@@ -45,22 +43,37 @@ export function linkedFields(server, datasetName, scope) {
   return fields;
 }
 
-function linkedMatcher(server, dataset, linked, scope) {
+/**
+ * Checks `linked` filters against the caller's view and returns them ready for SQL: a row
+ * matches when its linked record (by the relation's key) matches the filter.
+ */
+function linkedChecks(server, dataset, linked, scope) {
   const entries = Object.entries(linked ?? {}).filter(([, v]) => v !== undefined);
-  if (entries.length === 0) return () => true;
+  if (entries.length === 0) return [];
   const allowed = linkedFields(server, dataset.name, scope);
-  const checks = entries.map(([key, condition]) => {
+  return entries.map(([key, condition]) => {
     const field = allowed.get(key);
     if (!field) throw new ToolError(`You cannot filter on linked field "${key}"`);
     const view = { byName: new Map([[field.column.name, field.column]]) };
-    assertFilters({ [field.column.name]: condition }, view);
-    return { field, filter: { [field.column.name]: condition }, view };
+    const filter = { [field.column.name]: condition };
+    assertFilters(filter, view);
+    return { ...field, filter, view };
   });
-  return (row) =>
-    checks.every(({ field, filter, view }) => {
-      const target = field.target.keyIndex.get(String(row[field.relation.from.column] ?? ''));
-      return target !== undefined && matchesFilters(target, filter, view);
-    });
+}
+
+/** `WHERE` fragments for a dataset's own filters plus linked filters (semi-joins). */
+function whereFor(db, dataset, view, filters, checks) {
+  const where = filterSql(filters, view);
+  for (const { relation, target, filter, view: targetView } of checks) {
+    const inner = filterSql(filter, targetView);
+    const from = dataset.profile.columns.find((c) => c.name === relation.from.column);
+    const key = target.profile.columns.find((c) => c.name === relation.to.column);
+    where.sql.push(
+      `coalesce(${textSql(from.type, quoteIdent(from.name))}, '') IN (SELECT ${textSql(key.type, quoteIdent(key.name))} FROM ${db.table(target.name)}${whereClause(inner.sql)})`,
+    );
+    where.params.push(...inner.params);
+  }
+  return where;
 }
 
 const linkedDatasets = (server, linked) => [
@@ -112,7 +125,7 @@ const referenceDate = (dataset, args, ctx) => {
  * Count of items per status (optionally per group), with open/closed totals and, for open
  * items, how many are past due.
  */
-export function statusBreakdown(server, dataset, args, ctx) {
+export async function statusBreakdown(server, dataset, args, ctx) {
   assertReadable(dataset, ctx.scope);
   const view = datasetView(dataset, ctx.scope);
   const fields = statusFields(dataset, view);
@@ -120,33 +133,33 @@ export function statusBreakdown(server, dataset, args, ctx) {
   if (args.group_by && !view.open.some((c) => c.name === args.group_by)) {
     throw new ToolError(`You cannot group by "${args.group_by}"`);
   }
-  const linked = linkedMatcher(server, dataset, args.linked, ctx.scope);
+  const checks = linkedChecks(server, dataset, args.linked, ctx.scope);
   const asOf = fields.due ? (args.as_of ?? ctx.today ?? dataset.profile.asOf ?? null) : null;
-  const groups = new Map();
-  let matched = 0;
-  for (const row of dataset.rows) {
-    if (!matchesFilters(row, args.filters ?? {}, view) || !linked(row)) continue;
-    matched += 1;
-    const status = row[fields.status] ?? '(none)';
-    const group = args.group_by ? (row[args.group_by] ?? '(none)') : null;
-    const key = JSON.stringify([group, status]);
-    const entry = groups.get(key) ?? {
-      ...(args.group_by ? { [args.group_by]: group } : {}),
+  const groups = await useTable(dataset, async (db) => {
+    const where = whereFor(db, dataset, view, args.filters, checks);
+    const group = args.group_by ? quoteIdent(args.group_by) : 'NULL';
+    const due = asOf ? daySql(quoteIdent(fields.due)) : 'NULL';
+    return db.all(
+      `SELECT g, st, count(*) AS n, count(*) FILTER (WHERE due_day < ?) AS late, min(__row) AS first_row FROM (SELECT ${group} AS g, ${quoteIdent(fields.status)} AS st, ${due} AS due_day, __row FROM ${db.table(dataset.name)}${whereClause(where.sql)}) GROUP BY g, st ORDER BY n DESC, first_row`,
+      [asOf ?? '', ...where.params],
+    );
+  });
+  const data = groups.map((row) => {
+    const status = row.st ?? '(none)';
+    const state = isOpen(fields, status)
+      ? 'open'
+      : fields.closedValues.includes(status)
+        ? 'closed'
+        : 'other';
+    return {
+      ...(args.group_by ? { [args.group_by]: row.g ?? '(none)' } : {}),
       status,
-      state: isOpen(fields, status)
-        ? 'open'
-        : fields.closedValues.includes(status)
-          ? 'closed'
-          : 'other',
-      count: 0,
-      ...(asOf ? { past_due: 0 } : {}),
+      state,
+      count: row.n,
+      ...(asOf ? { past_due: state === 'open' ? row.late : 0 } : {}),
     };
-    entry.count += 1;
-    const due = asOf && dayOf(row[fields.due]);
-    if (asOf && entry.state === 'open' && due && due < asOf) entry.past_due += 1;
-    groups.set(key, entry);
-  }
-  const data = [...groups.values()].sort((a, b) => b.count - a.count);
+  });
+  const matched = data.reduce((a, d) => a + d.count, 0);
   const total = (state) => data.filter((d) => d.state === state).reduce((a, d) => a + d.count, 0);
   const pastDue = data.reduce((a, d) => a + (d.past_due ?? 0), 0);
   return {
@@ -158,17 +171,20 @@ export function statusBreakdown(server, dataset, args, ctx) {
   };
 }
 
+/** Days from a date or date-time column to a bound day, in SQL. */
+const daysUntil = (column) => `datediff('day', CAST(${column} AS DATE), CAST(? AS DATE))`;
+
 /**
  * Open items that are past due, or older than `older_than_days`, most overdue first.
  * Supports filters on the dataset and on linked datasets ("customers.loyalty_tier").
  */
-export function overdueItems(server, dataset, args, ctx) {
+export async function overdueItems(server, dataset, args, ctx) {
   assertReadable(dataset, ctx.scope);
   const view = datasetView(dataset, ctx.scope);
   const fields = statusFields(dataset, view);
   if (!fields.trackable) throw new ToolError(`"${dataset.name}" has no open and closed states`);
   assertFilters(args.filters, view);
-  const linked = linkedMatcher(server, dataset, args.linked, ctx.scope);
+  const checks = linkedChecks(server, dataset, args.linked, ctx.scope);
   const asOf = referenceDate(dataset, args, ctx);
   const opened = fields.opened;
   const minAge = args.older_than_days;
@@ -178,30 +194,41 @@ export function overdueItems(server, dataset, args, ctx) {
   if (minAge === undefined && !fields.due) {
     throw new ToolError(`"${dataset.name}" has no due date you can see: give older_than_days`);
   }
-  const hits = [];
-  for (const row of dataset.rows) {
-    if (!isOpen(fields, row[fields.status])) continue;
-    if (!matchesFilters(row, args.filters ?? {}, view) || !linked(row)) continue;
-    const due = fields.due ? dayOf(row[fields.due]) : null;
-    const start = opened ? dayOf(row[opened]) : null;
-    const age = start ? daysBetween(start, asOf) : null;
-    const overdue = due ? daysBetween(due, asOf) : null;
-    const late =
-      minAge === undefined ? overdue !== null && overdue > 0 : age !== null && age >= minAge;
-    if (!late) continue;
-    hits.push({
-      ...projectRow(row, view),
-      ...(overdue !== null ? { days_overdue: Math.max(0, overdue) } : {}),
-      ...(age !== null ? { age_days: age } : {}),
-    });
-  }
-  hits.sort((a, b) => (b.days_overdue ?? b.age_days) - (a.days_overdue ?? a.age_days));
-  const data = hits.slice(0, args.limit ?? 20);
+  const statusColumn = view.byName.get(fields.status);
+  const limit = args.limit ?? 20;
+  const rows = await useTable(dataset, async (db) => {
+    const where = whereFor(db, dataset, view, args.filters, checks);
+    const openValues = fields.openValues.map((v) => v.toLowerCase());
+    const isOpenSql =
+      storageType(statusColumn.type) === 'VARCHAR'
+        ? `lower(trim(${quoteIdent(fields.status)})) IN (${openValues.map(() => '?').join(', ')})`
+        : 'FALSE';
+    const overdue = fields.due ? daysUntil(quoteIdent(fields.due)) : 'CAST(NULL AS BIGINT)';
+    const age = opened ? daysUntil(quoteIdent(opened)) : 'CAST(NULL AS BIGINT)';
+    const params = [
+      ...(fields.due ? [asOf] : []),
+      ...(opened ? [asOf] : []),
+      ...(isOpenSql === 'FALSE' ? [] : openValues),
+      ...where.params,
+    ];
+    const late = minAge === undefined ? '__overdue > 0' : '__age >= ?';
+    if (minAge !== undefined) params.push(minAge);
+    return db.all(
+      `SELECT *, count(*) OVER () AS __total FROM (SELECT ${selectList(view.columns)}, __row, ${overdue} AS __overdue, ${age} AS __age FROM ${db.table(dataset.name)}${whereClause([isOpenSql, ...where.sql])}) WHERE ${late} ORDER BY CASE WHEN __overdue IS NOT NULL THEN greatest(__overdue, 0) ELSE __age END DESC, __row LIMIT ${limit}`,
+      params,
+    );
+  });
+  const data = rows.map((row) => ({
+    ...projectRow(row, view),
+    ...(row.__overdue !== null ? { days_overdue: Math.max(0, row.__overdue) } : {}),
+    ...(row.__age !== null ? { age_days: row.__age } : {}),
+  }));
+  const hits = rows[0]?.__total ?? 0;
   const rule = minAge === undefined ? `past ${fields.due}` : `open for ${minAge}+ days`;
   return {
-    summary: `${hits.length} open ${dataset.name} ${rule} as of ${asOf}; showing ${data.length}, most overdue first.`,
+    summary: `${hits} open ${dataset.name} ${rule} as of ${asOf}; showing ${data.length}, most overdue first.`,
     data,
-    rowsMatched: hits.length,
+    rowsMatched: hits,
     sources: [dataset, ...linkedDatasets(server, args.linked)].map(sourceOf),
     maskedFields: view.maskedFields,
   };

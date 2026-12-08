@@ -128,9 +128,9 @@ const describeIssues = (issues) =>
  * @param {object} tool
  * @param {unknown} args
  * @param {{ scope: string, onError?: (error: Error, tool: string) => void }} ctx
- * @returns {object}
+ * @returns {Promise<object>}
  */
-export function runTool(server, tool, args, ctx) {
+export async function runTool(server, tool, args, ctx) {
   const parsed = tool.inputSchema.safeParse(args ?? {});
   if (!parsed.success) {
     return toErrorResult(
@@ -138,7 +138,7 @@ export function runTool(server, tool, args, ctx) {
     );
   }
   try {
-    return toCallResult(buildEnvelope(tool.name, tool.run(server, parsed.data, ctx)));
+    return toCallResult(buildEnvelope(tool.name, await tool.run(server, parsed.data, ctx)));
   } catch (error) {
     if (error instanceof ToolError) return toErrorResult(error.message);
     ctx.onError?.(error, tool.name);

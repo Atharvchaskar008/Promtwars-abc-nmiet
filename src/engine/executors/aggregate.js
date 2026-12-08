@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import { LIMITS } from '../../config.js';
-import { assertFilters, assertReadable, datasetView, matchesFilters, sourceOf } from '../fields.js';
+import { assertFilters, assertReadable, datasetView, sourceOf } from '../fields.js';
 import { defineTool } from '../registry.js';
 import { fieldEnum, filtersSchema, isoDate, limitSchema } from '../schemas.js';
 import { scopeForAudience } from '../scope.js';
 import { pickDateColumn } from '../shapes.js';
+import { daySql, filterSql, quoteIdent, textSql, whereClause } from '../sql.js';
+import { useTable } from '../table-handle.js';
 import { ToolError } from '../tool-error.js';
 import { NUMERIC_TYPES, TEMPORAL_TYPES } from '../types.js';
 
@@ -32,6 +34,45 @@ export function periodKey(isoValue, period) {
 }
 
 /**
+ * SQL for the bucket of a date or date-time column, matching `periodKey`.
+ * @param {string} column quoted column
+ * @param {'day' | 'week' | 'month'} period
+ * @returns {string}
+ */
+export function periodSql(column, period) {
+  if (period === 'month') return `strftime(${column}, '%Y-%m')`;
+  if (period === 'week') return `strftime(date_trunc('week', ${column}), '%Y-%m-%d')`;
+  return daySql(column);
+}
+
+/** SQL rounding like `round2` (half up). */
+const round2Sql = (x) => `floor(${x} * 100 + 0.5) / 100`;
+
+/** SQL for a group's metric as reported (sums and averages rounded), for ordering. */
+const metricSql = (metric) =>
+  ({
+    count: 'count(*)',
+    sum: round2Sql('sum(__v)'),
+    avg: round2Sql('avg(__v)'),
+    min: 'min(__v)',
+    max: 'max(__v)',
+  })[metric];
+
+/**
+ * A metric from one row of SQL statistics (`n`, `s`, `a`, `lo`, `hi`): sums and averages are
+ * rounded to 2 decimals; null when the group has no values.
+ * @param {'count' | 'sum' | 'avg' | 'min' | 'max'} metric
+ * @param {{ n: number, s: number | null, a: number | null, lo: number | null, hi: number | null }} stats
+ * @returns {number | null}
+ */
+export function metricValue(metric, stats) {
+  if (metric === 'count') return stats.n;
+  const raw = { sum: stats.s, avg: stats.a, min: stats.lo, max: stats.hi }[metric];
+  if (raw === null || raw === undefined) return null;
+  return metric === 'sum' || metric === 'avg' ? round2(raw) : raw;
+}
+
+/**
  * Applies a metric to numbers.
  * @param {'count' | 'sum' | 'avg' | 'min' | 'max'} metric
  * @param {number[]} values
@@ -51,9 +92,9 @@ export function applyMetric(metric, values, count) {
  * @param {object} dataset
  * @param {object} args
  * @param {{ scope: string }} ctx
- * @returns {object} tool result
+ * @returns {Promise<object>} tool result
  */
-export function aggregateRecords(dataset, args, ctx) {
+export async function aggregateRecords(dataset, args, ctx) {
   assertReadable(dataset, ctx.scope);
   const view = datasetView(dataset, ctx.scope);
   assertFilters(args.filters, view);
@@ -79,51 +120,68 @@ export function aggregateRecords(dataset, args, ctx) {
     throw new ToolError('This needs a date field');
   }
 
-  const rows = dataset.rows.filter((row) => {
-    if (args.filters && !matchesFilters(row, args.filters, view)) return false;
-    if (!needsDate) return true;
-    const day = row[dateField.name] ? String(row[dateField.name]).slice(0, 10) : null;
-    if (!day) return false;
-    return (!args.from || day >= args.from) && (!args.to || day <= args.to);
-  });
-
-  const groups = new Map();
-  for (const row of rows) {
-    const keyParts = {};
-    if (groupField) keyParts[groupField.name] = row[groupField.name] ?? null;
-    if (args.period) keyParts.period = periodKey(row[dateField.name], args.period);
-    const key = JSON.stringify(keyParts);
-    if (!groups.has(key)) groups.set(key, { keyParts, values: [], count: 0 });
-    const group = groups.get(key);
-    group.count += 1;
-    if (valueField && typeof row[valueField.name] === 'number')
-      group.values.push(row[valueField.name]);
+  const where = filterSql(args.filters, view);
+  if (needsDate) {
+    const day = daySql(quoteIdent(dateField.name));
+    where.sql.push(`${quoteIdent(dateField.name)} IS NOT NULL`);
+    if (args.from) {
+      where.sql.push(`${day} >= ?`);
+      where.params.push(args.from);
+    }
+    if (args.to) {
+      where.sql.push(`${day} <= ?`);
+      where.params.push(args.to);
+    }
   }
+  const value = valueField ? quoteIdent(valueField.name) : 'CAST(NULL AS DOUBLE)';
+  const keys = [];
+  if (groupField) keys.push([groupField.name, quoteIdent(groupField.name)]);
+  if (args.period) keys.push(['period', periodSql(quoteIdent(dateField.name), args.period)]);
+  const limit = Math.min(args.limit ?? 20, LIMITS.maxToolRows);
+  const metrics = 'count(*) AS n, sum(__v) AS s, avg(__v) AS a, min(__v) AS lo, max(__v) AS hi';
 
-  let data = [...groups.values()].map((g) => ({
-    ...g.keyParts,
-    value: applyMetric(metric, g.values, g.count),
-    rows: g.count,
-  }));
-  if (args.period) {
-    data.sort(
-      (a, b) => a.period.localeCompare(b.period) || String(a.value).localeCompare(String(b.value)),
+  const { overall, groups, totalGroups } = await useTable(dataset, async (db) => {
+    const columns = keys.map(([alias, sql]) => `${sql} AS ${quoteIdent(`k_${alias}`)}`);
+    const from = `(SELECT ${[...columns, `${value} AS __v`, '__row'].join(', ')} FROM ${db.table(dataset.name)}${whereClause(where.sql)})`;
+    const [all] = await db.all(`SELECT ${metrics} FROM ${from}`, where.params);
+    if (keys.length === 0) {
+      return {
+        overall: all,
+        groups: all.n ? [{ keyParts: {}, stats: all }] : [],
+        totalGroups: all.n ? 1 : 0,
+      };
+    }
+    const select = keys.map(([alias]) => quoteIdent(`k_${alias}`));
+    const valueOrder = metricSql(metric);
+    // Periods in time order (then by the value's text); otherwise by value, empty values
+    // counting as the smallest. Ties keep the order in which groups first appear in the data.
+    const order = args.period
+      ? `${quoteIdent('k_period')}, ${textSql('number', valueOrder)} NULLS LAST, first_row`
+      : `${valueOrder} ${args.order === 'asc' ? 'ASC NULLS FIRST' : 'DESC NULLS LAST'}, first_row`;
+    const rows = await db.all(
+      `SELECT ${select.join(', ')}, ${metrics}, min(__row) AS first_row, count(*) OVER () AS groups FROM ${from} GROUP BY ${keys.map((_, i) => i + 1).join(', ')} ORDER BY ${order} LIMIT ${limit}`,
+      where.params,
     );
-  } else {
-    const direction = args.order === 'asc' ? 1 : -1;
-    data.sort((a, b) => direction * ((a.value ?? -Infinity) - (b.value ?? -Infinity)));
-  }
-  const totalGroups = data.length;
-  data = data.slice(0, Math.min(args.limit ?? 20, LIMITS.maxToolRows));
-  const overall = applyMetric(
-    metric,
-    valueField ? rows.map((r) => r[valueField.name]).filter((v) => typeof v === 'number') : [],
-    rows.length,
-  );
+    return {
+      overall: all,
+      totalGroups: rows[0]?.groups ?? 0,
+      groups: rows.map((row) => ({
+        keyParts: Object.fromEntries(keys.map(([alias]) => [alias, row[`k_${alias}`] ?? null])),
+        stats: row,
+      })),
+    };
+  });
+  const data = groups.map((g) => ({
+    ...g.keyParts,
+    value: metricValue(metric, g.stats),
+    rows: g.stats.n,
+  }));
+  const matched = overall.n;
+  const overallValue = metricValue(metric, overall);
   const what = metric === 'count' ? 'count' : `${metric} of ${valueField.name}`;
   const by = [groupField?.name, args.period].filter(Boolean).join(' and ');
   return {
-    summary: `${what} over ${rows.length} ${dataset.name} row(s)${by ? ` by ${by}` : ''}: overall ${overall ?? 'n/a'}${totalGroups > data.length ? `; showing ${data.length} of ${totalGroups} groups` : ''}.`,
+    summary: `${what} over ${matched} ${dataset.name} row(s)${by ? ` by ${by}` : ''}: overall ${overallValue ?? 'n/a'}${totalGroups > data.length ? `; showing ${data.length} of ${totalGroups} groups` : ''}.`,
     data,
     rowsMatched: totalGroups,
     sources: [sourceOf(dataset)],

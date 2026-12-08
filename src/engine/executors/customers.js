@@ -4,16 +4,15 @@ import { assertReadable, datasetView, projectRow, sourceOf } from '../fields.js'
 import { defineTool } from '../registry.js';
 import { singular } from '../relations.js';
 import { limitSchema } from '../schemas.js';
+import { daySql, quoteIdent, selectList, textSql } from '../sql.js';
+import { useTable } from '../table-handle.js';
 import { ToolError } from '../tool-error.js';
+import { recordByKey } from './search.js';
 import { round2 } from './aggregate.js';
 
 const CUSTOMER_TABLE = /(customer|client|member|user|buyer|account|passenger|patient|student)/;
 const GOALS = new Set(['customers', 'marketing', 'sales']);
-const DAY = 86_400_000;
 const SEGMENT_ORDER = ['Champions', 'Loyal', 'New', 'At risk', 'Hibernating', 'Needs attention'];
-
-const daysBetween = (from, to) =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
 
 /**
  * Finds the customer dataset and its main transaction dataset, if the data supports it.
@@ -29,7 +28,7 @@ export function findCustomerModel(server) {
       const target = server.datasets.get(link.to.dataset);
       const isCustomer =
         CUSTOMER_TABLE.test(target?.name ?? '') && target.shapes?.some((s) => s.shape === 'entity');
-      if (isCustomer && (!best || dataset.rows.length > best.transactions.rows.length)) {
+      if (isCustomer && (!best || dataset.profile.rowCount > best.transactions.profile.rowCount)) {
         best = {
           customers: target,
           transactions: dataset,
@@ -43,70 +42,46 @@ export function findCustomerModel(server) {
   return best;
 }
 
-const quintiles = (values, invert = false) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  return (value) => {
-    const rank = sorted.findIndex((v) => v >= value);
-    const score = 1 + Math.min(4, Math.floor((rank / sorted.length) * 5));
-    return invert ? 6 - score : score;
-  };
-};
+/** SQL for a 1–5 score from a value's rank among all customers (5 = highest). */
+const quintileSql = (column) =>
+  `1 + least(4, floor(CAST(rank() OVER (ORDER BY ${column}) - 1 AS DOUBLE) / count(*) OVER () * 5))`;
+
+/** SQL rounding like `round2` (half up). */
+const round2Sql = (x) => `floor(${x} * 100 + 0.5) / 100`;
+
+/** Segment from the recency (r), frequency (f) and spend (m) scores, first rule that matches. */
+const SEGMENT_SQL = `CASE WHEN r >= 4 AND f >= 4 AND m >= 4 THEN 'Champions' WHEN f >= 4 AND r >= 3 THEN 'Loyal' WHEN r >= 4 AND f <= 2 THEN 'New' WHEN r <= 2 AND (f >= 3 OR m >= 3) THEN 'At risk' WHEN r <= 2 THEN 'Hibernating' ELSE 'Needs attention' END`;
 
 /**
- * Assigns a segment from recency, frequency and monetary scores (1–5 each).
- * @param {{ r: number, f: number, m: number }} scores
+ * SQL for per-customer recency, frequency and spend with 1–5 scores and a segment, one row per
+ * customer id (as text) that has dated transactions: id, orders, total, first, last, recency,
+ * first_row, r, f, m, segment. Binds one value: the reference date.
+ * @param {object} db
+ * @param {ReturnType<typeof findCustomerModel>} model
  * @returns {string}
  */
-export function segmentFor({ r, f, m }) {
-  if (r >= 4 && f >= 4 && m >= 4) return 'Champions';
-  if (f >= 4 && r >= 3) return 'Loyal';
-  if (r >= 4 && f <= 2) return 'New';
-  if (r <= 2 && (f >= 3 || m >= 3)) return 'At risk';
-  if (r <= 2) return 'Hibernating';
-  return 'Needs attention';
+export function customerStatsSql(db, model) {
+  return `(WITH ${agedSql(db, model)}, scored AS (SELECT *, 6 - (${quintileSql('recency')}) AS r, ${quintileSql('orders')} AS f, ${quintileSql('total')} AS m FROM aged) SELECT *, ${SEGMENT_SQL} AS segment FROM scored)`;
 }
 
-const statsCache = new WeakMap();
+/** CTEs ending in `aged`: one row per customer id with orders, total, first, last, recency, first_row. */
+function agedSql(db, model) {
+  const tx = model.transactions;
+  const link = tx.profile.columns.find((c) => c.name === model.link);
+  const date = quoteIdent(model.date);
+  const amount = quoteIdent(model.amount);
+  return `base AS (SELECT ${textSql(link.type, quoteIdent(link.name))} AS id, ${daySql(date)} AS day, ${amount} AS amount, __row FROM ${db.table(tx.name)} WHERE ${quoteIdent(link.name)} IS NOT NULL AND ${date} IS NOT NULL), per AS (SELECT id, count(*) AS orders, ${round2Sql('sum(coalesce(amount, 0))')} AS total, min(day) AS first, max(day) AS last, min(__row) AS first_row FROM base GROUP BY id), aged AS (SELECT *, datediff('day', CAST(last AS DATE), CAST(? AS DATE)) AS recency FROM per)`;
+}
+
+/** Score from how many customers rank below (`below`) out of `n`, matching `quintileSql`. */
+const scoreSql = (below) => `1 + least(4, floor(CAST(${below} AS DOUBLE) / n * 5))`;
 
 /**
- * Per-customer recency, frequency and spend, with segments (cached per transactions array).
- * @param {ReturnType<typeof findCustomerModel>} model
- * @returns {{ reference: string, byCustomer: Map<string, object> }}
+ * SQL for one customer's row of `customerStatsSql`, without ranking every customer. Binds the
+ * reference date, then the customer id as text.
  */
-export function customerStats(model) {
-  const cached = statsCache.get(model.transactions.rows);
-  if (cached?.customers === model.customers.rows) return cached;
-  const reference = model.transactions.profile.asOf;
-  const byCustomer = new Map();
-  for (const row of model.transactions.rows) {
-    const id = row[model.link];
-    const day = row[model.date] ? String(row[model.date]).slice(0, 10) : null;
-    if (id === null || id === undefined || !day) continue;
-    const key = String(id);
-    const entry = byCustomer.get(key) ?? { orders: 0, total: 0, first: day, last: day, rows: [] };
-    entry.orders += 1;
-    entry.total += typeof row[model.amount] === 'number' ? row[model.amount] : 0;
-    if (day < entry.first) entry.first = day;
-    if (day > entry.last) entry.last = day;
-    entry.rows.push(row);
-    byCustomer.set(key, entry);
-  }
-  const list = [...byCustomer.values()];
-  for (const entry of list) entry.recency = daysBetween(entry.last, reference);
-  const r = quintiles(
-    list.map((e) => e.recency),
-    true,
-  );
-  const f = quintiles(list.map((e) => e.orders));
-  const m = quintiles(list.map((e) => e.total));
-  for (const entry of list) {
-    entry.total = round2(entry.total);
-    entry.scores = { r: r(entry.recency), f: f(entry.orders), m: m(entry.total) };
-    entry.segment = segmentFor(entry.scores);
-  }
-  const result = { reference, byCustomer, customers: model.customers.rows };
-  statsCache.set(model.transactions.rows, result);
-  return result;
+function oneCustomerSql(db, model) {
+  return `WITH ${agedSql(db, model)}, me AS (SELECT * FROM aged WHERE id = ?), counted AS (SELECT me.*, count(*) AS n, count(*) FILTER (WHERE a.recency < me.recency) AS lr, count(*) FILTER (WHERE a.orders < me.orders) AS lf, count(*) FILTER (WHERE a.total < me.total) AS lm FROM me CROSS JOIN aged a GROUP BY ALL), scored AS (SELECT *, 6 - (${scoreSql('lr')}) AS r, ${scoreSql('lf')} AS f, ${scoreSql('lm')} AS m FROM counted) SELECT *, ${SEGMENT_SQL} AS segment FROM scored`;
 }
 
 function compactCustomer(model, row, view) {
@@ -118,14 +93,28 @@ function compactCustomer(model, row, view) {
 }
 
 /** Overview of one customer: profile, spend, frequency, recency and segment. */
-export function customerOverview(model, id, ctx) {
+export async function customerOverview(model, id, ctx) {
   assertReadable(model.customers, ctx.scope);
   assertReadable(model.transactions, ctx.scope);
-  const customer = model.customers.keyIndex.get(String(id).trim());
-  if (!customer) throw new ToolError(`No customer found with id "${id}"`);
   const view = datasetView(model.customers, ctx.scope);
   const txView = datasetView(model.transactions, ctx.scope);
-  const stats = customerStats(model).byCustomer.get(String(id).trim());
+  const key = String(id).trim();
+  const found = await useTable(model.customers, async (db) => {
+    const customer = await recordByKey(db, model.customers, key);
+    if (!customer) return null;
+    const reference = model.transactions.profile.asOf;
+    const [stats] = await db.all(oneCustomerSql(db, model), [reference, key]);
+    const link = model.transactions.profile.columns.find((c) => c.name === model.link);
+    const recent = stats
+      ? await db.all(
+          `SELECT ${selectList(model.transactions.profile.columns)} FROM ${db.table(model.transactions.name)} WHERE ${textSql(link.type, quoteIdent(link.name))} = ? AND ${quoteIdent(model.date)} IS NOT NULL ORDER BY ${textSql(dateType(model), quoteIdent(model.date))} DESC, __row LIMIT 5`,
+          [key],
+        )
+      : [];
+    return { customer, stats, recent };
+  });
+  if (!found) throw new ToolError(`No customer found with id "${id}"`);
+  const { customer, stats, recent } = found;
   const tx = singular(model.transactions.name);
   const metrics = stats
     ? {
@@ -138,17 +127,12 @@ export function customerOverview(model, id, ctx) {
         segment: stats.segment,
       }
     : { [`${tx}_count`]: 0, total_spend: 0, segment: 'No purchases yet' };
-  const recent = (stats?.rows ?? [])
-    .slice()
-    .sort((a, b) => String(b[model.date]).localeCompare(String(a[model.date])))
-    .slice(0, 5)
-    .map((r) => projectRow(r, txView));
   return {
     summary: stats
       ? `${id}: ${stats.orders} ${model.transactions.name}, total ${stats.total}, last on ${stats.last} (${stats.recency} days ago), segment ${stats.segment}.`
       : `${id} has no ${model.transactions.name} yet.`,
     data: [{ ...projectRow(customer, view), ...metrics }],
-    related: { [`recent_${model.transactions.name}`]: recent },
+    related: { [`recent_${model.transactions.name}`]: recent.map((r) => projectRow(r, txView)) },
     rowsMatched: 1,
     sources: [sourceOf(model.customers), sourceOf(model.transactions)],
     maskedFields: [
@@ -158,55 +142,63 @@ export function customerOverview(model, id, ctx) {
   };
 }
 
+const dateType = (model) =>
+  model.transactions.profile.columns.find((c) => c.name === model.date).type;
+
 /** Customers who bought before but not in the last `days` days, most valuable first. */
-export function inactiveCustomers(model, { days = 60, limit = 20 }, ctx) {
+export async function inactiveCustomers(model, { days = 60, limit = 20 }, ctx) {
   assertReadable(model.customers, ctx.scope);
   assertReadable(model.transactions, ctx.scope);
   const view = datasetView(model.customers, ctx.scope);
-  const { byCustomer, reference } = customerStats(model);
-  const lapsed = [];
-  for (const [id, stats] of byCustomer) {
-    if (stats.recency < days) continue;
-    const row = model.customers.keyIndex.get(id);
-    if (!row) continue;
-    lapsed.push({
-      ...compactCustomer(model, row, view),
-      last_purchase: stats.last,
-      days_since_last: stats.recency,
-      purchases: stats.orders,
-      total_spend: stats.total,
-    });
-  }
-  lapsed.sort((a, b) => b.total_spend - a.total_spend);
-  const data = lapsed.slice(0, Math.min(limit, LIMITS.maxToolRows));
+  const reference = model.transactions.profile.asOf;
+  const customers = model.customers;
+  const pk = customers.profile.columns.find((c) => c.name === customers.profile.primaryKey);
+  const rows = await useTable(customers, (db) =>
+    db.all(
+      `SELECT c.*, s.last AS __last, s.recency AS __recency, s.orders AS __orders, s.total AS __total, count(*) OVER () AS __count FROM ${customerStatsSql(db, model)} s JOIN (SELECT ${selectList(customers.profile.columns)}, ${textSql(pk.type, quoteIdent(pk.name))} AS __key, __row AS __crow FROM ${db.table(customers.name)} QUALIFY row_number() OVER (PARTITION BY __key ORDER BY __row DESC) = 1) c ON c.__key = s.id WHERE s.recency >= ? ORDER BY s.total DESC, s.first_row LIMIT ${Math.min(limit, LIMITS.maxToolRows)}`,
+      [reference, days],
+    ),
+  );
+  const data = rows.map((row) => ({
+    ...compactCustomer(model, row, view),
+    last_purchase: row.__last,
+    days_since_last: row.__recency,
+    purchases: row.__orders,
+    total_spend: row.__total,
+  }));
+  const lapsed = rows[0]?.__count ?? 0;
   return {
-    summary: `${lapsed.length} customer(s) with no ${model.transactions.name} in the ${days} days before ${reference}; showing the ${data.length} most valuable.`,
+    summary: `${lapsed} customer(s) with no ${model.transactions.name} in the ${days} days before ${reference}; showing the ${data.length} most valuable.`,
     data,
-    rowsMatched: lapsed.length,
+    rowsMatched: lapsed,
     sources: [sourceOf(model.customers), sourceOf(model.transactions)],
     maskedFields: view.maskedFields,
   };
 }
 
 /** Recency/frequency/monetary segments with sizes, averages and example customers. */
-export function customerSegments(model, ctx) {
+export async function customerSegments(model, ctx) {
   assertReadable(model.customers, ctx.scope);
   assertReadable(model.transactions, ctx.scope);
-  const { byCustomer, reference } = customerStats(model);
-  const groups = new Map(SEGMENT_ORDER.map((s) => [s, []]));
-  for (const [id, stats] of byCustomer) groups.get(stats.segment).push({ id, ...stats });
-  const total = byCustomer.size;
-  const data = SEGMENT_ORDER.filter((s) => groups.get(s).length).map((segment) => {
-    const members = groups.get(segment).sort((a, b) => b.total - a.total);
-    const avg = (pick) => round2(members.reduce((a, m) => a + pick(m), 0) / members.length);
+  const reference = model.transactions.profile.asOf;
+  const rows = await useTable(model.transactions, (db) =>
+    db.all(
+      `SELECT segment, count(*) AS customers, avg(total) AS spend, avg(orders) AS purchases, avg(recency) AS days, list(id ORDER BY total DESC, first_row)[1:5] AS examples, sum(count(*)) OVER () AS everyone FROM ${customerStatsSql(db, model)} GROUP BY segment`,
+      [reference],
+    ),
+  );
+  const bySegment = new Map(rows.map((r) => [r.segment, r]));
+  const total = rows[0]?.everyone ?? 0;
+  const data = SEGMENT_ORDER.filter((s) => bySegment.has(s)).map((segment) => {
+    const row = bySegment.get(segment);
     return {
       segment,
-      customers: members.length,
-      share_pct: round2((members.length / total) * 100),
-      avg_spend: avg((m) => m.total),
-      avg_purchases: avg((m) => m.orders),
-      avg_days_since_last: avg((m) => m.recency),
-      examples: members.slice(0, 5).map((m) => m.id),
+      customers: row.customers,
+      share_pct: round2((row.customers / total) * 100),
+      avg_spend: round2(row.spend),
+      avg_purchases: round2(row.purchases),
+      avg_days_since_last: round2(row.days),
+      examples: row.examples,
     };
   });
   return {

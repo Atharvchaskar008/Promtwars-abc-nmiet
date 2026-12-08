@@ -4,6 +4,8 @@ import { defineTool } from '../registry.js';
 import { isoDate, limitSchema } from '../schemas.js';
 import { scopeForAudience } from '../scope.js';
 import { ToolError } from '../tool-error.js';
+import { daySql, quoteIdent, textSql } from '../sql.js';
+import { useTable } from '../table-handle.js';
 import { round2 } from './aggregate.js';
 
 const MAX_POINTS = 50;
@@ -11,8 +13,6 @@ const PRICE_NAME = /^(close|price|value|last|nav|closing_price)$/;
 const VOLUME_NAME = /(volume|qty|quantity|units)/;
 const MARKET_SERIES = /(symbol|ticker|scrip|instrument)/;
 const GOALS = new Set(['finance', 'operations', 'sales']);
-
-const indexCache = new WeakMap();
 
 /**
  * Field roles for a time-series dataset: date, series key, main value and optional volume.
@@ -27,85 +27,96 @@ export function seriesFields(shape) {
 }
 
 /**
- * Rows grouped by series and sorted by date (cached per rows array).
- * @param {{ rows: object[] }} dataset
- * @param {{ date: string, series: string }} fields
- * @returns {{ bySeries: Map<string, object[]>, dates: string[] }}
+ * The dataset as a series relation: day, series key (as text), value, volume and file order.
+ * Rows without a date are left out.
  */
-export function seriesIndex(dataset, fields) {
-  const cached = indexCache.get(dataset.rows);
-  if (cached) return cached;
-  const bySeries = new Map();
-  const dates = new Set();
-  for (const row of dataset.rows) {
-    const day = String(row[fields.date]).slice(0, 10);
-    dates.add(day);
-    const key = String(row[fields.series]);
-    if (!bySeries.has(key)) bySeries.set(key, []);
-    bySeries.get(key).push({ ...row, __day: day });
+function seriesFrom(db, dataset, fields) {
+  const series = dataset.profile.columns.find((c) => c.name === fields.series);
+  const date = quoteIdent(fields.date);
+  const volume = fields.volume ? quoteIdent(fields.volume) : 'CAST(NULL AS DOUBLE)';
+  return `(SELECT ${daySql(date)} AS day, coalesce(${textSql(series.type, quoteIdent(series.name))}, 'null') AS series, ${quoteIdent(fields.value)} AS value, ${volume} AS volume, __row FROM ${db.table(dataset.name)} WHERE ${date} IS NOT NULL)`;
+}
+
+/** The stored series keys for symbols (each as given, else upper case), or a ToolError. */
+async function seriesKeys(db, from, symbols) {
+  const wanted = symbols.flatMap((s) => [s, s.toUpperCase()]);
+  const found = await db.all(
+    `SELECT DISTINCT series FROM ${from} WHERE series IN (${wanted.map(() => '?').join(', ')})`,
+    wanted,
+  );
+  const keys = new Set(found.map((r) => r.series));
+  const missing = symbols.find((s) => !keys.has(s) && !keys.has(s.toUpperCase()));
+  if (missing !== undefined) {
+    const known = await db.all(
+      `SELECT series FROM ${from} GROUP BY series ORDER BY min(__row) LIMIT 10`,
+    );
+    throw new ToolError(
+      `Unknown value "${missing}". Known values include: ${known.map((r) => r.series).join(', ')}`,
+    );
   }
-  for (const rows of bySeries.values()) rows.sort((a, b) => a.__day.localeCompare(b.__day));
-  const index = { bySeries, dates: [...dates].sort() };
-  indexCache.set(dataset.rows, index);
-  return index;
+  return symbols.map((s) => (keys.has(s) ? s : s.toUpperCase()));
 }
 
 const changePct = (from, to) => (from ? round2(((to - from) / from) * 100) : null);
 
-function rowsFor(index, symbol) {
-  const rows = index.bySeries.get(symbol) ?? index.bySeries.get(symbol.toUpperCase());
-  if (!rows) {
-    const known = [...index.bySeries.keys()].slice(0, 10).join(', ');
-    throw new ToolError(`Unknown value "${symbol}". Known values include: ${known}`);
-  }
-  return rows;
-}
-
-function inRange(rows, from, to) {
-  return rows.filter((r) => (!from || r.__day >= from) && (!to || r.__day <= to));
-}
-
-function stats(rows, fields) {
-  const values = rows.map((r) => r[fields.value]);
-  const first = rows[0];
-  const last = rows.at(-1);
+/** Summary statistics of one series between two days (either may be open), or null. */
+async function rangeStats(db, from, key, range, fields) {
+  const where = rangeWhere(range);
+  const [row] = await db.all(
+    `SELECT count(*) AS n, min(day) AS first_day, max(day) AS last_day, first(value ORDER BY day, __row) AS start_value, last(value ORDER BY day, __row) AS end_value, max(value) AS high, min(value) AS low, sum(coalesce(volume, 0)) AS volume FROM ${from} WHERE series = ?${where.sql}`,
+    [key, ...where.params],
+  );
+  if (!row.n) return null;
   return {
-    from: first.__day,
-    to: last.__day,
-    start: first[fields.value],
-    end: last[fields.value],
-    change_pct: changePct(first[fields.value], last[fields.value]),
-    high: Math.max(...values),
-    low: Math.min(...values),
-    ...(fields.volume
-      ? { avg_volume: Math.round(rows.reduce((a, r) => a + r[fields.volume], 0) / rows.length) }
-      : {}),
+    from: row.first_day,
+    to: row.last_day,
+    start: row.start_value,
+    end: row.end_value,
+    change_pct: changePct(row.start_value, row.end_value),
+    high: row.high,
+    low: row.low,
+    ...(fields.volume ? { avg_volume: Math.round(row.volume / row.n) } : {}),
   };
+}
+
+function rangeWhere({ from, to }) {
+  const sql = [];
+  const params = [];
+  if (from) {
+    sql.push(' AND day >= ?');
+    params.push(from);
+  }
+  if (to) {
+    sql.push(' AND day <= ?');
+    params.push(to);
+  }
+  return { sql: sql.join(''), params };
 }
 
 /**
  * Biggest risers, fallers or most traded series on a date, versus the previous date.
- * @returns {object} tool result
+ * @returns {Promise<object>} tool result
  */
-export function topMovers(dataset, fields, args, ctx) {
+export async function topMovers(dataset, fields, args, ctx) {
   assertReadable(dataset, ctx.scope);
-  const index = seriesIndex(dataset, fields);
-  const date = args.date ?? index.dates.at(-1);
-  const movers = [];
-  for (const [key, rows] of index.bySeries) {
-    const at = rows.findIndex((r) => r.__day === date);
-    if (at < 1) continue;
-    const today = rows[at];
-    const previous = rows[at - 1];
-    movers.push({
-      [fields.series]: key,
-      date,
-      [fields.value]: today[fields.value],
-      previous: previous[fields.value],
-      change_pct: changePct(previous[fields.value], today[fields.value]),
-      ...(fields.volume ? { [fields.volume]: today[fields.volume] } : {}),
-    });
-  }
+  const { date, rows } = await useTable(dataset, async (db) => {
+    const from = seriesFrom(db, dataset, fields);
+    const day = args.date ?? (await db.all(`SELECT max(day) AS d FROM ${from}`))[0].d;
+    // Each series in date order; the first row on `day` against the row just before it.
+    const found = await db.all(
+      `WITH s AS (SELECT series, day, value, volume, row_number() OVER (PARTITION BY series ORDER BY day, __row) AS rn, min(__row) OVER (PARTITION BY series) AS first_row FROM ${from}), f AS (SELECT series, min(rn) AS rn FROM s WHERE day = ? GROUP BY series) SELECT cur.series, cur.value, prev.value AS previous, cur.volume FROM f JOIN s cur ON cur.series = f.series AND cur.rn = f.rn JOIN s prev ON prev.series = f.series AND prev.rn = f.rn - 1 ORDER BY cur.first_row`,
+      [day],
+    );
+    return { date: day, rows: found };
+  });
+  const movers = rows.map((row) => ({
+    [fields.series]: row.series,
+    date,
+    [fields.value]: row.value,
+    previous: row.previous,
+    change_pct: changePct(row.previous, row.value),
+    ...(fields.volume ? { [fields.volume]: row.volume } : {}),
+  }));
   if (movers.length === 0) throw new ToolError(`No data for ${date}`);
   const byVolume = args.metric === 'volume' && fields.volume;
   const direction = args.direction === 'down' ? 1 : -1;
@@ -129,28 +140,49 @@ export function topMovers(dataset, fields, args, ctx) {
 
 /**
  * Values of one series over a date range (sampled to ≤ 50 points) with summary statistics.
- * @returns {object} tool result
+ * The default range is the last 30 dates up to `to`.
+ * @returns {Promise<object>} tool result
  */
-export function trend(dataset, fields, args, ctx) {
+export async function trend(dataset, fields, args, ctx) {
   assertReadable(dataset, ctx.scope);
-  const index = seriesIndex(dataset, fields);
-  const all = rowsFor(index, args.symbol);
-  const to = args.to ?? all.at(-1).__day;
-  const defaultFrom = all[Math.max(0, all.findLastIndex((r) => r.__day <= to) - 29)]?.__day;
-  const rows = inRange(all, args.from ?? defaultFrom, to);
-  if (rows.length === 0) throw new ToolError('No data in that date range');
-  const step = Math.max(1, Math.ceil(rows.length / MAX_POINTS));
-  const points = rows.filter((_, i) => i % step === 0 || i === rows.length - 1);
-  const summary = stats(rows, fields);
+  const { summary, points, count } = await useTable(dataset, async (db) => {
+    const from = seriesFrom(db, dataset, fields);
+    const [key] = await seriesKeys(db, from, [args.symbol]);
+    const ordered = `(SELECT *, row_number() OVER (ORDER BY day, __row) AS rn FROM ${from} WHERE series = ?)`;
+    const to =
+      args.to ?? (await db.all(`SELECT max(day) AS d FROM ${from} WHERE series = ?`, [key]))[0].d;
+    const start =
+      args.from ??
+      (
+        await db.all(
+          `SELECT day FROM ${ordered} WHERE rn = greatest(1, (SELECT count(*) FROM ${from} WHERE series = ? AND day <= ?) - 29)`,
+          [key, key, to],
+        )
+      )[0]?.day;
+    const stats = await rangeStats(db, from, key, { from: start, to }, fields);
+    if (!stats) return { summary: null };
+    const where = rangeWhere({ from: start, to });
+    const [{ n }] = await db.all(`SELECT count(*) AS n FROM ${from} WHERE series = ?${where.sql}`, [
+      key,
+      ...where.params,
+    ]);
+    const step = Math.max(1, Math.ceil(n / MAX_POINTS));
+    const sampled = await db.all(
+      `SELECT day, value, volume FROM (SELECT day, value, volume, row_number() OVER (ORDER BY day, __row) - 1 AS i FROM ${from} WHERE series = ?${where.sql}) WHERE i % ? = 0 OR i = ? ORDER BY i`,
+      [key, ...where.params, step, n - 1],
+    );
+    return { summary: stats, points: sampled, count: n };
+  });
+  if (!summary) throw new ToolError('No data in that date range');
   return {
     summary: `${args.symbol} from ${summary.from} to ${summary.to}: ${summary.start} -> ${summary.end} (${summary.change_pct}%), high ${summary.high}, low ${summary.low}.`,
     data: points.map((r) => ({
-      date: r.__day,
-      [fields.value]: r[fields.value],
-      ...(fields.volume ? { [fields.volume]: r[fields.volume] } : {}),
+      date: r.day,
+      [fields.value]: r.value,
+      ...(fields.volume ? { [fields.volume]: r.volume } : {}),
     })),
     related: { stats: summary },
-    rowsMatched: rows.length,
+    rowsMatched: count,
     sources: [sourceOf(dataset)],
     maskedFields: [],
   };
@@ -158,15 +190,21 @@ export function trend(dataset, fields, args, ctx) {
 
 /**
  * Side-by-side statistics for 2–5 series over the same range.
- * @returns {object} tool result
+ * @returns {Promise<object>} tool result
  */
-export function compareSeries(dataset, fields, args, ctx) {
+export async function compareSeries(dataset, fields, args, ctx) {
   assertReadable(dataset, ctx.scope);
-  const index = seriesIndex(dataset, fields);
-  const data = args.symbols.map((symbol) => {
-    const rows = inRange(rowsFor(index, symbol), args.from, args.to);
-    if (rows.length === 0) throw new ToolError(`No data for ${symbol} in that date range`);
-    return { [fields.series]: symbol, ...stats(rows, fields) };
+  const data = await useTable(dataset, async (db) => {
+    const from = seriesFrom(db, dataset, fields);
+    const keys = await seriesKeys(db, from, args.symbols);
+    const out = [];
+    for (const [index, symbol] of args.symbols.entries()) {
+      const key = keys[index];
+      const stats = await rangeStats(db, from, key, { from: args.from, to: args.to }, fields);
+      if (!stats) throw new ToolError(`No data for ${symbol} in that date range`);
+      out.push({ [fields.series]: symbol, ...stats });
+    }
+    return out;
   });
   data.sort((a, b) => b.change_pct - a.change_pct);
   return {

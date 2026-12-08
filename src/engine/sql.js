@@ -86,7 +86,7 @@ export function textSql(type, column) {
 export const daySql = (column) => `strftime(${column}, '%Y-%m-%d')`;
 
 /**
- * A `WHERE` fragment for tool filters, mirroring `matchesFilters` in fields.js: ranges on
+ * A `WHERE` fragment for tool filters: ranges on
  * numbers and dates (`{ gte, lte }`, rows without a value never match), and exact matches that
  * ignore case and surrounding spaces for text. Every value is bound.
  * @param {Record<string, unknown> | undefined} filters already checked by `assertFilters`
@@ -148,3 +148,22 @@ export function textSearchSql(query, columns) {
 
 /** Joins `WHERE` fragments; empty when there are none. */
 export const whereClause = (parts) => (parts.length ? ` WHERE ${parts.join(' AND ')}` : '');
+
+/**
+ * A `SELECT` list that reads columns back in the form the tools use.
+ * @param {{ name: string, type: string }[]} columns
+ * @returns {string}
+ */
+export const selectList = (columns) =>
+  columns.map((c) => `${readSql(c.type, quoteIdent(c.name))} AS ${quoteIdent(c.name)}`).join(', ');
+
+/**
+ * SQL comparing a dataset's primary key, in its text form, with one bound value.
+ * @param {{ profile: { primaryKey: string, columns: { name: string, type: string }[] } }} dataset
+ * @returns {string}
+ */
+export function keySql(dataset) {
+  const pk = dataset.profile.primaryKey;
+  const column = dataset.profile.columns.find((c) => c.name === pk);
+  return `${textSql(column.type, quoteIdent(pk))} = ?`;
+}

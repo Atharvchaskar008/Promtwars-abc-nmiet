@@ -54,3 +54,28 @@ export function testApp(deps = {}) {
     ...deps,
   });
 }
+
+/**
+ * Latency budget for one tool call in tests. On the presets, SQL tools answer in about 5–50 ms;
+ * the margin keeps the check stable while every test file runs at once, and an accidental
+ * per-row query or full copy of a table would still blow it.
+ */
+export const TOOL_BUDGET_MS = 150;
+
+/**
+ * The fastest of a few warm runs, in milliseconds, so timing checks are not thrown off by
+ * other test files running in parallel or by garbage collection.
+ * @param {() => Promise<unknown>} work
+ * @param {number} [runs]
+ * @returns {Promise<number>}
+ */
+export async function fastestMs(work, runs = 5) {
+  await work();
+  let best = Infinity;
+  for (let run = 0; run < runs; run += 1) {
+    const started = performance.now();
+    await work();
+    best = Math.min(best, performance.now() - started);
+  }
+  return best;
+}

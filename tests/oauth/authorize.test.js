@@ -175,10 +175,10 @@ test('denying needs no sign-in and returns access_denied; requests expire', asyn
   assert.match(expired.body.error.message, /expired/);
 });
 
-test('demo servers explain that they have no sign-in', () => {
+test('demo servers explain that they have no sign-in', async () => {
   const clock = testClock();
   const store = createMemoryStore({ clock });
-  seedDemoServers(store, { clock });
+  await seedDemoServers(store, { clock });
   const message = noAccessMessage(store.get('demo-skyroute'), { email: 'a@b.example' });
   assert.match(message, /public URL/);
   assert.match(noAccessMessage({}, { email: null, emailVerified: false }), /not verified/);

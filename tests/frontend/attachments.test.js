@@ -61,7 +61,7 @@ test('classifyFile rejects unsupported types, binary bytes, missing headers and 
   assert.equal(
     classifyFile({
       name: 'huge.csv',
-      content: 'a,b\n' + '1,2\n'.repeat(600_000),
+      content: `a,b\n${'1,2\n'.repeat(600_000)}`,
     }).ok,
     false,
   );
@@ -139,8 +139,8 @@ test('table files: size caps for guests and Google accounts, and clear refusals'
   assert.match(file({ head: 'justtext\n1\n' }).error, /header row/);
   assert.match(file({ head: 'a,b\n1,2\n3,4,5\n' }).error, /row 3 has 3 values for 2 columns/);
 
-  const json = (head, size = head.length) =>
-    classifyTableFile({ name: 'items.json', size, head, blob: null });
+  const json = (text, size = text.length) =>
+    classifyTableFile({ name: 'items.json', size, head: text, blob: null });
   assert.equal(json('[{"sku":"A1","qty":2},{"sku":"B2","qty":5}]').item.columns, 2);
   assert.equal(json('{"sku":"A1"}\n{"sku":"B2","qty":1}\n').item.columns, 2);
   assert.equal(json('[{"sku":"A1"},\n{"sku":"B2","qty":1},\n{"sku', 10 * MB).item.columns, 2);
@@ -155,7 +155,7 @@ test('pasted rows stay small and become a file to upload', async () => {
   assert.equal(pasted.item.bytes, 19);
   const tooBig = classifyFile({
     name: 'pasted_data.csv',
-    content: 'a,b\n' + '1,2\n'.repeat(600_000),
+    content: `a,b\n${'1,2\n'.repeat(600_000)}`,
   });
   assert.match(tooBig.error, /Attach it as a file/);
   assert.equal(formatBytes(3 * 1024 * 1024 * 1024), '3.0 GB');

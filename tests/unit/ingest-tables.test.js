@@ -34,7 +34,7 @@ test('accepts a header-only CSV (start empty)', () => {
 test('rejects empty, binary, oversized and malformed CSV with clear messages', () => {
   assert.throws(() => parseCsv('   ', LIMITS), /empty/);
   assert.throws(() => parseCsv('a,b\n1,\u00002', LIMITS), /binary/);
-  assert.throws(() => parseCsv('a\n' + 'x'.repeat(300), small), { status: 413 });
+  assert.throws(() => parseCsv(`a\n${'x'.repeat(300)}`, small), { status: 413 });
   assert.throws(() => parseCsv('a,b\n1,2,3\n', LIMITS), /different number of columns/);
   assert.throws(() => parseCsv('a,"b\n1,2\n', LIMITS), /Invalid CSV/);
 });

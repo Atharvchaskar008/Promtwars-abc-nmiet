@@ -99,16 +99,19 @@ export function revokeGrant(server, grantId, now) {
 export function redeemCode(server, { code, clientId, redirectUri, verifier, resource }, options) {
   const { pepper, now } = options;
   const record = server.oauth.codes.get(secretKey(pepper, code));
-  if (!record || record.expiresAt <= now)
+  if (!record || record.expiresAt <= now) {
     return fail('invalid_grant', 'The code is invalid or expired');
+  }
   if (record.usedAt) {
     if (record.grantId) revokeGrant(server, record.grantId, now);
     return fail('invalid_grant', 'The code was already used; tokens issued from it are revoked');
   }
-  if (record.clientId !== clientId)
+  if (record.clientId !== clientId) {
     return fail('invalid_grant', 'The code was issued to another app');
-  if (record.redirectUri !== redirectUri)
+  }
+  if (record.redirectUri !== redirectUri) {
     return fail('invalid_grant', 'redirect_uri does not match');
+  }
   if (resource !== undefined && resource !== record.resource) {
     return fail('invalid_target', `resource must be ${record.resource}`);
   }
@@ -153,8 +156,9 @@ export function refreshGrant(server, { refreshToken, clientId }, options) {
   if (!grant || grant.revokedAt || record.expiresAt <= now) {
     return fail('invalid_grant', 'The refresh token is invalid, expired or revoked');
   }
-  if (grant.clientId !== clientId)
+  if (grant.clientId !== clientId) {
     return fail('invalid_grant', 'The token was issued to another app');
+  }
   if (record.usedAt) {
     revokeGrant(server, grant.id, now);
     return fail('invalid_grant', 'The refresh token was already used; this connection is revoked');

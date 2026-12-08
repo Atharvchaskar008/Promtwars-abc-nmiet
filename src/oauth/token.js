@@ -83,8 +83,9 @@ export function tokenRouter({ store, config, clock }) {
       }
     } else {
       const refreshToken = text('refresh_token');
-      if (!refreshToken)
+      if (!refreshToken) {
         return oauthError(res, 400, 'invalid_request', 'refresh_token is required');
+      }
       result = refreshGrant(server, { refreshToken, clientId }, options);
     }
     if (!result.ok) return oauthError(res, 400, result.error, result.description);

@@ -313,8 +313,9 @@ function testButton(serverId, out) {
 
 /** Why a server cannot answer yet: still loading, or its data needs uploading again. */
 function statusNote(blueprint) {
-  if (blueprint.status === 'building')
+  if (blueprint.status === 'building') {
     return 'Still loading its data. Tools answer once it is ready.';
+  }
   return blueprint.error ?? 'Its data is not available. Upload the files again to rebuild it.';
 }
 

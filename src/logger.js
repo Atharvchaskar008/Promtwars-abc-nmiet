@@ -17,8 +17,9 @@ const SECRET_PATTERNS = [
  */
 export function redact(text) {
   let output = String(text);
-  for (const [pattern, replacement] of SECRET_PATTERNS)
+  for (const [pattern, replacement] of SECRET_PATTERNS) {
     output = output.replace(pattern, replacement);
+  }
   return output;
 }
 

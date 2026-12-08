@@ -8,7 +8,7 @@ test('redacts bearer tokens, AgentCraft credentials, OAuth values and API keys',
     'key ack_AbCdEfGh12345678 token aat_ZZZZZZZZZZZZ refresh art_YYYYYYYYYYYY',
     '/cb?code=acd_secretcode123&state=xyz',
     'code_verifier=abcdefghijklmnop',
-    'AIza' + 'x'.repeat(35),
+    `AIza${'x'.repeat(35)}`,
   ].join(' ');
   const output = redact(input);
   assert.ok(!output.includes('eyJhbGci'));

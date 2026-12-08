@@ -150,8 +150,9 @@ test('a slot becomes a muted video with controls, captions and a transcript', as
     transcript: 'Open settings, then add a connector.',
   });
   assert.equal(video.tag, 'video');
-  for (const flag of ['controls', 'muted', 'playsinline'])
+  for (const flag of ['controls', 'muted', 'playsinline']) {
     assert.equal(video.attributes.get(flag), '');
+  }
   assert.equal(video.attributes.get('preload'), 'none');
   assert.equal(video.attributes.has('autoplay'), false, 'never autoplays');
   assert.equal(video.attributes.get('aria-label'), 'Connecting ChatGPT');

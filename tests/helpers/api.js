@@ -12,8 +12,9 @@ export async function createPresetServer(app, token, presetId = 'skyroute') {
   const res = await request(app)
     .post(`/api/servers/from-preset/${presetId}`)
     .set('Authorization', bearer(token));
-  if (res.status !== 201)
+  if (res.status !== 201) {
     throw new Error(`create failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
   return res.body.server.id;
 }
 

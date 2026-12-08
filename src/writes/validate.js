@@ -345,9 +345,9 @@ async function checkNewRecord(db, server, dataset, record, today) {
   const values = convertAll(columns, record, today, errors, warnings);
   if (isNil(values[pk])) {
     const generated = await nextKey(db, dataset);
-    if (generated === null)
+    if (generated === null) {
       errors.push(`Give a ${pk}: existing keys follow no pattern to continue`);
-    else {
+    } else {
       values[pk] = generated;
       warnings.push(`${pk} ${generated} was generated from the existing pattern`);
     }

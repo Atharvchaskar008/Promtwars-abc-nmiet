@@ -114,8 +114,9 @@ export function filterSql(filters, view) {
         sql.push(`${target} <= ?`);
         params.push(temporal ? String(condition.lte).slice(0, 10) : condition.lte);
       }
-      if (condition.gte === undefined && condition.lte === undefined)
+      if (condition.gte === undefined && condition.lte === undefined) {
         sql.push(`${col} IS NOT NULL`);
+      }
     } else if (typeof condition === 'string') {
       const target = temporal ? daySql(col) : textSql(column.type, col);
       sql.push(`lower(trim(${target})) = lower(trim(?))`);

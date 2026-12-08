@@ -61,8 +61,9 @@ export function urlRow(label, url, say) {
  */
 export function errorText(error) {
   if (error?.code === 'auth/popup-closed-by-user') return 'Sign-in was cancelled.';
-  if (error?.code === 'auth/popup-blocked')
+  if (error?.code === 'auth/popup-blocked') {
     return 'Your browser blocked the sign-in window. Allow pop-ups and try again.';
+  }
   if (error?.status === 429) return 'Too many tries. Wait a minute and try again.';
   if (error?.status === 401) return 'Please sign in first.';
   if (error?.status >= 500) return 'Something went wrong on our side. Please try again.';

@@ -56,7 +56,7 @@ test('upload errors: 400 for bad input, 413 for an oversized table, 401 without 
     .send(body({ tables: [{ name: 'x', content: 'a,a\n1,2\n' }] }));
   assert.equal(badCsv.status, 400);
   assert.match(badCsv.body.error.message, /Table "x"/);
-  const big = 'a,b\n' + '1234567890,1234567890\n'.repeat(100_000);
+  const big = `a,b\n${'1234567890,1234567890\n'.repeat(100_000)}`;
   const tooBig = await as(app, 'tok-owner')
     .post('/api/servers')
     .send(body({ tables: [{ name: 'big', content: big }] }));

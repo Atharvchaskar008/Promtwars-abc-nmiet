@@ -109,8 +109,9 @@ export async function fetchClientMetadata(url, deps = {}) {
     };
   }
   const text = await readCapped(response, maxBytes).catch(() => null);
-  if (text === null)
+  if (text === null) {
     return { ok: false, reason: 'The app’s metadata document is too large or unreadable.' };
+  }
   let doc;
   try {
     doc = JSON.parse(text);
@@ -128,8 +129,9 @@ export async function fetchClientMetadata(url, deps = {}) {
     };
   }
   const parsed = parseRegistration(doc);
-  if (!parsed.ok)
+  if (!parsed.ok) {
     return { ok: false, reason: `The app’s metadata is invalid: ${parsed.description}.` };
+  }
   return { ok: true, metadata: parsed.metadata };
 }
 

@@ -32,8 +32,9 @@ async function diskFreeBytes(dir) {
  */
 export function sniffChunk(chunk, kind) {
   const head = chunk.subarray(0, SNIFF_BYTES);
-  if (head.includes(0))
+  if (head.includes(0)) {
     throw errors.validation('The file looks binary. Upload a UTF-8 CSV or JSON file');
+  }
   const text = stripBom(head.toString('utf8')).trimStart();
   if (kind === 'json') {
     if (!text.startsWith('[') && !text.startsWith('{')) {
@@ -110,8 +111,9 @@ export function createUploadStore({
      * @returns {Promise<{ uploadId: string, chunkBytes: number, chunks: number }>}
      */
     async init(owner, { name, size, kind }) {
-      if (!datasetName(name))
+      if (!datasetName(name)) {
         throw errors.validation(`File name "${name}" has no usable characters`);
+      }
       const perFile = owner.isGuest ? limits.maxTableBytesGuest : limits.maxTableBytes;
       if (size > perFile) {
         throw errors.tooLarge(
@@ -170,8 +172,9 @@ export function createUploadStore({
       }
       const start = index * limits.uploadChunkBytes;
       const expected = Math.min(limits.uploadChunkBytes, upload.size - start);
-      if (chunk.length > expected)
+      if (chunk.length > expected) {
         throw errors.tooLarge(`Chunk ${index} must be ${expected} bytes`);
+      }
       if (chunk.length < expected) {
         throw errors.validation(`Chunk ${index} must be ${expected} bytes, got ${chunk.length}`);
       }
@@ -199,8 +202,9 @@ export function createUploadStore({
      */
     claim(owner, ids) {
       const list = ids.map((id) => own(owner, id));
-      if (new Set(ids).size !== ids.length)
+      if (new Set(ids).size !== ids.length) {
         throw errors.validation('The same upload is listed twice');
+      }
       for (const upload of list) {
         if (upload.received.size !== upload.chunks) {
           throw errors.conflict(

@@ -68,8 +68,9 @@ export function datasetView(dataset, scope) {
  */
 export function projectRow(row, view) {
   const out = {};
-  for (const c of view.columns)
+  for (const c of view.columns) {
     out[c.name] = c.masked ? maskValue(c.kind, row[c.name]) : row[c.name];
+  }
   return out;
 }
 

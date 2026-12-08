@@ -65,27 +65,37 @@ export function notFoundHandler(_req, _res, next) {
 }
 
 /**
- * Central Express error handler. Known errors keep their status; everything else becomes a
- * generic 500 with no stack trace or internal message in the response.
+ * The `AppError` for anything thrown in a request. Known errors keep their status; anything
+ * unexpected is logged and becomes a generic 500 with no stack trace or internal message.
+ * @param {unknown} err
+ * @param {import('express').Request} req
+ * @param {{ error: Function }} logger
+ * @returns {AppError}
+ */
+function toAppError(err, req, logger) {
+  if (err instanceof AppError) return err;
+  if (err instanceof ZodError) return errors.validation('Invalid request', zodDetails(err));
+  if (err?.type === 'entity.too.large') return errors.tooLarge();
+  if (err?.type === 'entity.parse.failed') return errors.validation('Malformed JSON body');
+  if (err?.status >= 400 && err?.status < 500 && err?.expose) {
+    return new AppError(err.status, 'VALIDATION_ERROR', 'Invalid request');
+  }
+  logger.error('unhandled error', { path: req.path, error: err?.message, stack: err?.stack });
+  return new AppError(500, 'INTERNAL', 'Something went wrong. Please try again.');
+}
+
+/**
+ * Central Express error handler: answers every error as `{ error: { code, message, details? } }`.
  * @param {{ error: Function }} logger
  * @returns {import('express').ErrorRequestHandler}
  */
 export function errorHandler(logger) {
   return (err, req, res, next) => {
-    if (res.headersSent) return next(err);
-    let appError;
-    if (err instanceof AppError) appError = err;
-    else if (err instanceof ZodError)
-      appError = errors.validation('Invalid request', zodDetails(err));
-    else if (err?.type === 'entity.too.large') appError = errors.tooLarge();
-    else if (err?.type === 'entity.parse.failed')
-      appError = errors.validation('Malformed JSON body');
-    else if (err?.status >= 400 && err?.status < 500 && err?.expose) {
-      appError = new AppError(err.status, 'VALIDATION_ERROR', 'Invalid request');
-    } else {
-      logger.error('unhandled error', { path: req.path, error: err?.message, stack: err?.stack });
-      appError = new AppError(500, 'INTERNAL', 'Something went wrong. Please try again.');
+    if (res.headersSent) {
+      next(err);
+      return;
     }
+    const appError = toAppError(err, req, logger);
     const body = { error: { code: appError.code, message: appError.message } };
     if (appError.details !== undefined) body.error.details = appError.details;
     res.status(appError.status).json(body);

@@ -144,23 +144,24 @@ function skyroute(h) {
     const minute = h.pick([0, 15, 30, 45]);
     const departureMs = ANCHOR + dayOffset * DAY + (hour * 60 + minute) * 60_000;
     let status;
-    if (dayOffset < 0)
+    if (dayOffset < 0) {
       status = h.weighted([
         ['Landed', 95],
         ['Cancelled', 5],
       ]);
-    else if (dayOffset === 0)
+    } else if (dayOffset === 0) {
       status = h.weighted([
         ['Departed', 50],
         ['Boarding', 20],
         ['Delayed', 30],
       ]);
-    else
+    } else {
       status = h.weighted([
         ['On time', 82],
         ['Delayed', 15],
         ['Cancelled', 3],
       ]);
+    }
     const date = isoDate(departureMs);
     flights.push({
       flight_no: `SR${101 + i}`,
@@ -242,17 +243,18 @@ function skyroute(h) {
     const booking = h.pick(bookings);
     const age = h.int(0, 30);
     let status;
-    if (age > 10)
+    if (age > 10) {
       status = h.weighted([
         ['Resolved', 80],
         ['In progress', 20],
       ]);
-    else
+    } else {
       status = h.weighted([
         ['Open', 45],
         ['In progress', 30],
         ['Resolved', 25],
       ]);
+    }
     const priority = h.weighted([
       ['Low', 30],
       ['Medium', 45],

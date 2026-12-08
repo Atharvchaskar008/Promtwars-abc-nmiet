@@ -80,8 +80,9 @@ export function detectColumn(datasetName, column, values, { hasContactColumns })
     return { kind: 'name', reason: `"${column}" holds people's names` };
   }
   for (const { kind, pattern } of OTHER_PERSONAL) {
-    if (pattern.test(column))
+    if (pattern.test(column)) {
       return { kind, reason: `"${column}" is named like ${kind.replace(/_/g, ' ')}` };
+    }
   }
   return null;
 }

@@ -85,6 +85,7 @@ export function setAudiences(server, body) {
   for (const [ds, audience] of Object.entries(input.datasets ?? {})) {
     server.datasets.get(ds).audience = audience;
   }
-  for (const [id, audience] of Object.entries(input.documents ?? {}))
+  for (const [id, audience] of Object.entries(input.documents ?? {})) {
     docs.get(id).audience = audience;
+  }
 }

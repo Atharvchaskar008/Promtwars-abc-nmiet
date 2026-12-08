@@ -77,6 +77,7 @@ export default [
       'prefer-arrow-callback': 'error',
       'prefer-template': 'error',
       // Size limits that keep functions reviewable.
+      complexity: ['error', 20],
       'max-depth': ['error', 4],
     },
   },

@@ -97,6 +97,69 @@ export function writableColumns(dataset) {
 const addDays = (isoDay, days) =>
   new Date(Date.parse(`${isoDay}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
+function toNumber({ name, type }, raw, text) {
+  const number = typeof raw === 'number' ? raw : parseNumber(text);
+  if (number === null || !Number.isFinite(number)) return { error: `${name} must be a number` };
+  if (type === 'integer' && !Number.isInteger(number)) {
+    return { error: `${name} must be a whole number` };
+  }
+  return { value: number };
+}
+
+function toDate({ name }, _raw, text, today) {
+  const relative = RELATIVE_DAYS[text.toLowerCase()];
+  const value = relative === undefined ? parseDate(text.slice(0, 10)) : addDays(today, relative);
+  if (!value) return { error: `${name} must be a date such as ${today}` };
+  return value === text ? { value } : { value, note: `${name} "${text}" was read as ${value}` };
+}
+
+function toDateTime({ name }, _raw, text, today) {
+  const value = parseDateTime(text);
+  return value
+    ? { value }
+    : { error: `${name} must be a date and time such as ${today}T10:30:00Z` };
+}
+
+function toBoolean({ name }, raw, text) {
+  const value = typeof raw === 'boolean' ? raw : parseBoolean(text);
+  return value === null ? { error: `${name} must be yes or no` } : { value };
+}
+
+function toEmail({ name }, _raw, text) {
+  return isEmail(text)
+    ? { value: text.toLowerCase() }
+    : { error: `${name} must be an email address` };
+}
+
+function toPhone({ name }, _raw, text) {
+  return isPhone(text)
+    ? { value: text.replace(/[\s()-]/g, '') }
+    : { error: `${name} must be a phone number such as 9876543210 or +919876543210` };
+}
+
+/** Text and categories: a listed value (any case), or text up to 1,000 characters on one line. */
+function toText(column, _raw, text) {
+  const allowed = allowedValues(column);
+  if (allowed) {
+    const match = allowed.find((v) => v.toLowerCase() === text.toLowerCase());
+    if (match) return { value: match };
+    return {
+      error: `${column.name} "${text}" is not one of: ${allowed.join(', ')}.${didYouMean(closest(text, allowed))}`,
+    };
+  }
+  if (text.length > MAX_TEXT) return { error: `${column.name} is longer than 1,000 characters` };
+  return { value: text.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ') };
+}
+
+/** The converter for each non-numeric column type; any other type is text. */
+const CONVERTERS = new Map([
+  ['date', toDate],
+  ['datetime', toDateTime],
+  ['boolean', toBoolean],
+  ['email', toEmail],
+  ['phone', toPhone],
+]);
+
 /**
  * Converts one supplied value to the column's type.
  * @param {object} column
@@ -105,52 +168,10 @@ const addDays = (isoDay, days) =>
  * @returns {{ value: unknown, note?: string } | { error: string }}
  */
 export function convertValue(column, raw, { today }) {
-  const { name, type } = column;
-  const text = String(raw).trim();
-  if (NUMERIC_TYPES.has(type)) {
-    const number = typeof raw === 'number' ? raw : parseNumber(text);
-    if (number === null || !Number.isFinite(number)) return { error: `${name} must be a number` };
-    if (type === 'integer' && !Number.isInteger(number)) {
-      return { error: `${name} must be a whole number` };
-    }
-    return { value: number };
-  }
-  if (type === 'date') {
-    const relative = RELATIVE_DAYS[text.toLowerCase()];
-    const value = relative === undefined ? parseDate(text.slice(0, 10)) : addDays(today, relative);
-    if (!value) return { error: `${name} must be a date such as ${today}` };
-    return value === text ? { value } : { value, note: `${name} "${text}" was read as ${value}` };
-  }
-  if (type === 'datetime') {
-    const value = parseDateTime(text);
-    return value
-      ? { value }
-      : { error: `${name} must be a date and time such as ${today}T10:30:00Z` };
-  }
-  if (type === 'boolean') {
-    const value = typeof raw === 'boolean' ? raw : parseBoolean(text);
-    return value === null ? { error: `${name} must be yes or no` } : { value };
-  }
-  if (type === 'email') {
-    return isEmail(text)
-      ? { value: text.toLowerCase() }
-      : { error: `${name} must be an email address` };
-  }
-  if (type === 'phone') {
-    return isPhone(text)
-      ? { value: text.replace(/[\s()-]/g, '') }
-      : { error: `${name} must be a phone number such as 9876543210 or +919876543210` };
-  }
-  const allowed = allowedValues(column);
-  if (allowed) {
-    const match = allowed.find((v) => v.toLowerCase() === text.toLowerCase());
-    if (match) return { value: match };
-    return {
-      error: `${name} "${text}" is not one of: ${allowed.join(', ')}.${didYouMean(closest(text, allowed))}`,
-    };
-  }
-  if (text.length > MAX_TEXT) return { error: `${name} is longer than 1,000 characters` };
-  return { value: text.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ') };
+  const convert = NUMERIC_TYPES.has(column.type)
+    ? toNumber
+    : (CONVERTERS.get(column.type) ?? toText);
+  return convert(column, raw, String(raw).trim(), today);
 }
 
 /**

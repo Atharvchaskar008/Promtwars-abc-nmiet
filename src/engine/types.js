@@ -102,6 +102,27 @@ export const isPhone = (raw) => PHONE.test(String(raw).replace(/[\s()-]/g, ''));
 
 const share = (values, predicate) => values.filter(predicate).length / values.length;
 
+/** A type recognised from the values' form alone (yes/no, email, dates, phone), or null. */
+function formatType(name, at, distinct) {
+  if (at((v) => parseBoolean(v) !== null) && distinct <= 2) return 'boolean';
+  if (at(isEmail)) return 'email';
+  if (at((v) => parseDateTime(v) !== null)) return 'datetime';
+  if (at((v) => parseDate(v) !== null)) return 'date';
+  if (at(isPhone) && !ID_NAME.test(name)) return 'phone';
+  return null;
+}
+
+/** id, integer, currency or number when the values are numbers, otherwise null. */
+function numericType(name, at, idLike) {
+  const money = CURRENCY_NAME.test(name);
+  if (at((v) => /^-?\d+$/.test(String(v).trim()))) {
+    if (idLike) return 'id';
+    return money ? 'currency' : 'integer';
+  }
+  if (at((v) => parseNumber(v) !== null)) return money ? 'currency' : 'number';
+  return null;
+}
+
 /**
  * Infers a column type from its non-empty raw values. A type wins at ≥ 95% of values.
  * @param {string} name normalised column name
@@ -113,23 +134,15 @@ export function inferType(name, values, { rowCount, isFirst }) {
   if (values.length === 0) return 'text';
   const at = (predicate) => share(values, predicate) >= 0.95;
   const distinct = new Set(values).size;
+  const formatted = formatType(name, at, distinct);
+  if (formatted) return formatted;
+
   const unique = distinct === values.length && values.length === rowCount;
-
-  if (at((v) => parseBoolean(v) !== null) && distinct <= 2) return 'boolean';
-  if (at(isEmail)) return 'email';
-  if (at((v) => parseDateTime(v) !== null)) return 'datetime';
-  if (at((v) => parseDate(v) !== null)) return 'date';
-  if (at(isPhone) && !ID_NAME.test(name)) return 'phone';
-
   const idLike = unique && (ID_NAME.test(name) || (isFirst && at((v) => CODE_LIKE.test(v))));
-  if (at((v) => /^-?\d+$/.test(String(v).trim()))) {
-    if (idLike) return 'id';
-    return CURRENCY_NAME.test(name) ? 'currency' : 'integer';
-  }
-  if (at((v) => parseNumber(v) !== null)) return CURRENCY_NAME.test(name) ? 'currency' : 'number';
+  const numeric = numericType(name, at, idLike);
+  if (numeric) return numeric;
   if (idLike) return 'id';
-  if (distinct <= 20 || distinct / Math.max(rowCount, 1) <= 0.05) return 'category';
-  return 'text';
+  return distinct <= 20 || distinct / Math.max(rowCount, 1) <= 0.05 ? 'category' : 'text';
 }
 
 /**

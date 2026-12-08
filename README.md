@@ -33,7 +33,7 @@ once, and the workspace starts a guest session by itself)
   tried with no upload ([details](#synthetic-sample-data)).
 - **Verified** on the current code:
   - `npm test`: 465 of 465 tests pass, all offline.
-  - `npm run test:coverage`: 93.13 % lines, 94.20 % branches, 95.23 % functions
+  - `npm run test:coverage`: 93.33 % lines, 94.49 % branches, 95.40 % functions
     (thresholds 85 / 70 / 85).
   - `npm run lint`: no problems. `npm run format:check`: all files formatted.
   - `npm run smoke -- https://promtwars-abc-nmiet.onrender.com`: 11 of 11 checks pass on the live
@@ -56,7 +56,7 @@ once, and the workspace starts a guest session by itself)
 | Synthetic data              | Seeded generator (`npm run presets`) for three fictional businesses, plus the bakery files in [`examples/`](examples/README.md); no real personal data                                                                                                   |
 | No login wall               | The website demos need no account; the workspace starts an anonymous guest session on first use; Google sign-in is optional                                                                                                                              |
 | Live URL                    | https://promtwars-abc-nmiet.onrender.com                                                                                                                                                                                                                 |
-| Console and test proof      | 465 tests pass; coverage 93.13 / 94.20 / 95.23 % (lines / branches / functions); lint and format clean; axe-core 0 violations; live smoke 11/11; live pages load with no console errors and no HTTP errors ([proof](docs/TESTING_AND_DEMO.md))           |
+| Console and test proof      | 465 tests pass; coverage 93.33 / 94.49 / 95.40 % (lines / branches / functions); lint and format clean; axe-core 0 violations; live smoke 11/11; live pages load with no console errors and no HTTP errors ([proof](docs/TESTING_AND_DEMO.md))           |
 | Assumptions and limitations | File-based data (no live database connectors yet), one service instance, 1 GB per file; see [section 10](#10-assumptions-and-limitations)                                                                                                                |
 
 ## Documentation
@@ -375,7 +375,7 @@ $ npm test
 ℹ fail 0
 $ npm run test:coverage
 ℹ file                   | line % | branch % | funcs % | uncovered lines
-ℹ all files              |  93.13 |    94.20 |   95.23 |
+ℹ all files              |  93.33 |    94.49 |   95.40 |
 $ npm run lint
 > eslint .
 $ npm run format:check

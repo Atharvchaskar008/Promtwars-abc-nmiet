@@ -71,7 +71,7 @@ $ npm test
 ℹ pass 465
 ℹ fail 0
 $ npm run test:coverage
-ℹ all files              |  93.13 |    94.20 |   95.23 |
+ℹ all files              |  93.33 |    94.49 |   95.40 |
 $ npm run lint
 > eslint .
 $ npm run format:check

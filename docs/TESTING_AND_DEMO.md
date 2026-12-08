@@ -67,11 +67,11 @@ Run on the commit that added this document:
 
 ```
 $ npm test
-ℹ tests 459
-ℹ pass 459
+ℹ tests 460
+ℹ pass 460
 ℹ fail 0
 $ npm run test:coverage
-ℹ all files              |  93.09 |    94.31 |   95.20 |
+ℹ all files              |  93.10 |    94.32 |   95.21 |
 $ npm run lint
 > eslint .
 $ npm run format:check

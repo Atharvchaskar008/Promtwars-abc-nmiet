@@ -160,6 +160,7 @@ re-designed at once, and the change is audited.
 | Failure                               | Behaviour                                                                    |
 | ------------------------------------- | ---------------------------------------------------------------------------- |
 | Gemini slow, failing or not set       | Templates and rules answer; the response says `source: "template"`/`"rules"` |
+| Configured Gemini model retired (404) | Switches to `gemini-flash-lite-latest` at once and stays on it               |
 | No `DATABASE_URL` set                 | Servers, members and keys live in memory only                                |
 | One server fails to restore           | Logged with its id and skipped; the others load                              |
 | Disk lost (no `DATA_DIR` persistence) | Restored servers show `data_missing` and ask for the files again             |

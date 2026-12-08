@@ -68,6 +68,8 @@ test('start-up summary names the engine, database and limits, never secrets', ()
     database: true,
     dataDir: false,
     demos: 3,
+    gemini: false,
+    geminiModel: 'gemini-flash-lite-latest',
     maxTableBytes: LIMITS.maxTableBytes,
     maxRows: LIMITS.maxRows,
   });

@@ -73,6 +73,9 @@ export const startupSummary = (config, demos) => ({
   database: Boolean(config.databaseUrl),
   dataDir: Boolean(config.engine?.dataDir),
   demos,
+  // Whether AI plans are on, and with which model: the key itself is never logged.
+  gemini: Boolean(config.gemini?.apiKey),
+  geminiModel: config.gemini?.model ?? null,
   maxTableBytes: config.limits.maxTableBytes,
   maxRows: config.limits.maxRows,
 });

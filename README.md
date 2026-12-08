@@ -32,8 +32,8 @@ once, and the workspace starts a guest session by itself)
   have Indian-style personal fields, linked tables and a daily price series, so every tool can be
   tried with no upload ([details](#synthetic-sample-data)).
 - **Verified** on the current code:
-  - `npm test`: 459 of 459 tests pass, all offline.
-  - `npm run test:coverage`: 93.09 % lines, 94.31 % branches, 95.20 % functions
+  - `npm test`: 460 of 460 tests pass, all offline.
+  - `npm run test:coverage`: 93.10 % lines, 94.32 % branches, 95.21 % functions
     (thresholds 85 / 70 / 85).
   - `npm run lint`: no problems. `npm run format:check`: all files formatted.
   - `npm run smoke -- https://promtwars-abc-nmiet.onrender.com`: 11 of 11 checks pass on the live
@@ -56,7 +56,7 @@ once, and the workspace starts a guest session by itself)
 | Synthetic data              | Seeded generator (`npm run presets`) for three fictional businesses, plus the bakery files in [`examples/`](examples/README.md); no real personal data                                                                                                   |
 | No login wall               | The website demos need no account; the workspace starts an anonymous guest session on first use; Google sign-in is optional                                                                                                                              |
 | Live URL                    | https://promtwars-abc-nmiet.onrender.com                                                                                                                                                                                                                 |
-| Console and test proof      | 459 tests pass; coverage 93.09 / 94.31 / 95.20 % (lines / branches / functions); lint and format clean; axe-core 0 violations; live smoke 11/11; live pages load with no console errors and no HTTP errors ([proof](docs/TESTING_AND_DEMO.md))           |
+| Console and test proof      | 460 tests pass; coverage 93.10 / 94.32 / 95.21 % (lines / branches / functions); lint and format clean; axe-core 0 violations; live smoke 11/11; live pages load with no console errors and no HTTP errors ([proof](docs/TESTING_AND_DEMO.md))           |
 | Assumptions and limitations | File-based data (no live database connectors yet), one service instance, 1 GB per file; see [section 10](#10-assumptions-and-limitations)                                                                                                                |
 
 ## Documentation
@@ -339,7 +339,7 @@ computer must stay on.
   - Keys and tokens are stored only as keyed hashes.
   - Prompt-injection text in data is flagged and returned as data.
   - See [SECURITY.md](SECURITY.md) for the threat model and the tests behind each control.
-- **Testing:** 459 tests, all offline:
+- **Testing:** 460 tests, all offline:
   - unit tests (engine, ingest, masking, uploads, PostgreSQL snapshots)
   - REST integration tests
   - full OAuth flows
@@ -369,12 +369,12 @@ Output on this version of the code:
 
 ```
 $ npm test
-ℹ tests 459
-ℹ pass 459
+ℹ tests 460
+ℹ pass 460
 ℹ fail 0
 $ npm run test:coverage
 ℹ file                   | line % | branch % | funcs % | uncovered lines
-ℹ all files              |  93.09 |    94.31 |   95.20 |
+ℹ all files              |  93.10 |    94.32 |   95.21 |
 $ npm run lint
 > eslint .
 $ npm run format:check

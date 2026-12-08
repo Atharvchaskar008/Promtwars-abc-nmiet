@@ -42,6 +42,51 @@ test('only Gemini 2.5 models get a zero thinking budget; newer models reject the
   }
 });
 
+test('a retired model (404) switches to the current alias for good; other errors do not', async () => {
+  const retired = Object.assign(new Error('model is no longer available'), { status: 404 });
+  const { gemini, calls } = fakeGemini(
+    (request) => {
+      if (request.model === 'gemini-2.5-flash-lite') throw retired;
+      return { ok: true };
+    },
+    { model: 'gemini-2.5-flash-lite' },
+  );
+  assert.deepEqual(await gemini.generateJson({ system: '', prompt: 'x', schema: SCHEMA }), {
+    ok: true,
+  });
+  assert.deepEqual(
+    calls.map((c) => c.model),
+    ['gemini-2.5-flash-lite', 'gemini-flash-lite-latest'],
+  );
+  assert.equal(calls[1].config.thinkingConfig, undefined, 'no 2.5-only setting on the alias');
+  assert.equal(gemini.model, 'gemini-flash-lite-latest');
+  await gemini.generateJson({ system: '', prompt: 'y', schema: SCHEMA });
+  assert.equal(calls.length, 3, 'later requests go straight to the alias');
+  assert.equal(calls[2].model, 'gemini-flash-lite-latest');
+
+  for (const failure of [
+    Object.assign(new Error('bad key'), { status: 400 }),
+    Object.assign(new Error('quota'), { status: 429 }),
+  ]) {
+    const other = fakeGemini(
+      () => {
+        throw failure;
+      },
+      { model: 'gemini-2.5-flash-lite' },
+    );
+    await assert.rejects(other.gemini.generateJson({ system: '', prompt: 'x', schema: SCHEMA }));
+    assert.equal(other.calls.length, 1, `status ${failure.status} is not retried`);
+  }
+  const alias = fakeGemini(
+    () => {
+      throw retired;
+    },
+    { model: 'gemini-flash-lite-latest' },
+  );
+  await assert.rejects(alias.gemini.generateJson({ system: '', prompt: 'x', schema: SCHEMA }));
+  assert.equal(alias.calls.length, 1, 'the alias itself is not retried');
+});
+
 test('a slow model times out and a non-JSON answer throws', async () => {
   const slow = fakeGemini(never, { timeoutMs: 20 }).gemini;
   await assert.rejects(slow.generateJson({ system: '', prompt: 'x', schema: SCHEMA }), /timed out/);

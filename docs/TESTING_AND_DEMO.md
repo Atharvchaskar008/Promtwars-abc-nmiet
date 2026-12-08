@@ -86,7 +86,7 @@ Every check below is read-only. No servers were created on production.
 
 ```
 Smoke test: https://promtwars-abc-nmiet.onrender.com
-PASS  health (first request, includes any cold start) (875 ms)
+PASS  health (first request, includes any cold start) (800 ms)
 PASS  home page with a strict content security policy
 PASS  site icon is served (no missing-favicon error in the browser console)
 PASS  browser config names its public base URL (Google sign-in configured)
@@ -97,7 +97,7 @@ PASS  private MCP URL asks for sign-in (401 + WWW-Authenticate)
 PASS  protected resource metadata uses the public base URL
 PASS  authorization server metadata
 PASS  plan from a business description (source: template)
-All 11 checks passed in 3.2 s
+All 11 checks passed in 2.9 s
 ```
 
 **Public MCP demos**, called with the MCP client SDK over `/mcp/<demo>/public`:
@@ -109,10 +109,16 @@ All 11 checks passed in 3.2 s
 | `demo-exchange` | 8            | `aggregate_daily_prices { metric: "avg", field: "close", group_by: "symbol" }` | "avg of close over 3600 daily_prices row(s) by symbol: overall 1392.54"                                                                                              |
 | `demo-glow`     | –            | `POST /mcp/demo-glow/public`                                                   | `404`, as designed: Glow & Co. is a **private** demo (customers 300, orders 1,500, products 40, leads 80) and is tried through **Try instant demo** in the workspace |
 
-**Planner** (`POST /api/plan`): `200` in about 0.4 s with `source: "template"`. The live service
-answered from templates during this check. Gemini is optional, and the planner falls back to
-templates when no working Gemini key and model are configured. Locally, with
-`GEMINI_MODEL=gemini-flash-lite-latest`, the same call answers with `source: "gemini"`.
+**Planner** (`POST /api/plan`): `200` in about 0.6 s with `source: "template"`.
+
+- `/healthz` reports the reason:
+  `"ai":{"configured":true,"model":"gemini-flash-lite-latest","last":{"ok":false,"status":400,"reason":"FAILED_PRECONDITION"}}`.
+- Google refuses Gemini API calls from the hosting region on the key's current (free) plan.
+- The planner answers from templates, as designed.
+- The same code and key answer with `source: "gemini"` when called from a supported region: 3 of 3
+  calls succeeded locally, taking 1.2 to 9.1 s.
+- Enabling billing on the key's Google project, or hosting in a supported region, removes the
+  restriction. No code change is needed.
 
 **Headless Chrome** (DevTools protocol, page load only):
 
